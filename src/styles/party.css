@@ -209,6 +209,9 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-3);
+  /* Grid items default to min-width: auto, so a long nowrap member name would
+     widen its 1fr column and shrink its neighbours' avatars. */
+  min-width: 0;
 }
 
 .slot-avatar {
