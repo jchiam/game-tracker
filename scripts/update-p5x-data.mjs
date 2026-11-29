@@ -13,6 +13,10 @@
 // the unit, so tracked rows keyed on it survive the hand-off: once the slug
 // appears upstream the fetched entry wins and the run warns to delete the
 // seed entry. Validation failures abort the run before any codegen.
+// Personas get the same treatment from scripts/seeds/p5x-personas.json (the
+// P5xPersona shape minus sourceId/imageUrl, plus imageSource, note, and an
+// optional `crop` { left, top, size } face box in source-image pixels, since
+// Prydwen's persona icons are face close-ups and other sources ship full art).
 // Downloads card art / icons and uploads to ImageKit CDN:
 //   - thief portraits → ImageKit: /persona_5_phantom_x/thieves
 //   - persona icons   → ImageKit: /persona_5_phantom_x/personas
@@ -45,6 +49,7 @@ import {
   formatDiff,
   generatedHeader,
 } from './lib/pipeline.mjs';
+import { validatePersonaSeed, renderPersonaIcon, findPrefixCollisions } from './lib/p5x-seeds.mjs';
 
 // Prydwen's CloudFront origin serves the same page-data JSON as www.prydwen.gg
 // without the Cloudflare bot challenge the main domain applies.
@@ -60,6 +65,9 @@ const PERSONA_PAGE_HTML = `${PRYDWEN_ORIGIN}/persona-5x/personas/`;
 const THIEF_SEED_PATH = resolve(ROOT, 'scripts/seeds/p5x-thieves.json');
 const THIEF_SEED_LABEL = 'scripts/seeds/p5x-thieves.json';
 const THIEF_SEED_REQUIRED = ['id', 'name', 'codename', 'personaName', 'rarity', 'role', 'element'];
+const PERSONA_SEED_PATH = resolve(ROOT, 'scripts/seeds/p5x-personas.json');
+const PERSONA_SEED_LABEL = 'scripts/seeds/p5x-personas.json';
+const PERSONA_SEED_REQUIRED = ['id', 'name', 'rarity', 'role', 'element'];
 
 loadLocalEnv();
 const { ensureAsset } = initImageKit();
@@ -86,20 +94,30 @@ async function loadExistingThieves() {
   }
 }
 
-// Reads and validates the thief overlay seed. A missing file is an empty overlay;
-// a malformed one aborts the run (the catalog is only written from a valid set).
-async function loadThiefSeed() {
-  let raw;
+// Reads an overlay seed. A missing file is an empty overlay; the loaders below validate
+// it, and a malformed one aborts the run (the catalog is only written from a valid set).
+async function readSeed(path) {
   try {
-    raw = await readFile(THIEF_SEED_PATH, 'utf-8');
+    return JSON.parse(await readFile(path, 'utf-8'));
   } catch (e) {
     if (e?.code === 'ENOENT') return [];
     throw e;
   }
-  return validateOverlaySeed(JSON.parse(raw), {
+}
+
+async function loadThiefSeed() {
+  return validateOverlaySeed(await readSeed(THIEF_SEED_PATH), {
     label: THIEF_SEED_LABEL,
     required: THIEF_SEED_REQUIRED,
     rarities: [4, 5],
+  });
+}
+
+// Same contract as the thief seed, plus the optional face `crop` box.
+async function loadPersonaSeed() {
+  return validatePersonaSeed(await readSeed(PERSONA_SEED_PATH), {
+    label: PERSONA_SEED_LABEL,
+    required: PERSONA_SEED_REQUIRED,
   });
 }
 
@@ -250,6 +268,7 @@ async function processPersonas() {
     listData,
     html,
     { entries: existingPersonas, idByName: existingIdsByName, idBySourceId: existingIdsBySourceId },
+    seed,
   ] = await Promise.all([
     fetchJSON(PERSONA_LIST_PAGE_DATA),
     fetch(PERSONA_PAGE_HTML).then((r) => {
@@ -257,6 +276,7 @@ async function processPersonas() {
       return r.text();
     }),
     loadExistingPersonas(),
+    loadPersonaSeed(),
   ]);
 
   const nodes = listData?.result?.data?.allCharacters?.nodes;
@@ -326,6 +346,50 @@ async function processPersonas() {
       imageUrl,
     });
   }
+
+  // Overlay: seed personas Prydwen lacks. A seed entry's `id` is the slug Prydwen's name will mint,
+  // and once Prydwen lists it the name-keyed pin bootstrap above carries that id over to the real
+  // unitId — so the seed entry is shadowed and must be deleted by hand.
+  const overlay = seed.map((p) => ({
+    id: p.id,
+    sourceId: `seed:${p.id}`,
+    name: clean(p.name),
+    rarity: p.rarity,
+    role: clean(p.role),
+    element: clean(p.element),
+    imageUrl: `/assets/persona-5-phantom-x/personas/${p.id}.webp`,
+  }));
+  const { entries: merged, shadowed } = applyOverlay(personas, overlay, (p) => p.id);
+  console.log(`  ${merged.length - personas.length} personas overlaid from ${PERSONA_SEED_LABEL}`);
+  for (const p of shadowed) {
+    console.warn(`    Seed entry ${p.id} is now on Prydwen — delete it from ${PERSONA_SEED_LABEL}`);
+  }
+  for (const { seedId, fetchedId } of findPrefixCollisions(
+    personas.map((p) => p.id),
+    overlay.map((p) => p.id),
+  )) {
+    console.warn(
+      `    Seed entry ${seedId} looks like Prydwen's ${fetchedId} — check it is not a duplicate`,
+    );
+  }
+  for (const p of seed.filter((s) => !shadowed.some((x) => x.id === s.id))) {
+    const imageUrl = `/assets/persona-5-phantom-x/personas/${p.id}.webp`;
+    if (!p.imageSource) {
+      console.warn(`    No imageSource in ${PERSONA_SEED_LABEL} for ${p.id}`);
+      failedImages.push(p.id);
+      continue;
+    }
+    const result = await ensureAsset({
+      localPath: imageUrl,
+      label: `Icon for ${p.name}`,
+      reupload: reuploadPersonas,
+      mimeType: 'image/webp',
+      fetchBuffer: async () => renderPersonaIcon(await downloadImage(p.imageSource), p.crop),
+    });
+    if (result === 'uploaded') imgCount++;
+    if (result === 'failed') failedImages.push(p.id);
+  }
+  personas.splice(0, personas.length, ...merged);
 
   // Sort: highest rarity first, then alphabetically within each rarity group.
   personas.sort((a, b) => {
