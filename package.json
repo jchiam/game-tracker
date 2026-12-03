@@ -70,7 +70,8 @@
   "overrides": {
     "esbuild": "0.28.1",
     "minimatch": "^11.0.10",
-    "glob": "^14.0.4"
+    "glob": "^14.0.6",
+    "cross-spawn": "^7.1.2"
   },
   "msw": {
     "workerDirectory": [
