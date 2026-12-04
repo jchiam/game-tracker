@@ -1,16 +1,16 @@
-// Auto-generated from Game8 (game8.co/games/Chaos-Zero-Nightmare, list and taxonomy), CZN Meta Decks (cznmetadecks.com, portraits and face icons), Prydwen (prydwen.gg/chaos-zero-nightmare, fallback card art), plus the hand-curated overlay scripts/seeds/czn-combatants.json — do not edit manually.
+// Auto-generated from CZN Meta Decks (cznmetadecks.com, list, taxonomy, portraits, and face icons), plus the hand-curated overlay scripts/seeds/czn-combatants.json — do not edit manually.
 // Run `node scripts/update-czn-data.mjs` or trigger the GitHub Actions workflow to update.
 
 export interface CznCombatant {
-  /** Kebab-case name slug (equal to the Prydwen slug) — the stable key tracked rows and the overlay seed use. */
+  /** Kebab-case name slug — the stable key tracked rows and the overlay seed use. */
   id: string;
   name: string;
   rarity: 4 | 5;
-  /** Source class name, verbatim (Striker, Vanguard, Ranger, Hunter, Psionic, Controller, …). */
+  /** Class display name (Striker, Vanguard, Ranger, Hunter, Psionic, Controller, …). */
   class: string;
-  /** Source attribute name, verbatim (Passion, Order, Justice, Void, Instinct, …). */
+  /** Attribute display name (Passion, Order, Justice, Void, Instinct, …). */
   element: string;
-  /** Raw source faction text; null when the source lists none. Catalog-only in Phase 1. */
+  /** Faction text kept from the previous source (the current one lists none); null for newer units. Catalog-only. */
   faction: string | null;
   imageUrl: string;
 }
@@ -52,6 +52,15 @@ export const ALL_CZN_COMBATANTS: CznCombatant[] = [
     element: 'Void',
     faction: 'Peltion',
     imageUrl: '/assets/chaos-zero-nightmare/combatants/chizuru.webp',
+  },
+  {
+    id: 'dahlia',
+    name: 'Dahlia',
+    rarity: 5,
+    class: 'Hunter',
+    element: 'Justice',
+    faction: null,
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/dahlia.webp',
   },
   {
     id: 'diana',

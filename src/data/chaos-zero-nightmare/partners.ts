@@ -1,4 +1,4 @@
-// Auto-generated from Game8 (game8.co/games/Chaos-Zero-Nightmare, list and taxonomy), Prydwen (prydwen.gg/chaos-zero-nightmare/partners, icons), plus the hand-curated overlay scripts/seeds/czn-partners.json — do not edit manually.
+// Auto-generated from CZN Meta Decks (cznmetadecks.com, list, taxonomy, and icons), plus the hand-curated overlay scripts/seeds/czn-partners.json — do not edit manually.
 // Run `node scripts/update-czn-data.mjs` or trigger the GitHub Actions workflow to update.
 
 export interface CznPartner {
@@ -6,9 +6,9 @@ export interface CznPartner {
   id: string;
   name: string;
   rarity: 3 | 4 | 5;
-  /** Source class name, verbatim — the same vocabulary as CznCombatant.class (the equip join key). */
+  /** Class display name — the same vocabulary as CznCombatant.class (the equip join key). */
   class: string;
-  /** Raw source faction text; null when the source lists none. Catalog-only. */
+  /** Faction display name; null when the Partner belongs to none. Catalog-only. */
   faction: string | null;
   imageUrl: string;
 }
@@ -62,6 +62,14 @@ export const ALL_CZN_PARTNERS: CznPartner[] = [
     class: 'Vanguard',
     faction: 'Terrascion',
     imageUrl: '/assets/chaos-zero-nightmare/partners/clara.webp',
+  },
+  {
+    id: 'edelyn',
+    name: 'Edelyn',
+    rarity: 5,
+    class: 'Hunter',
+    faction: 'Zera',
+    imageUrl: '/assets/chaos-zero-nightmare/partners/edelyn.webp',
   },
   {
     id: 'eishlen',
