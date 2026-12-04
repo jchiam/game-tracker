@@ -1,155 +1,249 @@
-// Unit tests for the CZN Meta Decks art-source helpers.
+// Unit tests for the CZN Meta Decks list, taxonomy, and art helpers.
 import { describe, it, expect } from 'vitest';
 import {
-  extractCatalogUrl,
-  parseCatalog,
-  joinCombatantArt,
-  normalizeName,
+  extractCatalogUrls,
+  mapCombatants,
+  mapPartners,
+  mintedId,
   portraitUrl,
   faceIconUrl,
 } from './czn-metadecks.mjs';
-import { slugify } from './pipeline.mjs';
-
-const mint = (name) => slugify(name, '-');
 
 // Shape of the characters page: Next.js flight data naming hashed CDN catalogs.
-const PAGE = `<html><body><script>self.__next_f.push([1,"\\"catalog\\":{\\"cards\\":\\"https://cdn.czndecksmeta.com/catalog/v2/en/cards.9e39879ac2a5.json\\",\\"combatants\\":\\"https://cdn.czndecksmeta.com/catalog/v2/en/combatants.214d9472ec99.json\\"}"])</script></body></html>`;
+const CDN = 'https://cdn.czndecksmeta.com/catalog/v2';
+const PAGE = `<html><body><script>self.__next_f.push([1,"\\"catalog\\":{\\"cards\\":\\"${CDN}/en/cards.9e39879ac2a5.json\\",\\"combatants\\":\\"${CDN}/en/combatants.214d9472ec99.json\\",\\"partners\\":\\"${CDN}/en/partners.32f31d915371.json\\"}"])</script></body></html>`;
 
-const CATALOG = [
-  { charId: '30004', name: '30004', released: false },
-  { charId: '1062', name: 'Haru', released: true },
-  { charId: 1027, name: ' Mei Lin ', released: true },
-  { charId: '30048', name: 'Fei', released: true },
-  { charId: '30099', name: 'Lilian', released: true },
-  { name: 'No id' },
-];
+// Trimmed to the fields the mapper reads, in the catalog's spelling.
+const unit = (over) => ({
+  charId: '1062',
+  name: 'Haru',
+  className: 'striker',
+  egoType: 'EGO_LOVE',
+  rarity: 'SSR',
+  released: true,
+  ...over,
+});
+const partner = (over) => ({
+  charId: '20001',
+  name: 'Arwen',
+  className: 'controller',
+  factionId: 'terrascion',
+  rarity: 'RARITY_SR',
+  ...over,
+});
 
-describe('extractCatalogUrl', () => {
-  it('returns the hashed combatants catalog URL from the page', () => {
-    expect(extractCatalogUrl(PAGE)).toBe(
-      'https://cdn.czndecksmeta.com/catalog/v2/en/combatants.214d9472ec99.json',
-    );
+describe('extractCatalogUrls', () => {
+  it('returns the hashed combatants and partners catalog URLs from the page', () => {
+    expect(extractCatalogUrls(PAGE)).toEqual({
+      combatants: `${CDN}/en/combatants.214d9472ec99.json`,
+      partners: `${CDN}/en/partners.32f31d915371.json`,
+    });
   });
 
   it('prefers the English catalog when several locales are named', () => {
-    const page =
-      'cdn.czndecksmeta.com/catalog/v2/ko/combatants.aaaa1111.json cdn.czndecksmeta.com/catalog/v2/en/combatants.bbbb2222.json';
-    expect(extractCatalogUrl(page)).toBe(
-      'https://cdn.czndecksmeta.com/catalog/v2/en/combatants.bbbb2222.json',
-    );
+    const page = `${CDN}/ja/combatants.aaaaaaaaaaaa.json ${CDN}/en/combatants.bbbbbbbbbbbb.json ${CDN}/en/partners.cccccccccccc.json`;
+    expect(extractCatalogUrls(page).combatants).toBe(`${CDN}/en/combatants.bbbbbbbbbbbb.json`);
   });
 
-  it('throws naming the page when no catalog URL is present', () => {
-    expect(() => extractCatalogUrl('<html></html>', { label: 'the page' })).toThrow(
-      'the page: no combatants catalog URL found',
-    );
+  it('throws naming the page and the catalog when one is absent', () => {
+    expect(() =>
+      extractCatalogUrls(`${CDN}/en/combatants.214d9472ec99.json`, { label: 'chars page' }),
+    ).toThrow('chars page: no partners catalog URL found (page shape changed)');
   });
 });
 
-describe('parseCatalog', () => {
-  it('keeps units with a charId and name, as trimmed strings', () => {
-    expect(parseCatalog(CATALOG)).toEqual([
-      { charId: '30004', name: '30004' },
-      { charId: '1062', name: 'Haru' },
-      { charId: '1027', name: 'Mei Lin' },
-      { charId: '30048', name: 'Fei' },
-      { charId: '30099', name: 'Lilian' },
+describe('mapCombatants', () => {
+  it('maps a released unit to the catalog shape in display spelling', () => {
+    const { combatants } = mapCombatants([
+      unit({ charId: 30138, name: ' Dahlia ', className: 'hunter', egoType: 'EGO_NARCISSISM' }),
+    ]);
+    expect(combatants).toEqual([
+      {
+        id: 'dahlia',
+        charId: '30138',
+        name: 'Dahlia',
+        rarity: 5,
+        class: 'Hunter',
+        element: 'Justice',
+      },
     ]);
   });
 
-  it('accepts an object keyed by index', () => {
-    expect(parseCatalog({ 0: CATALOG[1] })).toEqual([{ charId: '1062', name: 'Haru' }]);
-  });
-
-  it('throws when the catalog carries no usable unit', () => {
-    expect(() => parseCatalog([], { label: 'catalog' })).toThrow(
-      'catalog: no units with a charId and name',
+  it('maps every known class and attribute', () => {
+    const classes = ['striker', 'knight', 'ranger', 'hunter', 'psionic', 'controller'];
+    const elements = ['EGO_LOVE', 'EGO_NORMS', 'EGO_NARCISSISM', 'EGO_CREED', 'EGO_INSTINCT'];
+    const { combatants, unknownVocabulary } = mapCombatants(
+      classes.map((className, i) =>
+        unit({ charId: `${i}`, name: `U${i}`, className, egoType: elements[i % 5] }),
+      ),
     );
-    expect(() => parseCatalog(null)).toThrow('catalog shape changed');
-  });
-});
-
-describe('joinCombatantArt', () => {
-  const units = parseCatalog(CATALOG);
-
-  it('joins on the name apart from case, spacing, and punctuation', () => {
-    const { joined, unjoined } = joinCombatantArt(
-      [
-        { id: 'haru', name: 'HARU' },
-        { id: 'mei-lin', name: 'Mei-Lin' },
-      ],
-      units,
-      { mint },
-    );
-    expect([...joined]).toEqual([
-      ['haru', '1062'],
-      ['mei-lin', '1027'],
+    expect(combatants.map((c) => c.class)).toEqual([
+      'Striker',
+      'Vanguard',
+      'Ranger',
+      'Hunter',
+      'Psionic',
+      'Controller',
     ]);
-    expect(unjoined).toEqual([]);
+    expect(new Set(combatants.map((c) => c.element))).toEqual(
+      new Set(['Passion', 'Order', 'Justice', 'Void', 'Instinct']),
+    );
+    expect(unknownVocabulary).toEqual([]);
   });
 
-  it('joins a pinned respelling through its id', () => {
-    // Game8 spells it "Lillian"; the committed id was minted from "Lilian".
-    const { joined } = joinCombatantArt([{ id: 'lilian', name: 'Lillian' }], units, { mint });
-    expect(joined.get('lilian')).toBe('30099');
+  it('keeps only released units and counts the rest', () => {
+    const result = mapCombatants([
+      unit(),
+      unit({ charId: '30004', name: '30004', released: false }),
+      unit({ charId: '99999', name: 'Battle Test 3', className: 'none', released: false }),
+    ]);
+    expect(result.combatants.map((c) => c.id)).toEqual(['haru']);
+    expect(result.excludedCount).toBe(2);
   });
 
-  it('reports combatants that join no unit', () => {
-    const { joined, unjoined } = joinCombatantArt([{ id: 'nobody', name: 'Nobody' }], units, {
-      mint,
-    });
-    expect(joined.size).toBe(0);
-    expect(unjoined).toEqual(['nobody']);
+  it('maps SR to 4 stars', () => {
+    expect(mapCombatants([unit({ rarity: 'SR' })]).combatants[0].rarity).toBe(4);
   });
 
-  it('never joins an unreleased placeholder unit by accident', () => {
-    const { unjoined } = joinCombatantArt([{ id: 'new-unit', name: 'New Unit' }], units, { mint });
-    expect(unjoined).toEqual(['new-unit']);
+  it('emits an unknown class or attribute title-cased and reports it', () => {
+    const { combatants, unknownVocabulary } = mapCombatants([
+      unit({ className: 'new_class', egoType: 'EGO_DOUBT' }),
+    ]);
+    expect(combatants[0]).toMatchObject({ class: 'New Class', element: 'Ego Doubt' });
+    expect(unknownVocabulary).toEqual(['Haru: class "new_class"', 'Haru: attribute "EGO_DOUBT"']);
   });
 
-  it('lets an override charId force the join regardless of name', () => {
-    const overrides = new Map([['renamed', { charId: '30048' }]]);
-    const { joined, warnings } = joinCombatantArt([{ id: 'renamed', name: 'Renamed' }], units, {
-      overrides,
-      mint,
-    });
-    expect(joined.get('renamed')).toBe('30048');
-    expect(warnings).toEqual([]);
+  it('pins a charId to its committed id and reports unused pins', () => {
+    const pinned = new Map([
+      ['1062', 'haru-old'],
+      ['555', 'gone'],
+    ]);
+    const result = mapCombatants([unit()], { pinned });
+    expect(result.combatants[0].id).toBe('haru-old');
+    expect(result.unusedPins).toEqual(['555']);
   });
 
-  it('warns and falls back to the name join when an override names an unknown charId', () => {
-    const overrides = new Map([['haru', { charId: '99999' }]]);
-    const { joined, warnings } = joinCombatantArt([{ id: 'haru', name: 'Haru' }], units, {
-      overrides,
-      mint,
-    });
-    expect(joined.get('haru')).toBe('1062');
-    expect(warnings).toEqual(['override for "haru" names unknown charId 99999 — joining by name']);
+  it('throws naming the unit on an unexpected rarity, class, or attribute', () => {
+    expect(() => mapCombatants([unit({ rarity: 'UR' })], { label: 'cat' })).toThrow(
+      'cat Haru: unexpected rarity "UR"',
+    );
+    expect(() => mapCombatants([unit({ className: '' })])).toThrow('Haru: className missing');
+    expect(() => mapCombatants([unit({ egoType: undefined })])).toThrow('Haru: egoType missing');
   });
 
-  it('warns about an override whose id matches no combatant', () => {
-    const overrides = new Map([['ghost', { charId: '1062' }]]);
-    const { warnings } = joinCombatantArt([{ id: 'haru', name: 'Haru' }], units, {
-      overrides,
-      mint,
-    });
-    expect(warnings).toEqual(['override for "ghost" matches no combatant']);
+  it('throws on a duplicate id', () => {
+    expect(() => mapCombatants([unit(), unit({ charId: '2' })])).toThrow(
+      "Duplicate catalog id 'haru'",
+    );
   });
 
-  it('ignores a face-only override when joining', () => {
-    const overrides = new Map([['haru', { face: { left: 1, top: 2, side: 3 } }]]);
-    const { joined, warnings } = joinCombatantArt([{ id: 'haru', name: 'Haru' }], units, {
-      overrides,
-      mint,
-    });
-    expect(joined.get('haru')).toBe('1062');
-    expect(warnings).toEqual([]);
+  it('throws when the payload is empty, not an array, or lists no released unit', () => {
+    expect(() => mapCombatants([], { label: 'cat' })).toThrow('cat: expected a non-empty array');
+    expect(() => mapCombatants({ units: [] })).toThrow('expected a non-empty array');
+    expect(() => mapCombatants([unit({ released: false })], { label: 'cat' })).toThrow(
+      'cat: no released units',
+    );
+  });
+
+  it('throws on a unit without a numeric charId', () => {
+    expect(() => mapCombatants([unit({ charId: 'x1' })])).toThrow(
+      'unit without a name or numeric charId',
+    );
   });
 });
 
-describe('url builders', () => {
-  it('normalizes names to lowercase alphanumerics', () => {
-    expect(normalizeName(" Mei-Lin's ")).toBe('meilins');
+describe('mapPartners', () => {
+  it('maps every unit to the catalog shape with its faction', () => {
+    const { partners, withheld } = mapPartners([
+      partner(),
+      partner({
+        charId: '30139',
+        name: 'Edelyn',
+        className: 'hunter',
+        factionId: 'zera',
+        rarity: 'RARITY_SSR',
+      }),
+      partner({
+        charId: '20005',
+        name: 'Akad',
+        className: 'knight',
+        factionId: '',
+        rarity: 'RARITY_R',
+      }),
+    ]);
+    expect(partners).toEqual([
+      {
+        id: 'arwen',
+        charId: '20001',
+        name: 'Arwen',
+        rarity: 4,
+        class: 'Controller',
+        faction: 'Terrascion',
+      },
+      {
+        id: 'edelyn',
+        charId: '30139',
+        name: 'Edelyn',
+        rarity: 5,
+        class: 'Hunter',
+        faction: 'Zera',
+      },
+      { id: 'akad', charId: '20005', name: 'Akad', rarity: 3, class: 'Vanguard', faction: null },
+    ]);
+    expect(withheld).toEqual([]);
+  });
+
+  it('maps faction ids to the display spelling', () => {
+    const ids = ['vagabond', 'silayma', 'iron_rain', 'holy_warcross', 'stella_familia', 'peltion'];
+    const { partners, unknownVocabulary } = mapPartners(
+      ids.map((factionId, i) => partner({ charId: `${i}`, name: `P${i}`, factionId })),
+    );
+    expect(partners.map((p) => p.faction)).toEqual([
+      'Wanderer',
+      'Sileyma',
+      'Ironrain',
+      'The Holy Crusaders',
+      'Stella Familia',
+      'Peltion',
+    ]);
+    expect(unknownVocabulary).toEqual([]);
+  });
+
+  it('withholds held units and reports holds that match nothing', () => {
+    const held = new Map([
+      ['20023', 'Blanche'],
+      ['777', 'Ghost'],
+    ]);
+    const result = mapPartners([partner(), partner({ charId: '20023', name: 'Blanche' })], {
+      held,
+    });
+    expect(result.partners.map((p) => p.id)).toEqual(['arwen']);
+    expect(result.withheld).toEqual(['Blanche']);
+    expect(result.unusedHolds).toEqual(['777']);
+  });
+
+  it('keeps a pinned respelling on its committed id', () => {
+    const { partners } = mapPartners([partner({ charId: '20033', name: 'Lillian' })], {
+      pinned: new Map([['20033', 'lilian']]),
+    });
+    expect(partners[0]).toMatchObject({ id: 'lilian', name: 'Lillian' });
+  });
+
+  it('reports an unknown faction and emits it title-cased', () => {
+    const { partners, unknownVocabulary } = mapPartners([partner({ factionId: 'dark_star' })]);
+    expect(partners[0].faction).toBe('Dark Star');
+    expect(unknownVocabulary).toEqual(['Arwen: faction "dark_star"']);
+  });
+
+  it('throws on a rarity outside 3–5', () => {
+    expect(() => mapPartners([partner({ rarity: 'SSR' })])).toThrow('unexpected rarity "SSR"');
+  });
+});
+
+describe('ids and urls', () => {
+  it('mints kebab-case name slugs', () => {
+    expect(mintedId('Mei Lin')).toBe('mei-lin');
+    expect(mintedId("Conquerer's Aspect")).toBe('conquerer-s-aspect');
   });
 
   it('builds the CDN portrait and face icon URLs from a charId', () => {
