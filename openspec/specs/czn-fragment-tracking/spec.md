@@ -56,7 +56,7 @@ The system SHALL track per-combatant fragment build preferences: an ordered targ
 
 ### Requirement: Memory Fragment editor modal
 
-The system SHALL provide a fragment editor composed over the shared Equipment Editor Shell with an Equip tab and a Build Preferences tab. The Equip tab renders six slot cards headed by numeral and slot name: a set select over every catalog set labelled with name and piece type (`{name} [4-PC]`), a read-only fixed main stat for slots 1–3, a main-stat select over the slot's pool for slots 4–6, and a substat list of up to four names drawn from the shared pool excluding the main stat; stat controls are gated until a set is chosen (and, on slots 4–6, the substat list additionally until a main stat is chosen), and on save the main stat is pruned from the substat list. Opening the editor from a card slot SHALL scroll to that slot. The Build Preferences tab renders a Preferred Sets group of three Set selects forming the target-set composition — each select offers only Sets whose `pieces` fit the piece budget left by the other selects (6 minus the pieces of every other chosen Set) and excludes Sets already chosen, and a select with no fitting Set is disabled — followed by one preference chain per variable slot (options = that slot's main pool), the global substat chain (options = the substat pool), and build comments, all via the shared build-preference primitives.
+The system SHALL provide a fragment editor composed over the shared Equipment Editor Shell with an Equip tab and a Build Preferences tab. The Equip tab renders six slot cards headed by numeral and slot name: a set select over every catalog set labelled with name and piece type (`{name} [4-PC]`), a read-only fixed main stat for slots 1–3, a main-stat select over the slot's pool for slots 4–6, and a substat list of up to four names drawn from the shared pool excluding the main stat; stat controls are gated until a set is chosen (and, on slots 4–6, the substat list additionally until a main stat is chosen), and on save the main stat is pruned from the substat list. Opening the editor from a card slot SHALL scroll to that slot. The Build Preferences tab renders a Preferred Sets group of three Set selects forming the target-set composition — each select offers only Sets whose `pieces` fit the piece budget left by the other selects (6 minus the pieces of every other chosen Set) and excludes Sets already chosen; the selects fill in order, so a select whose predecessor is empty offers no Set; and a select with no Set to offer is gated like the Equip tab's stat controls (disabled, its group dimmed) — followed by one preference chain per variable slot (options = that slot's main pool), the global substat chain (options = the substat pool), and build comments, all via the shared build-preference primitives.
 
 #### Scenario: Editor opens anchored
 
@@ -76,12 +76,12 @@ The system SHALL provide a fragment editor composed over the shared Equipment Ed
 #### Scenario: Pick selects scoped by piece type
 
 - **WHEN** the Build Preferences tab renders with an empty composition
-- **THEN** every composition select offers all 4-piece and 2-piece Sets, and no select is disabled
+- **THEN** the first composition select offers all 4-piece and 2-piece Sets, and the second and third selects are disabled
 
 #### Scenario: Composition selects respect the piece budget
 
-- **WHEN** the first composition select holds a 4-piece Set
-- **THEN** the second and third selects offer only 2-piece Sets
+- **WHEN** the first composition select holds a 4-piece Set and the second is empty
+- **THEN** the second select offers only 2-piece Sets and the third select is disabled
 
 #### Scenario: Spent budget disables the remaining select
 
@@ -96,7 +96,7 @@ The system SHALL provide a fragment editor composed over the shared Equipment Ed
 #### Scenario: Clearing a composition select frees its budget
 
 - **WHEN** user clears a select holding a 4-piece Set while another select holds a 2-piece Set
-- **THEN** the composition keeps only the 2-piece Set and every select again offers Sets up to 4 pieces
+- **THEN** the composition keeps only the 2-piece Set in the first select, the second select again offers Sets up to 4 pieces, and the third select is disabled
 
 ### Requirement: Memory Fragments card section
 
