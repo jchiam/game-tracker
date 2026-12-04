@@ -105,6 +105,16 @@ export const ALL_THIEVES: P5xThief[] = [
     imageUrl: '/assets/persona-5-phantom-x/thieves/haruna-nishimori.webp',
   },
   {
+    id: 'hatsune-miku',
+    name: 'Hatsune Miku',
+    codename: 'MIKU',
+    personaName: '-',
+    rarity: 5,
+    role: 'Navigator',
+    element: 'None',
+    imageUrl: '/assets/persona-5-phantom-x/thieves/hatsune-miku.webp',
+  },
+  {
     id: 'ichigo-shikano',
     name: 'Ichigo Shikano',
     codename: 'Berry',

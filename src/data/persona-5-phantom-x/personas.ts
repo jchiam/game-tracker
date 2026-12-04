@@ -284,6 +284,15 @@ export const ALL_PERSONAS: P5xPersona[] = [
     imageUrl: '/assets/persona-5-phantom-x/personas/principality.webp',
   },
   {
+    id: 'sahimochi-no-kami',
+    sourceId: 'seed:sahimochi-no-kami',
+    name: 'Sahimochi-no-Kami',
+    rarity: 5,
+    role: 'Multi-target',
+    element: 'Ice',
+    imageUrl: '/assets/persona-5-phantom-x/personas/sahimochi-no-kami.webp',
+  },
+  {
     id: 'sandalphon',
     sourceId: '146',
     name: 'Sandalphon',
@@ -383,6 +392,15 @@ export const ALL_PERSONAS: P5xPersona[] = [
     imageUrl: '/assets/persona-5-phantom-x/personas/titania.webp',
   },
   {
+    id: 'trumpeter',
+    sourceId: 'seed:trumpeter',
+    name: 'Trumpeter',
+    rarity: 5,
+    role: 'Debuffer',
+    element: 'Almighty',
+    imageUrl: '/assets/persona-5-phantom-x/personas/trumpeter.webp',
+  },
+  {
     id: 'unicorn',
     sourceId: '112',
     name: 'Unicorn',
@@ -390,6 +408,15 @@ export const ALL_PERSONAS: P5xPersona[] = [
     role: 'Healer',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/personas/unicorn.webp',
+  },
+  {
+    id: 'vasuki',
+    sourceId: 'seed:vasuki',
+    name: 'Vasuki',
+    rarity: 5,
+    role: 'Debuffer',
+    element: 'Gun',
+    imageUrl: '/assets/persona-5-phantom-x/personas/vasuki.webp',
   },
   {
     id: 'vishnu',

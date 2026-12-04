@@ -1,0 +1,44 @@
+[
+  {
+    "id": "vasuki",
+    "name": "Vasuki",
+    "rarity": 5,
+    "role": "Debuffer",
+    "element": "Gun",
+    "imageSource": "https://lufel.net/assets/img/persona/%EB%B0%94%EC%8A%A4%ED%82%A4.webp",
+    "crop": {
+      "left": 380,
+      "top": 150,
+      "size": 300
+    },
+    "note": "Global availability: listed on Game8 \"List of All Personas\" (game8.co/games/Persona-5-Phantom-X/archives/531191, updated 2026-08-13). Prydwen's CloudFront origin build predates it. Facts from lufel.net data/persona (바스키: 5★, 총격 Gun, 굴복 job = Prydwen 'Debuffer', as Alice). Art is lufel's 992×1844 full-body render; crop is the face box in its pixels, matching Prydwen's face-close-up icons."
+  },
+  {
+    "id": "sahimochi-no-kami",
+    "name": "Sahimochi-no-Kami",
+    "rarity": 5,
+    "role": "Multi-target",
+    "element": "Ice",
+    "imageSource": "https://lufel.net/assets/img/persona/%EC%82%AC%ED%9E%88%EB%AA%A8%EC%B9%98%EB%85%B8%EC%B9%B4%EB%AF%B8.webp",
+    "crop": {
+      "left": 244,
+      "top": 412,
+      "size": 397
+    },
+    "note": "Global availability: listed on Game8 \"List of All Personas\" (game8.co/games/Persona-5-Phantom-X/archives/531191, updated 2026-08-13). Prydwen's CloudFront origin build predates it. Facts from lufel.net data/persona (사히모치노카미: 5★, 빙결 Ice, 지배 job = Prydwen 'Multi-target' for 35 of 36 catalog personas with that job). Art is lufel's 1044×1068 render; crop is the face box."
+  },
+  {
+    "id": "trumpeter",
+    "name": "Trumpeter",
+    "rarity": 5,
+    "role": "Debuffer",
+    "element": "Almighty",
+    "imageSource": "https://lufel.net/assets/img/persona/%ED%8A%B8%EB%9F%BC%ED%8E%98%ED%84%B0.webp",
+    "crop": {
+      "left": 225,
+      "top": 595,
+      "size": 293
+    },
+    "note": "Global availability: listed on Game8 \"List of All Personas\" (game8.co/games/Persona-5-Phantom-X/archives/531191, updated 2026-08-13). Prydwen's CloudFront origin build predates it. Facts from lufel.net data/persona (트럼페터: 5★, 만능 Almighty, 굴복 job = Prydwen 'Debuffer'). Art is lufel's 680×1080 render; crop is the face box."
+  }
+]

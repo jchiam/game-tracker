@@ -261,7 +261,8 @@ Thieves are fetched from Prydwen's CloudFront origin, which can lag the game by 
 
 - A seed entry's `id` is the slug Prydwen will give the unit (its `www.prydwen.gg/persona-5x/characters/<slug>` path), so tracked rows keyed on it survive the hand-off. Upstream wins on collision: once the slug appears in the fetched list, the run warns and the seed entry is deleted by hand.
 - `role` and `element` use Prydwen's job vocabulary as already present in `thieves.ts` (`Single-target`, `Buffer`, `Navigator`, …), not in-game job names.
-- Fix thieves in the seed, then regenerate — never in `src/data/persona-5-phantom-x/`.
+- Personas Prydwen lacks go in `scripts/seeds/p5x-personas.json` under the same rules (the `P5xPersona` shape minus `sourceId`/`imageUrl`, plus `imageSource`, `note`, and an optional `crop` `{ left, top, size }` face box in source pixels — Prydwen's persona icons are face close-ups). Seed personas are emitted with `sourceId: 'seed:<id>'`; when Prydwen lists the persona, the name-keyed pin carries the id over to the real unitId.
+- Fix thieves and personas in their seeds, then regenerate — never in `src/data/persona-5-phantom-x/`.
 
 ### Catalog Data Sources (`czn`)
 

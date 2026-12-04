@@ -9,5 +9,16 @@
     "element": "Fire",
     "imageSource": "https://lufel.net/assets/img/character-cards/%EC%BD%94%ED%86%A0%EB%84%A4.webp",
     "note": "P3P collab unit, v4.10 (2026-09-24). Prydwen's CloudFront origin build predates her. Kit facts from prydwen.gg/persona-5x/characters/kotone-shiomi (Fire Strategist, Orpheus); role mapped to Prydwen's job vocabulary. Card art via lufel.net."
+  },
+  {
+    "id": "hatsune-miku",
+    "name": "Hatsune Miku",
+    "codename": "MIKU",
+    "personaName": "-",
+    "rarity": 5,
+    "role": "Navigator",
+    "element": "None",
+    "imageSource": "https://lufel.net/assets/img/character-cards/%EB%AF%B8%EC%BF%A0.webp",
+    "note": "Global 1st-anniversary collab unit, 2026-06-25. Prydwen's CloudFront origin build predates her. Facts from lufel.net data/character_info.js (미쿠: 5★, support party = Navigator, element 버프 = none, no Persona, so personaName is \"-\" (lufel hides it)). Card art via lufel.net."
   }
 ]
