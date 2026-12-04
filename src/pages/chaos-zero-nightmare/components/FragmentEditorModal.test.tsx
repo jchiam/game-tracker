@@ -275,31 +275,41 @@ describe('FragmentEditorModal', () => {
       .map((o) => o.textContent ?? '');
   const isDisabled = (container: HTMLElement, name: string) =>
     container.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.disabled;
+  const isGated = (container: HTMLElement, name: string) =>
+    container
+      .querySelector<HTMLSelectElement>(`select[name="${name}"]`)!
+      .closest('.form-group')!
+      .classList.contains('is-gated');
   const withComposition = (targetSetIds: string[]) =>
     makeCombatant({
       fragmentPreferences: { mainStats: { 4: [], 5: [], 6: [] }, subStats: [], targetSetIds },
     });
 
-  it('offers every set on every composition row when the composition is empty', () => {
+  it('offers every set on row 1 and locks later rows when the composition is empty', () => {
     const { container } = renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Build Preferences' }));
-    for (const name of ['pref-set-1', 'pref-set-2', 'pref-set-3']) {
-      const labels = compositionLabels(container, name);
-      expect(labels).toContain('Spark of Passion [4-PC]');
-      expect(labels).toContain('Black Wing [2-PC]');
-      expect(isDisabled(container, name)).toBe(false);
+    const labels = compositionLabels(container, 'pref-set-1');
+    expect(labels).toContain('Spark of Passion [4-PC]');
+    expect(labels).toContain('Black Wing [2-PC]');
+    expect(isDisabled(container, 'pref-set-1')).toBe(false);
+    for (const name of ['pref-set-2', 'pref-set-3']) {
+      expect(isDisabled(container, name)).toBe(true);
+      expect(compositionLabels(container, name)).toEqual(['-- None --']);
+      // Gated like the Equip tab's stat controls: the whole group dims.
+      expect(isGated(container, name)).toBe(true);
     }
+    expect(isGated(container, 'pref-set-1')).toBe(false);
   });
 
-  it('a 4-PC set in row 1 leaves rows 2 and 3 with 2-PC sets only', () => {
+  it('a 4-PC set in row 1 leaves row 2 with 2-PC sets only and row 3 locked', () => {
     const { container } = renderModal({ combatant: withComposition([SPARK]) });
     fireEvent.click(screen.getByRole('button', { name: 'Build Preferences' }));
-    for (const name of ['pref-set-2', 'pref-set-3']) {
-      const labels = compositionLabels(container, name);
-      expect(labels).toContain('Black Wing [2-PC]');
-      expect(labels.some((l) => l.includes('[4-PC]'))).toBe(false);
-      expect(isDisabled(container, name)).toBe(false);
-    }
+    const row2 = compositionLabels(container, 'pref-set-2');
+    expect(row2).toContain('Black Wing [2-PC]');
+    expect(row2.some((l) => l.includes('[4-PC]'))).toBe(false);
+    expect(isDisabled(container, 'pref-set-2')).toBe(false);
+    // Row 3 waits for row 2.
+    expect(isDisabled(container, 'pref-set-3')).toBe(true);
     // Row 1 keeps offering its own value and the other 4-PC sets.
     expect(compositionLabels(container, 'pref-set-1')).toContain('Spark of Passion [4-PC]');
   });
@@ -410,10 +420,10 @@ describe('FragmentEditorModal', () => {
     });
   });
 
-  it('a lone 2-PC set frees the budget for a 4-PC set on every other row', () => {
+  it('a lone 2-PC set frees the budget for a 4-PC set on row 2', () => {
     const { container } = renderModal({ combatant: withComposition([WING]) });
     fireEvent.click(screen.getByRole('button', { name: 'Build Preferences' }));
     expect(compositionLabels(container, 'pref-set-2')).toContain('Spark of Passion [4-PC]');
-    expect(compositionLabels(container, 'pref-set-3')).toContain('Spark of Passion [4-PC]');
+    expect(isDisabled(container, 'pref-set-3')).toBe(true);
   });
 });

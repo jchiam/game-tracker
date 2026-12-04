@@ -41,9 +41,13 @@ const piecesOf = (setId: string) => ALL_CZN_FRAGMENT_SETS.find((s) => s.id === s
 /**
  * Options for composition row `row`: catalog sets that fit the budget left by
  * the other rows and are not already chosen elsewhere. The row's own current
- * value always stays offered so a stored value is never invisible.
+ * value always stays offered so a stored value is never invisible. Rows fill in
+ * order: a row whose predecessor is empty offers nothing (and so is disabled).
  */
 function compositionOptions(targetSetIds: string[], row: number) {
+  // The composition is stored without holes, so the previous row is empty
+  // exactly when this row lies past the end of the list.
+  if (row > targetSetIds.length) return [];
   const own = targetSetIds[row];
   const others = targetSetIds.filter((_, i) => i !== row);
   const remaining = COMPOSITION_BUDGET - others.reduce((sum, id) => sum + piecesOf(id), 0);
@@ -219,14 +223,21 @@ function PreferencesTab({
         <h3>Preferred Sets</h3>
         {COMPOSITION_ROWS.map((row) => {
           const options = compositionOptions(currentPrefs.targetSetIds, row);
+          // A row with nothing to offer (predecessor empty, or budget spent) is
+          // gated like the Equip tab's stat controls: dimmed label + disabled select.
+          const gated = options.length === 0;
           return (
-            <FormGroup key={row} label={`Set ${row + 1}`}>
+            <FormGroup
+              key={row}
+              label={`Set ${row + 1}`}
+              className={gated ? 'is-gated' : undefined}
+            >
               <Select
                 name={`pref-set-${row + 1}`}
                 value={currentPrefs.targetSetIds[row] ?? ''}
                 placeholder="-- None --"
                 options={options}
-                disabled={options.length === 0}
+                disabled={gated}
                 onChange={(v) =>
                   onUpdateBuildPreferences({
                     ...currentPrefs,
