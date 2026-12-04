@@ -63,7 +63,8 @@ jobs:
             echo
             echo '### Added this run'
             echo
-            grep -E '^    \+ ' "$RUNNER_TEMP/czn-update.log" | sed -E 's/^    \+ /- /' || echo '- none'
+            ADDED=$(grep -E '^    \+ ' "$RUNNER_TEMP/czn-update.log" | sed -E 's/^    \+ /- /' || true)
+            echo "${ADDED:-- none}"
             echo
             echo 'Check that every added Partner is released in game. If one is not, add it to `scripts/seeds/czn-partner-holds.json` on this branch and re-run the script.'
           } > "$RUNNER_TEMP/pr-body.md"

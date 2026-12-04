@@ -10,7 +10,7 @@ Solving the challenge would mean evading Game8's bot protection, so the root-cau
 
 - Combatant and Partner lists and taxonomy come from the CZN Meta Decks catalogs, located through the `/characters` page each run. Game8 is removed as a source (`scripts/lib/czn-game8.mjs` deleted).
 - Combatants are filtered on the catalog's `released` flag. Internal class and attribute names map to the display spelling through fixed tables; an unmapped value is emitted title-cased and warned about.
-- The Partner catalog has no released flag and lists unreleased Partners (Blanche, Capri today). A new hold-back seed, `scripts/seeds/czn-partner-holds.json` (`[{ charId, name, note }]`), withholds them. Every other Partner is emitted, and the auto-PR body lists every added unit so review is the release gate.
+- The Partner catalog has no released flag and lists Partners that appear unreleased (Blanche and Capri, absent from Game8's Partner list on 2026-12-04). A new hold-back seed, `scripts/seeds/czn-partner-holds.json` (`[{ charId, name, note }]`), withholds them. Every other Partner is emitted, and the auto-PR body lists every added unit so review is the release gate.
 - Partner icons become the face crop of the Partner's Meta Decks portrait (≤256 px), using the same face-crop path as combatants. Prydwen's Partner static query is no longer read (`scripts/lib/czn-partners.mjs` deleted). Existing icons are not re-uploaded.
 - Combatant art has a single source, so the Prydwen card-art and Game8-icon fallback chain and the name join are removed. The art override seed keeps only the `face` box.
 - Id pins key on the game's `charId` instead of Game8's item id.
