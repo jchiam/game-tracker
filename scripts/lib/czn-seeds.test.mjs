@@ -1,6 +1,12 @@
-// Unit tests for the shared CZN minted-id seed rule.
+// Unit tests for the shared CZN seed rules.
 import { describe, it, expect } from 'vitest';
-import { assertMintedSeedIds, validateArtOverrides } from './czn-seeds.mjs';
+import {
+  assertMintedSeedIds,
+  buildHolds,
+  buildIdPins,
+  missingIds,
+  validateArtOverrides,
+} from './czn-seeds.mjs';
 import { slugify } from './pipeline.mjs';
 
 describe('assertMintedSeedIds', () => {
@@ -42,12 +48,10 @@ describe('validateArtOverrides', () => {
     expect(run([]).size).toBe(0);
   });
 
-  it('maps each id to its charId and face box, dropping the note', () => {
+  it('maps each id to its face box, dropping the note', () => {
     const overrides = run([
-      { id: 'tiphera', charId: '30084', note: 'respelled' },
-      { id: 'haru', face: { left: 310, top: 150, side: 190 } },
+      { id: 'haru', face: { left: 310, top: 150, side: 190 }, note: 'hand-set' },
     ]);
-    expect(overrides.get('tiphera')).toEqual({ charId: '30084' });
     expect(overrides.get('haru')).toEqual({ face: { left: 310, top: 150, side: 190 } });
   });
 
@@ -58,26 +62,24 @@ describe('validateArtOverrides', () => {
   });
 
   it('throws on an entry without an id', () => {
-    expect(() => run([{ charId: '1062' }])).toThrow('combatants[0]: id must be a non-empty string');
+    expect(() => run([{ face: { left: 0, top: 0, side: 10 } }])).toThrow(
+      'combatants[0]: id must be a non-empty string',
+    );
   });
 
   it('throws on a duplicate id', () => {
     expect(() =>
       run([
-        { id: 'haru', charId: '1062' },
-        { id: 'haru', charId: '1063' },
+        { id: 'haru', face: { left: 0, top: 0, side: 10 } },
+        { id: 'haru', face: { left: 1, top: 1, side: 10 } },
       ]),
     ).toThrow('combatants[1]: duplicate id "haru"');
   });
 
-  it('throws on an entry that overrides nothing', () => {
+  it('throws on an entry without a face box', () => {
     expect(() => run([{ id: 'haru', note: 'todo' }])).toThrow(
-      'combatants[0] (haru): needs a charId, a face box, or both',
+      'combatants[0] (haru): face must be { left, top, side } in whole pixels',
     );
-  });
-
-  it('throws on a charId that is not a string of digits', () => {
-    expect(() => run([{ id: 'haru', charId: 1062 }])).toThrow('charId must be a string of digits');
   });
 
   it('throws on a malformed face box', () => {
@@ -97,5 +99,96 @@ describe('validateArtOverrides', () => {
     expect(() => run([{ id: 'haru', face: { left: 0, top: 800, side: 200 } }])).toThrow(
       'falls outside',
     );
+  });
+});
+
+describe('buildIdPins', () => {
+  const label = 'scripts/seeds/czn-id-pins.json partners';
+
+  it('maps each charId to its committed id', () => {
+    const pinned = buildIdPins(
+      [
+        { charId: '20033', id: 'lilian', name: 'Lillian', note: 'respelled' },
+        { charId: '30044', id: 'westmaccot' },
+      ],
+      { label },
+    );
+    expect([...pinned]).toEqual([
+      ['20033', 'lilian'],
+      ['30044', 'westmaccot'],
+    ]);
+  });
+
+  it('throws on a non-array, a non-digit charId, or a non-kebab id', () => {
+    expect(() => buildIdPins({}, { label })).toThrow(`${label}: must be a JSON array`);
+    expect(() => buildIdPins([{ charId: 20033, id: 'lilian' }], { label })).toThrow(
+      'pin without a string-of-digits charId',
+    );
+    expect(() => buildIdPins([{ charId: '20033', id: 'Lilian' }], { label })).toThrow(
+      'pin 20033: id must be kebab-case',
+    );
+  });
+
+  it('throws on a duplicate charId or id', () => {
+    expect(() =>
+      buildIdPins(
+        [
+          { charId: '1', id: 'a' },
+          { charId: '1', id: 'b' },
+        ],
+        { label },
+      ),
+    ).toThrow('duplicate charId or id');
+    expect(() =>
+      buildIdPins(
+        [
+          { charId: '1', id: 'a' },
+          { charId: '2', id: 'a' },
+        ],
+        { label },
+      ),
+    ).toThrow('duplicate charId or id');
+  });
+});
+
+describe('buildHolds', () => {
+  const label = 'scripts/seeds/czn-partner-holds.json';
+
+  it('maps each charId to its trimmed name', () => {
+    const held = buildHolds([{ charId: '20023', name: ' Blanche ', note: 'unreleased' }], {
+      label,
+    });
+    expect([...held]).toEqual([['20023', 'Blanche']]);
+  });
+
+  it('throws on a malformed or duplicate entry', () => {
+    expect(() => buildHolds({}, { label })).toThrow(`${label}: must be a JSON array`);
+    expect(() => buildHolds([{ charId: 20023, name: 'Blanche' }], { label })).toThrow(
+      `${label}[0]: charId must be a string of digits`,
+    );
+    expect(() => buildHolds([{ charId: '20023', name: ' ' }], { label })).toThrow(
+      `${label}[0] (20023): name must be a non-empty string`,
+    );
+    expect(() =>
+      buildHolds(
+        [
+          { charId: '1', name: 'A' },
+          { charId: '1', name: 'B' },
+        ],
+        { label },
+      ),
+    ).toThrow(`${label}[1]: duplicate charId 1`);
+  });
+});
+
+describe('missingIds', () => {
+  it('lists committed ids the regenerated catalog lacks', () => {
+    expect(missingIds([{ id: 'a' }, { id: 'b' }, { id: 'c' }], [{ id: 'b' }, { id: 'd' }])).toEqual(
+      ['a', 'c'],
+    );
+  });
+
+  it('is empty when every committed id survives', () => {
+    expect(missingIds([{ id: 'a' }], [{ id: 'a' }, { id: 'b' }])).toEqual([]);
   });
 });

@@ -4,32 +4,32 @@
 //   - src/data/chaos-zero-nightmare/partners.ts
 //   - src/data/chaos-zero-nightmare/fragment_sets.ts
 //
-// Combatants: the list and taxonomy come from Game8's character-list
-// "collection browser" JSON (/api/tool_structural_mappings/<id>.json, the id
-// read each run from the list page's data-react-props; scripts/lib/czn-game8.mjs).
-// Only `Released` items are emitted. Ids are the kebab-case slug of the name,
-// equal to Prydwen's slugs. A run that would drop a committed combatant id
-// aborts unless --allow-removals is passed.
+// Combatants and Partners: the list, taxonomy, and art all come from CZN Meta
+// Decks (cznmetadecks.com), which publishes the game's own unit catalogs as
+// hashed JSON on its CDN, keyed by the game's character id (`charId`). The
+// catalog URLs are read off the characters page each run
+// (scripts/lib/czn-metadecks.mjs). Game8 was the list source until December
+// 2026, but its AWS WAF bot challenge blocks GitHub-hosted runners.
 //
-// Combatant art comes from CZN Meta Decks (cznmetadecks.com), which serves the
-// game's own 804×924 transparent portraits and 124² face icons keyed by the
-// game's character id (scripts/lib/czn-metadecks.mjs). Combatants join its
-// catalog by name; scripts/seeds/czn-art-overrides.json forces a join
-// (`charId`) or a face box (`face`) by hand. Two assets are uploaded per
-// combatant: the portrait with its transparent margin trimmed, and a square
-// face crop cut from the portrait where the face icon matches it
-// (scripts/lib/czn-face-crop.mjs) — the icon itself when the match is weak.
-// A unit Meta Decks lacks falls back to Prydwen's card art (Gatsby page-data on
-// its CloudFront origin; www.prydwen.gg blocks generic fetchers and the origin
-// stopped receiving builds in May 2026), joined by slug on nodes with real
-// taxonomy, then to Game8's framed icon; its face is the top square of that art.
+// Only combatants the catalog marks `released` are emitted. The Partner catalog
+// has no released flag and carries Partners the game has not released, so
+// scripts/seeds/czn-partner-holds.json withholds those by charId; every other
+// Partner is emitted, and each run lists the new ones. Ids are the kebab-case
+// slug of the name; scripts/seeds/czn-id-pins.json pins a charId to its
+// committed id where the game spells a name differently from the spelling the
+// id was minted from (Lillian → lilian). A run that would drop a committed
+// combatant, Partner, or set id aborts unless --allow-removals is passed.
 //
-// Partners: the same split — list and taxonomy from Game8's Partner-list
-// collection JSON, 160² icons from Prydwen (below) joined by the id minted from
-// Prydwen's name. scripts/seeds/czn-id-pins.json pins a Game8 item id to its
-// committed id where Game8 spells a name differently (Lillian → lilian). A run
-// that would drop a committed combatant, Partner, or set id aborts unless
-// --allow-removals is passed. Memory Fragment sets come from Prydwen only.
+// The catalog carries no combatant faction, so each committed combatant keeps
+// the faction it was generated with and a new combatant gets null (the field is
+// catalog-only). Partner factions map from the catalog's `factionId`.
+//
+// Art: every Meta Decks unit has the game's 804×924 transparent portrait and
+// 124² face icon. A combatant uploads two assets: the portrait with its
+// transparent margin trimmed, and a square face crop cut from the portrait
+// where the face icon matches it (scripts/lib/czn-face-crop.mjs) — the icon
+// itself when the match is weak. A Partner uploads the face crop alone, as its
+// icon. scripts/seeds/czn-art-overrides.json sets a combatant's face box by hand.
 //
 // Entries the upstream source lacks come from the hand-curated overlay seeds
 // scripts/seeds/czn-combatants.json, scripts/seeds/czn-partners.json, and
@@ -41,16 +41,13 @@
 // warns to delete the seed entry. Validation failures abort the run before any
 // codegen.
 //
-// Prydwen's Partners have no slug and no per-partner pages: the partners list
-// page-data carries taxonomy only, and the icons live in the page's Gatsby
-// static query (/page-data/sq/d/<hash>.json → allContentfulChaosPartner.nodes),
-// whose hash is read from the page-data's `staticQueryHashes` each run.
-//
-// Memory Fragment sets have no page-data at all: the list is a hardcoded array
-// inside the memory-fragments page's webpack component chunk, located each run
-// through webpack.stats.json, and the set icons are Gatsby fixed images inlined
-// in the same chunk. The chunk is pattern-matched (scripts/lib/czn-fragments.mjs)
-// and never evaluated.
+// Memory Fragment sets come from Prydwen's CloudFront origin (it stopped
+// receiving builds in May 2026; www.prydwen.gg blocks generic fetchers). They
+// have no page-data at all: the list is a hardcoded array inside the
+// memory-fragments page's webpack component chunk, located each run through
+// webpack.stats.json, and the set icons are Gatsby fixed images inlined in the
+// same chunk. The chunk is pattern-matched (scripts/lib/czn-fragments.mjs) and
+// never evaluated.
 //
 // Downloads art and uploads to ImageKit CDN:
 //   - combatant portraits → ImageKit: /chaos_zero_nightmare/combatants
@@ -58,13 +55,13 @@
 //   - partner icons       → ImageKit: /chaos_zero_nightmare/partners
 //   - set icons           → ImageKit: /chaos_zero_nightmare/fragment-sets
 //
-// Image URLs are parsed from each run's freshly fetched catalog, page-data JSON,
-// or chunk — the Meta Decks catalog file name and Prydwen's /static/ paths are
-// hashed per site build, so they are never hardcoded here. Portraits are
-// uploaded at source resolution as webp; the app's default mugshot transform
-// top-anchors a square crop, which is why the margin is trimmed first. Partner
-// icons are the 160² `smallImage`, uploaded at source size. Set icons are the
-// 60² Gatsby image (the largest Prydwen serves), uploaded at source size.
+// Image URLs are derived from each run's catalogs or chunk — the Meta Decks
+// catalog file names and Prydwen's /static/ paths are hashed per site build, so
+// they are never hardcoded here. Portraits are uploaded at source resolution as
+// webp; the app's default mugshot transform top-anchors a square crop, which is
+// why the margin is trimmed first. Face crops and Partner icons are at most
+// 256² and never upscaled. Set icons are the 60² Gatsby image (the largest
+// Prydwen serves), uploaded at source size.
 //
 // Usage:
 //   node scripts/update-czn-data.mjs                          # only upload missing assets
@@ -73,7 +70,7 @@
 //   node scripts/update-czn-data.mjs --reupload-combatant-faces # force reupload combatant faces only
 //   node scripts/update-czn-data.mjs --reupload-partners      # force reupload partner icons
 //   node scripts/update-czn-data.mjs --reupload-fragment-sets # force reupload set icons
-//   node scripts/update-czn-data.mjs --allow-removals         # let a run drop committed combatant ids
+//   node scripts/update-czn-data.mjs --allow-removals         # let a run drop committed ids
 
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import { resolve } from 'path';
@@ -85,7 +82,6 @@ import {
   parseReuploadFlags,
   fetchJSON,
   downloadImage,
-  slugify,
   mintId,
   jsStr,
   diffByKey,
@@ -94,52 +90,35 @@ import {
   formatDiff,
   generatedHeader,
 } from './lib/pipeline.mjs';
-import { selectPartnerNodes } from './lib/czn-partners.mjs';
 import {
   parseFragmentSetEntries,
   selectFragmentChunkAsset,
   selectFragmentIconPaths,
 } from './lib/czn-fragments.mjs';
-import { assertMintedSeedIds, validateArtOverrides } from './lib/czn-seeds.mjs';
+import {
+  assertMintedSeedIds,
+  buildHolds,
+  buildIdPins,
+  missingIds,
+  validateArtOverrides,
+} from './lib/czn-seeds.mjs';
 import {
   METADECKS_CHARACTERS_PAGE,
   METADECKS_PORTRAIT_SIZE,
-  extractCatalogUrl,
-  parseCatalog,
+  extractCatalogUrls,
+  mapCombatants,
+  mapPartners,
+  mintedId,
+  portraitUrl,
 } from './lib/czn-metadecks.mjs';
 import { trimPortrait } from './lib/czn-face-crop.mjs';
-import {
-  combatantReuploadModes,
-  resolveCombatantArt,
-  seedCombatantFaces,
-} from './lib/czn-combatant-art.mjs';
-import {
-  GAME8_ORIGIN,
-  extractCollectionMapping,
-  collectionMappingUrl,
-  mapGame8Combatants,
-  mapGame8Partners,
-  buildIdPins,
-  missingIds,
-} from './lib/czn-game8.mjs';
-
-// Game8's "List of All Characters" page; its collection browser names the
-// mapping whose JSON lists every combatant.
-const GAME8_LIST_PAGE = `${GAME8_ORIGIN}/games/Chaos-Zero-Nightmare/archives/558105`;
-// Game8's "List of All Partners" page, same collection-browser shape.
-const GAME8_PARTNERS_PAGE = `${GAME8_ORIGIN}/games/Chaos-Zero-Nightmare/archives/558133`;
+import { combatantReuploadModes, seedFaces } from './lib/czn-art.mjs';
 
 // Prydwen's CloudFront origin serves Gatsby page-data without the Cloudflare
 // bot challenge www.prydwen.gg applies, but stopped receiving builds in May
-// 2026: it is the fallback card-art source for units CZN Meta Decks lacks, and
-// still the Partner-icon and Memory Fragment set source — never the list.
+// 2026. It is the Memory Fragment set source only.
 const PRYDWEN_ORIGIN = 'https://d2ankz0m1a0dsp.cloudfront.net';
 const GAME_PATH = 'chaos-zero-nightmare';
-const LIST_PAGE_DATA = `${PRYDWEN_ORIGIN}/page-data/${GAME_PATH}/characters/page-data.json`;
-const detailPageData = (slug) =>
-  `${PRYDWEN_ORIGIN}/page-data/${GAME_PATH}/characters/${slug}/page-data.json`;
-const PARTNERS_PAGE_DATA = `${PRYDWEN_ORIGIN}/page-data/${GAME_PATH}/partners/page-data.json`;
-const staticQueryData = (hash) => `${PRYDWEN_ORIGIN}/page-data/sq/d/${hash}.json`;
 // Gatsby's build manifest — maps the stable memory-fragments chunk name to the
 // hashed component asset that carries the set array (see czn-fragments.mjs).
 const WEBPACK_STATS = `${PRYDWEN_ORIGIN}/webpack.stats.json`;
@@ -155,7 +134,7 @@ const FACE_PATH = (id) => `/assets/chaos-zero-nightmare/combatant-faces/${id}.we
 const PARTNER_ICON_PATH = (id) => `/assets/chaos-zero-nightmare/partners/${id}.webp`;
 const FRAGMENT_SET_ICON_PATH = (id) => `/assets/chaos-zero-nightmare/fragment-sets/${id}.webp`;
 
-// Hand-curated overlays for units the Prydwen origin does not list (see header).
+// Hand-curated overlays for units the source does not list (see header).
 const SEED_PATH = resolve(ROOT, 'scripts/seeds/czn-combatants.json');
 const SEED_LABEL = 'scripts/seeds/czn-combatants.json';
 const SEED_REQUIRED = ['id', 'name', 'rarity', 'class', 'element'];
@@ -167,19 +146,16 @@ const FRAGMENT_SET_SEED_LABEL = 'scripts/seeds/czn-fragment-sets.json';
 const FRAGMENT_SET_SEED_REQUIRED = ['id', 'name', 'pieces'];
 const ID_PINS_PATH = resolve(ROOT, 'scripts/seeds/czn-id-pins.json');
 const ID_PINS_LABEL = 'scripts/seeds/czn-id-pins.json';
-// Hand-maintained escape hatch for the Meta Decks art join (see header).
+// Partners the source lists that the game has not released (see header).
+const PARTNER_HOLDS_PATH = resolve(ROOT, 'scripts/seeds/czn-partner-holds.json');
+const PARTNER_HOLDS_LABEL = 'scripts/seeds/czn-partner-holds.json';
+// Hand-maintained face boxes for combatant face crops (see header).
 const ART_OVERRIDES_PATH = resolve(ROOT, 'scripts/seeds/czn-art-overrides.json');
 const ART_OVERRIDES_LABEL = 'scripts/seeds/czn-art-overrides.json';
 // A set activates at exactly one piece count; anything else is a model change.
 const FRAGMENT_SET_PIECES = [2, 4];
 
-// Prydwen's placeholder taxonomy for announced-but-unreleased teaser nodes.
-const PLACEHOLDER = 'Unknown';
-
-// Partner and set ids are minted from names (no upstream slug) — kebab-case
-// like the combatant slugs so one KEBAB_SLUG rule covers every seed.
 const MINTED_ID_SEPARATOR = '-';
-const mintedId = (name) => slugify(name, MINTED_ID_SEPARATOR);
 
 loadLocalEnv();
 const { ensureAsset } = initImageKit();
@@ -216,6 +192,24 @@ async function loadExistingEntries(tsPath) {
   }
 }
 
+// Reads each committed combatant's faction (id → faction | null). The source
+// carries no combatant faction, so the committed value is kept (see header).
+async function loadExistingFactions(tsPath) {
+  const factions = new Map();
+  let content;
+  try {
+    content = await readFile(tsPath, 'utf-8');
+  } catch {
+    return factions;
+  }
+  const regex = /id:\s*'([^']+)'[^}]*?faction:\s*(null|(['"])((?:\\.|(?!\3)[^\\])*)\3)/gs;
+  let match;
+  while ((match = regex.exec(content)) !== null) {
+    factions.set(match[1], match[2] === 'null' ? null : match[4].replace(/\\(.)/g, '$1'));
+  }
+  return factions;
+}
+
 // Reads a seed file. A missing file is an empty overlay; a malformed one aborts
 // the run (the catalog is only written from a valid set).
 async function readSeed(path) {
@@ -227,8 +221,8 @@ async function readSeed(path) {
   }
 }
 
-// Pins keep a committed id when Game8 spells a name differently from the
-// source the id was first minted from (see scripts/seeds/czn-id-pins.json).
+// Pins keep a committed id when the game spells a name differently from the
+// spelling the id was first minted from (see scripts/seeds/czn-id-pins.json).
 async function loadIdPins() {
   const raw = JSON.parse(await readFile(ID_PINS_PATH, 'utf-8'));
   return {
@@ -237,20 +231,25 @@ async function loadIdPins() {
   };
 }
 const idPins = await loadIdPins();
+const partnerHolds = buildHolds(await readSeed(PARTNER_HOLDS_PATH), {
+  label: PARTNER_HOLDS_LABEL,
+});
 
 function warnUnusedPins(kind, unusedPins) {
-  for (const game8Id of unusedPins) {
+  for (const charId of unusedPins) {
     console.warn(
-      `    Pin for Game8 item ${game8Id} in ${ID_PINS_LABEL} ${kind} matched no released item`,
+      `    Pin for charId ${charId} in ${ID_PINS_LABEL} ${kind} matched no emitted unit`,
     );
   }
 }
 
-// Unknown taxonomy is emitted as data (neutral badge); say so loudly in case
-// it is a Game8 respelling of a known value rather than a new one.
+// Unknown taxonomy is emitted as data (neutral badge); say so loudly so a new
+// value gets its display spelling added to scripts/lib/czn-metadecks.mjs.
 function warnUnknownVocabulary(entries) {
   for (const entry of entries) {
-    console.warn(`    New taxonomy value from Game8 — ${entry} (check the spelling)`);
+    console.warn(
+      `    New taxonomy value from CZN Meta Decks — ${entry} (add its display name to scripts/lib/czn-metadecks.mjs)`,
+    );
   }
 }
 
@@ -282,7 +281,7 @@ async function loadArtOverrides() {
 }
 
 // Combatant seed ids, like the Partner and set ones, must be the id the script
-// mints from the Game8 name, or the entry could never hand off.
+// mints from the name, or the entry could never hand off.
 async function loadCombatantSeed() {
   const seed = validateOverlaySeed(await readSeed(SEED_PATH), {
     label: SEED_LABEL,
@@ -320,13 +319,6 @@ async function loadFragmentSetSeed() {
   return assertMintedSeedIds(seed, { label: FRAGMENT_SET_SEED_LABEL, mint: mintedId });
 }
 
-// Pull the largest fallback image path out of a Prydwen gatsby image node.
-function gatsbyImagePath(imageNode) {
-  const src = imageNode?.localFile?.childImageSharp?.gatsbyImageData?.images?.fallback?.src;
-  if (!src) return null;
-  return `${PRYDWEN_ORIGIN}${src}`;
-}
-
 // Source strings occasionally carry trailing whitespace — normalize. `null`
 // stays `null` (faction is nullable in the catalog).
 const clean = (s) => (typeof s === 'string' ? s.trim() : (s ?? null));
@@ -353,6 +345,15 @@ const byRarityThenName = (a, b) => {
 };
 const byName = (a, b) => a.name.localeCompare(b.name);
 
+// Upload-time details that are never catalog fields.
+const toCatalogEntry = ({
+  sourceUrl: _s,
+  missingImageReason: _m,
+  transform: _t,
+  art: _a,
+  ...unit
+}) => unit;
+
 // Shared per-entry asset loop: resolves each unit's CDN path, uploads (or
 // skips) its art, and returns the catalog entries plus the run counters.
 async function seedAssets(units, { localPath, labelFor, reupload, sort = byRarityThenName }) {
@@ -360,9 +361,8 @@ async function seedAssets(units, { localPath, labelFor, reupload, sort = byRarit
   const counts = { skipped: 0, uploaded: 0, failed: 0 };
   const missingImages = [];
 
-  // `transform` and `art` are upload-time details, never catalog fields.
-  for (const { sourceUrl, missingImageReason, transform, art: _art, ...unit } of units) {
-    const { id } = unit;
+  for (const unit of units) {
+    const { id, sourceUrl, missingImageReason, transform } = unit;
     // Art lives on ImageKit only — never written into public/assets (the repo
     // stores no game images; imagekit.ts resolves this path to the CDN).
     const imageUrl = localPath(id);
@@ -382,7 +382,7 @@ async function seedAssets(units, { localPath, labelFor, reupload, sort = byRarit
       missingImages.push(id);
     }
 
-    entries.push({ ...unit, imageUrl });
+    entries.push({ ...toCatalogEntry(unit), imageUrl });
   }
 
   entries.sort(sort);
@@ -396,20 +396,20 @@ function generateCombatantsTs(combatants) {
 
   const lines = [
     ...generatedHeader(
-      `Game8 (game8.co/games/Chaos-Zero-Nightmare, list and taxonomy), CZN Meta Decks (cznmetadecks.com, portraits and face icons), Prydwen (prydwen.gg/${GAME_PATH}, fallback card art), plus the hand-curated overlay ${SEED_LABEL}`,
+      `CZN Meta Decks (cznmetadecks.com, list, taxonomy, portraits, and face icons), plus the hand-curated overlay ${SEED_LABEL}`,
       'update-czn-data.mjs',
     ),
     '',
     'export interface CznCombatant {',
-    '  /** Kebab-case name slug (equal to the Prydwen slug) — the stable key tracked rows and the overlay seed use. */',
+    '  /** Kebab-case name slug — the stable key tracked rows and the overlay seed use. */',
     '  id: string;',
     '  name: string;',
     '  rarity: 4 | 5;',
-    '  /** Source class name, verbatim (Striker, Vanguard, Ranger, Hunter, Psionic, Controller, …). */',
+    '  /** Class display name (Striker, Vanguard, Ranger, Hunter, Psionic, Controller, …). */',
     '  class: string;',
-    '  /** Source attribute name, verbatim (Passion, Order, Justice, Void, Instinct, …). */',
+    '  /** Attribute display name (Passion, Order, Justice, Void, Instinct, …). */',
     '  element: string;',
-    '  /** Raw source faction text; null when the source lists none. Catalog-only in Phase 1. */',
+    '  /** Faction text kept from the previous source (the current one lists none); null for newer units. Catalog-only. */',
     '  faction: string | null;',
     '  imageUrl: string;',
     '}',
@@ -449,7 +449,7 @@ function generateCombatantsTs(combatants) {
 function generatePartnersTs(partners) {
   const lines = [
     ...generatedHeader(
-      `Game8 (game8.co/games/Chaos-Zero-Nightmare, list and taxonomy), Prydwen (prydwen.gg/${GAME_PATH}/partners, icons), plus the hand-curated overlay ${PARTNER_SEED_LABEL}`,
+      `CZN Meta Decks (cznmetadecks.com, list, taxonomy, and icons), plus the hand-curated overlay ${PARTNER_SEED_LABEL}`,
       'update-czn-data.mjs',
     ),
     '',
@@ -458,9 +458,9 @@ function generatePartnersTs(partners) {
     '  id: string;',
     '  name: string;',
     '  rarity: 3 | 4 | 5;',
-    '  /** Source class name, verbatim — the same vocabulary as CznCombatant.class (the equip join key). */',
+    '  /** Class display name — the same vocabulary as CznCombatant.class (the equip join key). */',
     '  class: string;',
-    '  /** Raw source faction text; null when the source lists none. Catalog-only. */',
+    '  /** Faction display name; null when the Partner belongs to none. Catalog-only. */',
     '  faction: string | null;',
     '  imageUrl: string;',
     '}',
@@ -526,104 +526,73 @@ function generateFragmentSetsTs(sets) {
   return lines.join('\n');
 }
 
-// The CZN Meta Decks unit catalog (name → charId). Its file name is hashed per
-// build, so the URL is read off the characters page each run.
+// Both Meta Decks catalogs, located through the characters page (the file
+// names are hashed per build, so the URLs are read fresh each run) and mapped
+// to catalog entries. Mapping validates the whole payload, so this runs before
+// anything is uploaded or written.
 async function fetchMetaDecksUnits() {
+  console.log(`Fetching CZN combatants and partners via ${METADECKS_CHARACTERS_PAGE}...`);
   const res = await fetch(METADECKS_CHARACTERS_PAGE);
   if (!res.ok) throw new Error(`Failed to fetch ${METADECKS_CHARACTERS_PAGE}: ${res.status}`);
-  const catalogUrl = extractCatalogUrl(await res.text());
-  return parseCatalog(await fetchJSON(catalogUrl), { label: catalogUrl });
+  const urls = extractCatalogUrls(await res.text());
+  const [combatants, partners] = await Promise.all([
+    fetchJSON(urls.combatants),
+    fetchJSON(urls.partners),
+  ]);
+  return {
+    combatants: mapCombatants(combatants, { pinned: idPins.combatants, label: urls.combatants }),
+    partners: mapPartners(partners, {
+      pinned: idPins.partners,
+      held: partnerHolds,
+      label: urls.partners,
+    }),
+  };
 }
 
-// Game8 lists every released combatant with taxonomy; Prydwen's frozen origin
-// only supplies card art for the units it knows, and is only asked about the
-// combatants CZN Meta Decks lacks. Which source wins, and when a failure
-// degrades or aborts, is decided in scripts/lib/czn-combatant-art.mjs.
-async function fetchPrydwenArtNodes() {
-  const listData = await fetchJSON(LIST_PAGE_DATA);
-  const nodes = listData?.result?.data?.allCharacters?.nodes;
-  if (!Array.isArray(nodes) || nodes.length === 0) {
-    throw new Error('Prydwen list page-data shape changed: allCharacters.nodes missing/empty');
-  }
-  // Teaser placeholders carry "Unknown" taxonomy and no usable art.
-  return new Map(
-    nodes
-      .filter((n) => clean(n.class) !== PLACEHOLDER && clean(n.element) !== PLACEHOLDER)
-      .map((n) => [n.slug, n]),
+// Prints the run's added/removed lines; the workflow copies the `+` lines into
+// the auto-PR body, so the PR review sees every new unit.
+function reportDiff(added, removed, describe) {
+  for (const entry of added) console.log(`    + ${describe(entry)}`);
+  for (const entry of removed) console.log(`    - ${entry.name} (removed from source)`);
+}
+
+async function processCombatants(mapped) {
+  console.log('Combatants:');
+
+  const { combatants: listed, excludedCount, unusedPins, unknownVocabulary } = mapped;
+  const [existing, factions, seed, overrides] = await Promise.all([
+    loadExistingEntries(COMBATANTS_TS),
+    loadExistingFactions(COMBATANTS_TS),
+    loadCombatantSeed(),
+    loadArtOverrides(),
+  ]);
+  console.log(
+    `  ${listed.length} released combatants listed, ${excludedCount} unreleased or placeholder units excluded`,
   );
-}
-
-async function fetchGame8Combatants() {
-  const res = await fetch(GAME8_LIST_PAGE);
-  if (!res.ok) throw new Error(`Failed to fetch ${GAME8_LIST_PAGE}: ${res.status}`);
-  const mapping = extractCollectionMapping(await res.text(), { label: GAME8_LIST_PAGE });
-  return mapGame8Combatants(await fetchJSON(collectionMappingUrl(mapping)), {
-    pinned: idPins.combatants,
-  });
-}
-
-// Card art (262×358) is the portrait crop Prydwen uses; fall back to the square icon.
-async function fetchPrydwenCardUrl(slug) {
-  const detail = await fetchJSON(detailPageData(slug));
-  const unit = detail?.result?.data?.currentUnit?.nodes?.[0];
-  if (!unit) throw new Error(`detail page-data for ${slug}: currentUnit missing`);
-  return gatsbyImagePath(unit.cardImage) ?? gatsbyImagePath(unit.smallImage);
-}
-
-async function processCombatants() {
-  console.log('Fetching CZN combatant list from Game8...');
-
-  const [{ combatants: listed, excluded, unusedPins, unknownVocabulary }, existing, seed] =
-    await Promise.all([
-      fetchGame8Combatants(),
-      loadExistingEntries(COMBATANTS_TS),
-      loadCombatantSeed(),
-    ]);
-  console.log(`  ${listed.length} released combatants listed`);
   warnUnusedPins('combatants', unusedPins);
   warnUnknownVocabulary(unknownVocabulary);
-  const seeded = new Set(seed.map((c) => c.id));
-  for (const name of excluded) {
-    const id = slugify(name, MINTED_ID_SEPARATOR);
-    const status = seeded.has(id) ? `covered by ${SEED_LABEL}` : 'not released';
-    console.log(`    Excluded ${name} — ${status}`);
+
+  const listedIds = new Set(listed.map((c) => c.id));
+  for (const id of overrides.keys()) {
+    if (!listedIds.has(id)) {
+      console.warn(`    ${ART_OVERRIDES_LABEL}: override for "${id}" matches no combatant`);
+    }
   }
 
-  // Resolve all art before any codegen so a reupload-mode failure aborts
-  // before the catalog is written.
-  const art = await resolveCombatantArt(listed, {
-    overrides: await loadArtOverrides(),
-    overridesLabel: ART_OVERRIDES_LABEL,
-    mint: mintedId,
-    reupload: combatantReupload,
-    fetchMetaDecksUnits,
-    fetchPrydwenNodes: fetchPrydwenArtNodes,
-    fetchPrydwenCardUrl,
-  });
-  const from = (kind) => [...art.values()].filter((source) => source.kind === kind).length;
-  console.log(
-    `  ${from('metadecks')} portraits from CZN Meta Decks, ${from('prydwen')} from Prydwen card art, ` +
-      `${from('game8')} from Game8`,
-  );
-
-  const fetched = listed.map((c) => {
-    const source = art.get(c.id);
-    const fromMetaDecks = source.kind === 'metadecks';
-    return {
-      id: c.id,
-      name: c.name,
-      rarity: c.rarity,
-      class: c.class,
-      element: c.element,
-      faction: c.faction,
-      sourceUrl: source.sourceUrl,
-      // Meta Decks cut-outs carry a wide transparent margin; trimming it lets the
-      // default top-anchored mugshot crop land on the figure.
-      transform: fromMetaDecks ? trimPortrait : undefined,
-      art: fromMetaDecks ? { charId: source.charId, faceBox: source.faceBox } : undefined,
-      missingImageReason: 'No image on CZN Meta Decks, Prydwen, or Game8',
-    };
-  });
+  const fetched = listed.map((c) => ({
+    id: c.id,
+    name: c.name,
+    rarity: c.rarity,
+    class: c.class,
+    element: c.element,
+    faction: factions.get(c.id) ?? null,
+    sourceUrl: portraitUrl(c.charId),
+    // Meta Decks cut-outs carry a wide transparent margin; trimming it lets the
+    // default top-anchored mugshot crop land on the figure.
+    transform: trimPortrait,
+    art: { charId: c.charId, faceBox: overrides.get(c.id)?.face },
+    missingImageReason: 'No portrait',
+  }));
   const overlay = seed.map((c) => ({
     id: c.id,
     name: clean(c.name),
@@ -637,7 +606,7 @@ async function processCombatants() {
   const { entries: units, shadowed } = applyOverlay(fetched, overlay, (c) => c.id);
   console.log(`  ${units.length - fetched.length} combatants overlaid from ${SEED_LABEL}`);
   for (const c of shadowed) {
-    console.warn(`    Seed entry ${c.id} is now on Game8 — delete it from ${SEED_LABEL}`);
+    console.warn(`    Seed entry ${c.id} is now on CZN Meta Decks — delete it from ${SEED_LABEL}`);
   }
 
   assertNoRemovals('Combatant', existing, units);
@@ -653,7 +622,7 @@ async function processCombatants() {
   });
 
   // One square face crop per combatant, for party slots and picker rows.
-  const faces = await seedCombatantFaces(units, {
+  const faces = await seedFaces(units, {
     ensureAsset,
     download: downloadImage,
     facePath: FACE_PATH,
@@ -666,12 +635,10 @@ async function processCombatants() {
   const { added, removed } = diffByKey(existing, combatants, (c) => c.id);
   console.log('\nDone!');
   console.log(
-    `  Combatants: ${combatants.length} total (${formatDiff(added, removed)}) — ` +
-      `${excluded.length} unreleased excluded — portraits: ` +
+    `  Combatants: ${combatants.length} total (${formatDiff(added, removed)}) — portraits: ` +
       `${counts.uploaded} uploaded, ${counts.skipped} skipped, ${counts.failed} failed`,
   );
-  for (const c of added) console.log(`    + ${c.name} [${c.rarity}★ ${c.class} · ${c.element}]`);
-  for (const c of removed) console.log(`    - ${c.name} (removed from source)`);
+  reportDiff(added, removed, (c) => `Combatant ${c.name} [${c.rarity}★ ${c.class} · ${c.element}]`);
   if (missingImages.length > 0) {
     console.warn(`  Missing portraits: ${missingImages.join(', ')}`);
   }
@@ -689,57 +656,21 @@ async function processCombatants() {
   }
 }
 
-// The partners page-data lists taxonomy only; the icons sit in the page's
-// static query. Resolve the hash from the page-data each run and pick the
-// payload that carries the partner nodes (see selectPartnerNodes).
-async function fetchPartnerNodes() {
-  const pageData = await fetchJSON(PARTNERS_PAGE_DATA);
-  return selectPartnerNodes(pageData, {
-    fetchStaticQuery: (hash) => fetchJSON(staticQueryData(hash)),
-  });
-}
+async function processPartners(mapped) {
+  console.log('\nPartners:');
 
-async function fetchGame8Partners() {
-  const res = await fetch(GAME8_PARTNERS_PAGE);
-  if (!res.ok) throw new Error(`Failed to fetch ${GAME8_PARTNERS_PAGE}: ${res.status}`);
-  const mapping = extractCollectionMapping(await res.text(), { label: GAME8_PARTNERS_PAGE });
-  return mapGame8Partners(await fetchJSON(collectionMappingUrl(mapping)), {
-    pinned: idPins.partners,
-  });
-}
-
-// Prydwen's 160² icons for the Partners it knows, keyed by the id minted from
-// Prydwen's name (pinned spellings were minted from it, so they join as-is).
-// Degrades to Game8 icons unless partner icons are being re-uploaded.
-async function resolvePrydwenPartnerIcons() {
-  try {
-    const nodes = await fetchPartnerNodes();
-    const icons = new Map();
-    for (const node of nodes) {
-      const url = gatsbyImagePath(node.smallImage);
-      if (url) icons.set(mintedId(clean(node.name)), url);
-    }
-    return icons;
-  } catch (e) {
-    if (reuploadPartners) throw e;
-    console.warn(`  Prydwen partner icons unavailable (${e.message}) — using Game8 icons`);
-    return new Map();
+  const { partners: listed, withheld, unusedHolds, unusedPins, unknownVocabulary } = mapped;
+  const [existing, seed] = await Promise.all([loadExistingEntries(PARTNERS_TS), loadPartnerSeed()]);
+  console.log(`  ${listed.length} partners listed, ${withheld.length} withheld`);
+  for (const name of withheld)
+    console.log(`    Withheld ${name} — listed in ${PARTNER_HOLDS_LABEL}`);
+  for (const charId of unusedHolds) {
+    console.warn(
+      `    Hold for charId ${charId} (${partnerHolds.get(charId)}) in ${PARTNER_HOLDS_LABEL} matched no unit — delete it`,
+    );
   }
-}
-
-async function processPartners() {
-  console.log('\nFetching CZN partner list from Game8...');
-
-  const [{ partners: listed, excluded, unusedPins, unknownVocabulary }, existing, seed] =
-    await Promise.all([fetchGame8Partners(), loadExistingEntries(PARTNERS_TS), loadPartnerSeed()]);
-  console.log(`  ${listed.length} released partners listed`);
-  for (const name of excluded) console.log(`    Excluded ${name} — not released`);
   warnUnusedPins('partners', unusedPins);
   warnUnknownVocabulary(unknownVocabulary);
-
-  const icons = await resolvePrydwenPartnerIcons();
-  const fromPrydwen = listed.filter((p) => icons.has(p.id)).length;
-  console.log(`  ${fromPrydwen} icons from Prydwen, ${listed.length - fromPrydwen} from Game8`);
 
   const fetched = listed.map((p) => ({
     id: p.id,
@@ -747,8 +678,8 @@ async function processPartners() {
     rarity: p.rarity,
     class: p.class,
     faction: p.faction,
-    sourceUrl: icons.get(p.id) ?? p.imageSource,
-    missingImageReason: 'No icon on Game8 or Prydwen',
+    sourceUrl: portraitUrl(p.charId),
+    art: { charId: p.charId },
   }));
   const overlay = seed.map((p) => ({
     id: p.id,
@@ -757,24 +688,28 @@ async function processPartners() {
     class: clean(p.class),
     faction: clean(p.faction) || null,
     sourceUrl: p.imageSource,
-    missingImageReason: `No imageSource in ${PARTNER_SEED_LABEL}`,
   }));
   const { entries: units, shadowed } = applyOverlay(fetched, overlay, (p) => p.id);
   console.log(`  ${units.length - fetched.length} partners overlaid from ${PARTNER_SEED_LABEL}`);
   for (const p of shadowed) {
-    console.warn(`    Seed entry ${p.id} is now on Game8 — delete it from ${PARTNER_SEED_LABEL}`);
+    console.warn(
+      `    Seed entry ${p.id} is now on CZN Meta Decks — delete it from ${PARTNER_SEED_LABEL}`,
+    );
   }
   assertNoRemovals('Partner', existing, units);
 
-  const {
-    entries: partners,
-    counts,
-    missingImages,
-  } = await seedAssets(units, {
-    localPath: PARTNER_ICON_PATH,
+  // A Partner's icon is the face crop of its portrait (the top square of an
+  // overlay image), uploaded at the catalog's imageUrl.
+  const icons = await seedFaces(units, {
+    ensureAsset,
+    download: downloadImage,
+    facePath: PARTNER_ICON_PATH,
     labelFor: (unit) => `Icon for partner ${unit.name}`,
     reupload: reuploadPartners,
   });
+  const partners = units
+    .map((unit) => ({ ...toCatalogEntry(unit), imageUrl: PARTNER_ICON_PATH(unit.id) }))
+    .sort(byRarityThenName);
 
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(PARTNERS_TS, generatePartnersTs(partners), 'utf-8');
@@ -783,12 +718,16 @@ async function processPartners() {
   console.log('\nDone!');
   console.log(
     `  Partners: ${partners.length} total (${formatDiff(added, removed)}) — icons: ` +
-      `${counts.uploaded} uploaded, ${counts.skipped} skipped, ${counts.failed} failed`,
+      `${icons.counts.uploaded} uploaded, ${icons.counts.skipped} skipped, ${icons.counts.failed} failed`,
   );
-  for (const p of added) console.log(`    + ${p.name} [${p.rarity}★ ${p.class}]`);
-  for (const p of removed) console.log(`    - ${p.name} (removed from source)`);
-  if (missingImages.length > 0) {
-    console.warn(`  Missing icons: ${missingImages.join(', ')}`);
+  reportDiff(added, removed, (p) => `Partner ${p.name} [${p.rarity}★ ${p.class}]`);
+  if (icons.iconFallbacks.length > 0) {
+    console.warn(
+      `  Partner icons using the game icon (weak portrait match): ${icons.iconFallbacks.join(', ')}`,
+    );
+  }
+  if (icons.missing.length > 0) {
+    console.warn(`  Missing icons: ${icons.missing.join(', ')}`);
   }
 }
 
@@ -866,16 +805,18 @@ async function processFragmentSets() {
     `  Memory Fragment sets: ${sets.length} total (${formatDiff(added, removed)}) — icons: ` +
       `${counts.uploaded} uploaded, ${counts.skipped} skipped, ${counts.failed} failed`,
   );
-  for (const s of added) console.log(`    + ${s.name} [${s.pieces}-PC]`);
-  for (const s of removed) console.log(`    - ${s.name} (removed from source)`);
+  reportDiff(added, removed, (s) => `Memory Fragment set ${s.name} [${s.pieces}-PC]`);
   if (missingImages.length > 0) {
     console.warn(`  Missing icons: ${missingImages.join(', ')}`);
   }
 }
 
 async function main() {
-  await processCombatants();
-  await processPartners();
+  // Both catalogs are fetched and validated before anything is uploaded or
+  // written, so a source failure leaves every committed catalog as it was.
+  const units = await fetchMetaDecksUnits();
+  await processCombatants(units.combatants);
+  await processPartners(units.partners);
   await processFragmentSets();
 }
 

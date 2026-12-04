@@ -28,7 +28,10 @@ jobs:
           IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
           IMAGEKIT_PUBLIC_KEY: ${{ secrets.IMAGEKIT_PUBLIC_KEY }}
           IMAGEKIT_URL_ENDPOINT: ${{ secrets.IMAGEKIT_URL_ENDPOINT }}
-        run: node scripts/update-czn-data.mjs
+        # The log is kept so the PR body can list what the run added.
+        run: |
+          set -o pipefail
+          node scripts/update-czn-data.mjs | tee "$RUNNER_TEMP/czn-update.log"
 
       - name: Format generated files
         run: npm run format
@@ -50,10 +53,23 @@ jobs:
           git add -A
           git commit -m "chore: update CZN data"
           git push --no-verify origin "$BRANCH"
-          # Single-quoted body: the backticks are Markdown, not command substitution.
+          # Single-quoted text: the backticks are Markdown, not command substitution.
+          # The Partner catalog has no released flag, so the body lists every
+          # added unit for the reviewer to check (the script prints them as
+          # "    + <kind> <name> [...]").
           # shellcheck disable=SC2016
+          {
+            echo 'Automated weekly update of the CZN Combatant, Partner, and Memory Fragment set catalogs and their ImageKit assets — Combatant and Partner lists, taxonomy, and art from [CZN Meta Decks](https://cznmetadecks.com/characters), Memory Fragment sets from [Prydwen](https://www.prydwen.gg/chaos-zero-nightmare) — plus the hand-curated overlays in `scripts/seeds/czn-combatants.json`, `scripts/seeds/czn-partners.json`, and `scripts/seeds/czn-fragment-sets.json`.'
+            echo
+            echo '### Added this run'
+            echo
+            ADDED=$(grep -E '^    \+ ' "$RUNNER_TEMP/czn-update.log" | sed -E 's/^    \+ /- /' || true)
+            echo "${ADDED:-- none}"
+            echo
+            echo 'Check that every added Partner is released in game. If one is not, add it to `scripts/seeds/czn-partner-holds.json` on this branch and re-run the script.'
+          } > "$RUNNER_TEMP/pr-body.md"
           gh pr create \
             --title "chore: update CZN data" \
-            --body 'Automated weekly update of the CZN Combatant, Partner, and Memory Fragment set catalogs and their ImageKit assets — combatant and Partner lists from [Game8](https://game8.co/games/Chaos-Zero-Nightmare), combatant art from [CZN Meta Decks](https://cznmetadecks.com/characters), Partner icons and sets from [Prydwen](https://www.prydwen.gg/chaos-zero-nightmare) — plus the hand-curated overlays in `scripts/seeds/czn-combatants.json`, `scripts/seeds/czn-partners.json`, and `scripts/seeds/czn-fragment-sets.json`.' \
+            --body-file "$RUNNER_TEMP/pr-body.md" \
             --base main \
             --head "$BRANCH"
