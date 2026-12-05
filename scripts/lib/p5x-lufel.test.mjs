@@ -94,6 +94,47 @@ describe('parseLufelCharacterData', () => {
     );
   });
 
+  it('ignores "has_innate" used as a value, not a key', () => {
+    const data = parseLufelCharacterData(
+      `window.characterData = { "a": { "tags": ["has_innate", true] } };`,
+    );
+    expect(flagged(data)).toEqual([]);
+  });
+
+  it('keeps one entry per key across blocks, flagged if any block flags it', () => {
+    const data = parseLufelCharacterData(
+      `Object.assign(window.characterData, { "a": { "has_innate": true } });
+       Object.assign(window.characterData, { "a": { "role": "x" } });`,
+    );
+    expect([...data.keys()]).toEqual(['a']);
+    expect(flagged(data)).toEqual(['a']);
+  });
+
+  it('treats a lone slash outside strings as plain text, not a comment', () => {
+    const data = parseLufelCharacterData(
+      `window.characterData = { "a": { "ratio": 1/2, "has_innate": true } };`,
+    );
+    expect(flagged(data)).toEqual(['a']);
+  });
+
+  it('throws a shape error on an unterminated string literal', () => {
+    expect(() => parseLufelCharacterData('window.characterData = { "a": { "tag": "open')).toThrow(
+      /shape changed: unterminated string literal/,
+    );
+  });
+
+  it('throws a shape error on an unterminated block comment', () => {
+    expect(() => parseLufelCharacterData('window.characterData = { /* "a": {} ')).toThrow(
+      /shape changed: unterminated block comment/,
+    );
+  });
+
+  it('throws a shape error when a trailing line comment hides the closing brace', () => {
+    expect(() => parseLufelCharacterData('window.characterData = { "a": {} // }')).toThrow(
+      /shape changed: characterData object never closes/,
+    );
+  });
+
   it('throws a shape error when the object never closes', () => {
     expect(() =>
       parseLufelCharacterData('window.characterData = { "a": { "has_innate": true }'),
