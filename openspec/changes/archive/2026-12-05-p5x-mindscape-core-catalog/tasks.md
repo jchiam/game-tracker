@@ -2,7 +2,7 @@
 
 ## 1. Prove the source from CI
 
-- [ ] 1.1 Add a temporary `lufel-reachability` job to `.github/workflows/ci.yml` that `curl -fsS`es `https://lufel.net/data/character_info_glb.js` and asserts `grep -q has_innate`; verify it passes on the PR's GitHub-hosted runner before any later group is merged (stop and revisit the source if it fails)
+- [x] 1.1 Add a temporary `lufel-reachability` job to `.github/workflows/ci.yml` that `curl -fsS`es `https://lufel.net/data/character_info_glb.js` and asserts `grep -q has_innate`; verify it passes on the PR's GitHub-hosted runner before any later group is merged (stop and revisit the source if it fails)
 
 ## 2. Parser and guards (pure module)
 
@@ -21,5 +21,5 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Remove the temporary `lufel-reachability` job from `ci.yml` after it has passed; verify `ci.yml` matches `main`
-- [ ] 4.2 Run `npx openspec validate --all`, `npm run lint`, `npm run format:check`, `npm test`, and `npm run build`; verify all pass
+- [x] 4.1 Remove the temporary `lufel-reachability` job from `ci.yml` after it has passed; verify `ci.yml` matches `main`
+- [x] 4.2 Run `npx openspec validate --all`, `npm run lint`, `npm run format:check`, `npm test`, and `npm run build`; verify all pass
