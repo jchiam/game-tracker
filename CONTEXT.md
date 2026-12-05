@@ -134,7 +134,11 @@ in the `p5x-thief-detail` spec.
 **P5X — Mindscape Core.** A later per-Thief extension of the P5X Mindscape that raises the level
 cap and adds passives, released to Thieves in waves. Eligibility is the catalog field
 `hasMindscapeCore` (`P5xThief`), generated from Lufelnet's global character table (`has_innate`);
-see the `p5x-mindscape-core-catalog` spec. Not yet tracked per roster entry.
+see the `p5x-mindscape-core-catalog` spec. Progress is the tracked field `mindscapeCoreProgress`
+(`P5xTrackedThief`), ordered 0–5: none / Activated / Advancement 1 / Advancement 2 /
+Amplification 1 / Amplification 2. Advancement 1 and 2 raise the Thief's level cap from 80 to 90
+and 100; the cap is derived (`p5xLevelCap`), never stored, and never clamps the level — a level
+above it is flagged. Its full behaviour lives in the `p5x-thief-detail` spec.
 
 ### Party / Lineup
 

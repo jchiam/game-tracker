@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 
 interface ProgressSectionProps {
   label: string;
-  value?: string | number;
+  /** Header readout; a node allows inline markup such as a warning glyph. */
+  value?: ReactNode;
   className?: string;
   children: ReactNode;
 }

@@ -1,6 +1,7 @@
 ## Purpose
 
-Persona 5: The Phantom X (P5X) per-Thief tracked fields. Covers level (1–80),
+Persona 5: The Phantom X (P5X) per-Thief tracked fields. Covers level (1–100, with a live cap of 80/90/100 derived from Mindscape Core
+progress), Mindscape Core progress (ordered 0–5, eligible Thieves only),
 Awareness (0–6 duplicate ranks, shown as A0–A6), weapon investment (rarity, level,
 forge), Mindscape progression (ordered 0–2: Outer maxed, then Inner = whole
 tree), aggregate skill progression (ordered 0–2: Lv8 incense cap, then
@@ -19,13 +20,15 @@ holds a fixed two-line summary height.
 
 ### Requirement: Thief level field
 
-The system SHALL track a Thief's level as an integer in the range 1–80, defaulting
-to 1 on add. Updates SHALL be clamped to this range before persisting. 80 is the
-current live-game cap; a future cap raise is a paired slider-max + DB CHECK change.
+The system SHALL track a Thief's level as an integer in the range 1–100, defaulting
+to 1 on add. Updates SHALL be clamped to this absolute range before persisting.
+The Thief's live cap is derived, not stored (see "Thief level cap"): 80, raised to
+90 and 100 by Mindscape Core Advancement. The live cap SHALL NOT clamp the stored
+level.
 
 #### Scenario: Level updated within range
 
-- **WHEN** user sets a Thief's level to a value between 1 and 80 inclusive
+- **WHEN** user sets a Thief's level to a value between 1 and 100 inclusive
 - **THEN** level is updated in local state immediately and queued for DB write via debounced save
 
 #### Scenario: Level clamped below minimum
@@ -35,8 +38,13 @@ current live-game cap; a future cap raise is a paired slider-max + DB CHECK chan
 
 #### Scenario: Level clamped above maximum
 
-- **WHEN** user sets a Thief's level above 80
-- **THEN** level is clamped to 80 before update
+- **WHEN** user sets a Thief's level above 100
+- **THEN** level is clamped to 100 before update
+
+#### Scenario: DB accepts levels up to 100
+
+- **WHEN** the migration has run and a row's level is written as 100
+- **THEN** the `p5x_tracked_thieves_level_check` constraint accepts it, and 101 is rejected
 
 ### Requirement: Thief awareness field
 
@@ -155,7 +163,7 @@ and the Persona name SHALL keep its dim italic treatment. When no active set bon
 exists, the `summaryLine` SHALL show the Persona name alone (no divider).
 
 Summary chip ordering SHALL be: Level → Awareness → Weapon → **Mindscape →
-Revelations** → Skills. The Mindscape chip precedes the Revelations chip so the short
+Core → Revelations** → Skills. The Mindscape chip precedes the Revelations chip so the short
 fixed-width chips pack the first row consistently. This deviates deliberately from the
 edit-body section ordering (Level → Weapon → Revelations → Mindscape → Skills), which
 is unchanged.
@@ -163,7 +171,7 @@ is unchanged.
 #### Scenario: Level chip colored by investment
 
 - **WHEN** a Thief card renders its collapsed summary
-- **THEN** the `Lv {level}` `StatChip` text and border color are computed via `getProgressStyle(level, 1, 80)`
+- **THEN** the `Lv {level}` `StatChip` text and border color are computed via `getProgressStyle(level, 1, cap)`, where `cap` is the Thief's level cap
 
 #### Scenario: Awareness chip colored by investment
 
@@ -183,7 +191,7 @@ is unchanged.
 #### Scenario: Level slider uses the canonical class and shared gradient
 
 - **WHEN** a Thief card's edit body renders the level slider
-- **THEN** the input uses the canonical `.level-slider` class and sets `--slider-fill-color` and `--slider-fill-glow` from `getProgressStyle(level, 1, 80)`, with the track fill percentage computed as `(level − 1) / 79`
+- **THEN** the input uses the canonical `.level-slider` class and sets `--slider-fill-color` and `--slider-fill-glow` from `getProgressStyle(level, 1, cap)`, with the track fill percentage computed as `(level − 1) / (max − 1)` where `max` is the slider max from "Level over-cap flag"
 
 #### Scenario: No rarity-star indicator
 
@@ -228,7 +236,7 @@ is unchanged.
 #### Scenario: Summary chip ordering places Mindscape before Revelations
 
 - **WHEN** the summary stat chips render with every chip present
-- **THEN** order is: Level → Awareness → Weapon → Mindscape → Revelations → Skills
+- **THEN** order is: Level → Awareness → Weapon → Mindscape → Core → Revelations → Skills
 
 ### Requirement: Revelation score header badge
 
@@ -754,41 +762,45 @@ The Thief card's edit body SHALL render a read-only "Target Build" `ProgressSect
 
 ### Requirement: P5X roster filter facets
 
-The P5X roster toolbar SHALL declare four filter facets holding eight chips
+The P5X roster toolbar SHALL declare five filter facets holding ten chips
 through the shared `roster-predicate-filter` pattern (off by default,
 page-local, composing with search and sort), rendered as a matrix in this
-order — the card summary's Weapon → Mindscape → Revelations → Skills sequence:
+order — the card summary's Weapon → Mindscape → Core → Revelations → Skills sequence:
 
-| facet       | mode  | chip            | keeps thieves where                                                                                                                                                                                     | single-chip no-match copy                       |
-| ----------- | ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Weapon      | `any` | `Sub-5★`        | `weaponRarity < 5`                                                                                                                                                                                      | `No thieves with a sub-5★ weapon.`              |
-| Weapon      | `any` | `Under Lv 80`   | `weaponLevel < 80`                                                                                                                                                                                      | `No thieves with a weapon below Lv 80.`         |
-| Mindscape   | `one` | `No Outer`      | `mindscapeProgress === 0`                                                                                                                                                                               | `No thieves without Outer Mindscape.`           |
-| Mindscape   | `one` | `No Inner`      | `mindscapeProgress === 1`                                                                                                                                                                               | `No thieves with Outer done and Inner pending.` |
-| Revelations | `any` | `Open slots`    | fewer than five equipped revelation cards (a card without a set does not count, the same test as the card's `Rev n/5` chip)                                                                             | `No thieves with open revelation slots.`        |
-| Revelations | `any` | `No build`      | no revelation Target Build is set — no Heavens set, no Space set, no sub-stat chain, and no Moon/Star/Sky main-stat chain (the same test the revelation scorer uses for its insufficient-data sentinel) | `No thieves without a revelation Target Build.` |
-| Skills      | `one` | `Under Lv 8`    | `skillProgress === 0`                                                                                                                                                                                   | `No thieves with skills below Lv8.`             |
-| Skills      | `one` | `🌹 Rose-gated` | `skillProgress === 1`                                                                                                                                                                                   | `No rose-gated thieves found.`                  |
+| facet       | mode  | chip            | keeps thieves where                                                                                                                                                                                     | single-chip no-match copy                               |
+| ----------- | ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Weapon      | `any` | `Sub-5★`        | `weaponRarity < 5`                                                                                                                                                                                      | `No thieves with a sub-5★ weapon.`                      |
+| Weapon      | `any` | `Under Lv 80`   | `weaponLevel < 80`                                                                                                                                                                                      | `No thieves with a weapon below Lv 80.`                 |
+| Mindscape   | `one` | `No Outer`      | `mindscapeProgress === 0`                                                                                                                                                                               | `No thieves without Outer Mindscape.`                   |
+| Mindscape   | `one` | `No Inner`      | `mindscapeProgress === 1`                                                                                                                                                                               | `No thieves with Outer done and Inner pending.`         |
+| Core        | `one` | `Not activated` | `hasMindscapeCore && mindscapeCoreProgress === 0`                                                                                                                                                       | `No eligible thieves without Mindscape Core activated.` |
+| Core        | `one` | `Unfinished`    | `hasMindscapeCore && mindscapeCoreProgress` is 1–4                                                                                                                                                      | `No thieves with Mindscape Core unfinished.`            |
+| Revelations | `any` | `Open slots`    | fewer than five equipped revelation cards (a card without a set does not count, the same test as the card's `Rev n/5` chip)                                                                             | `No thieves with open revelation slots.`                |
+| Revelations | `any` | `No build`      | no revelation Target Build is set — no Heavens set, no Space set, no sub-stat chain, and no Moon/Star/Sky main-stat chain (the same test the revelation scorer uses for its insufficient-data sentinel) | `No thieves without a revelation Target Build.`         |
+| Skills      | `one` | `Under Lv 8`    | `skillProgress === 0`                                                                                                                                                                                   | `No thieves with skills below Lv8.`                     |
+| Skills      | `one` | `🌹 Rose-gated` | `skillProgress === 1`                                                                                                                                                                                   | `No rose-gated thieves found.`                          |
 
 Every chip label is a noun phrase naming the missing progression; no chip
 label carries a dimension prefix, a `<` threshold, or a `✗` glyph. The
-Mindscape and Skills facets are `one` mode: within each at most one chip is
-active and the pair renders as one joined segment. Weapon and Revelations are
+Mindscape, Core, and Skills facets are `one` mode: within each at most one chip is
+active and the pair renders as one joined segment. Both Core chips keep only
+thieves whose catalog entry sets `hasMindscapeCore`; an ineligible thief never
+matches either, whatever its stored Core progress. Weapon and Revelations are
 `any` mode. Chips across facets compose as a logical AND; when two or more
 chips are active and nothing matches, the no-match copy is the generic
 `No thieves match the active filters.` The `No build` predicate and the
 revelation scorer SHALL share one preference-presence definition so the chip
 and the score badge never disagree.
 
-#### Scenario: Four facet rows render in card order
+#### Scenario: Facet rows render in card order
 
 - **WHEN** the P5X roster view renders with tracked thieves
-- **THEN** the filter row shows four labelled group rows, top to bottom "Weapon", "Mindscape", "Revelations", "Skills", holding in order `Sub-5★`, `Under Lv 80`; `No Outer`, `No Inner`; `Open slots`, `No build`; `Under Lv 8`, `🌹 Rose-gated`
+- **THEN** the filter row shows five labelled group rows, top to bottom "Weapon", "Mindscape", "Core", "Revelations", "Skills", holding in order `Sub-5★`, `Under Lv 80`; `No Outer`, `No Inner`; `Not activated`, `Unfinished`; `Open slots`, `No build`; `Under Lv 8`, `🌹 Rose-gated`
 
 #### Scenario: Mindscape and Skills render as joined segments
 
 - **WHEN** the filter row renders
-- **THEN** the Mindscape and Skills chip pairs each render as one joined segmented pill, while the Weapon and Revelations pairs render as spaced pills
+- **THEN** the Mindscape, Core, and Skills chip pairs each render as one joined segmented pill, while the Weapon and Revelations pairs render as spaced pills
 
 #### Scenario: Weapon-rarity chip narrows roster
 
@@ -824,6 +836,26 @@ and the score badge never disagree.
 
 - **WHEN** `No Inner` is active and the user clicks it
 - **THEN** neither Mindscape chip is active and the roster widens accordingly
+
+#### Scenario: Not-activated Core chip narrows roster
+
+- **WHEN** user activates `Not activated`
+- **THEN** only eligible thieves with `mindscapeCoreProgress === 0` are shown; ineligible thieves are excluded
+
+#### Scenario: Unfinished Core chip narrows roster
+
+- **WHEN** user activates `Unfinished`
+- **THEN** only eligible thieves with `mindscapeCoreProgress` from 1 to 4 are shown; thieves at `0` or `5` are excluded
+
+#### Scenario: Ineligible thief never matches a Core chip
+
+- **WHEN** a thief's catalog entry has `hasMindscapeCore` `false` and its stored Core progress is 2, and either Core chip is active
+- **THEN** that thief is not shown
+
+#### Scenario: Core chips are mutually exclusive
+
+- **WHEN** `Not activated` is active and the user clicks `Unfinished`
+- **THEN** `Unfinished` becomes active, `Not activated` becomes inactive, and the roster shows eligible thieves with Core progress 1–4
 
 #### Scenario: Open-slots chip narrows roster
 
@@ -894,3 +926,131 @@ and the score badge never disagree.
 
 - **WHEN** `No build` is active and the user saves a Heavens set preference for a rendered thief in the revelation editor
 - **THEN** the card stays in the grid dimmed with the ghost tag `no longer matches Revelations · No build` until the editor closes, then plays its exit animation
+
+### Requirement: Thief Mindscape Core progress field
+
+The system SHALL track a Thief's Mindscape Core progress as an ordered integer
+field `mindscapeCoreProgress` in the range 0–5, defaulting to `0` on add: `0`
+none, `1` Activated, `2` Advancement 1, `3` Advancement 2, `4` Amplification 1,
+`5` Amplification 2. Each stage requires the one before, so the single value
+expresses every legal state. Updates SHALL be clamped to 0–5, are optimistic,
+and are persisted via debounced save to the DB column `mindscape_core_progress`
+(`CHECK 0..5`). The value is kept whatever the catalog's `hasMindscapeCore` says.
+
+#### Scenario: Default Core progress
+
+- **WHEN** a Thief is added to the roster
+- **THEN** `mindscapeCoreProgress` is `0`
+
+#### Scenario: Progress updated within range
+
+- **WHEN** user sets a Thief's Core progress to a value from 0 to 5
+- **THEN** the value is updated in local state immediately and queued for DB write via debounced save
+
+#### Scenario: Progress clamped to range
+
+- **WHEN** an update would set `mindscapeCoreProgress` outside 0–5
+- **THEN** the value is clamped to the range before update
+
+### Requirement: Thief level cap
+
+The system SHALL derive a Thief's level cap from one pure function of the
+catalog's `hasMindscapeCore` and the tracked `mindscapeCoreProgress`: 100 when
+eligible and progress ≥ 3 (Advancement 2), 90 when eligible and progress is 2
+(Advancement 1), otherwise 80. The cap is never stored and never clamps the
+level.
+
+#### Scenario: Cap follows Core Advancement
+
+- **WHEN** an eligible Thief's Core progress is 0 or 1, then 2, then 3 or above
+- **THEN** its level cap is 80, then 90, then 100
+
+#### Scenario: Ineligible Thief stays at 80
+
+- **WHEN** a Thief's catalog entry has `hasMindscapeCore` `false` and its stored Core progress is 3
+- **THEN** its level cap is 80
+
+#### Scenario: Lowering Core progress keeps the level
+
+- **WHEN** a Thief at level 95 has its Core progress lowered from 3 to 1
+- **THEN** its stored level stays 95
+
+### Requirement: Level over-cap flag
+
+The Thief card SHALL show the level against the Thief's cap and flag a level
+above it. The Level section value SHALL read `{level} / {cap}`; when
+`level > cap` it SHALL append a `⚠` with a title naming the cap. The level
+slider's max SHALL be `max(cap, level)`, so rendering or first touching the
+slider never changes a stored level above the cap.
+
+#### Scenario: Readout uses the cap
+
+- **WHEN** an eligible Thief at Advancement 1 and level 85 renders its edit body
+- **THEN** the Level section value reads `85 / 90` with no warning
+
+#### Scenario: Level above cap is flagged
+
+- **WHEN** a Thief at level 95 has a level cap of 80
+- **THEN** the Level section value reads `95 / 80` followed by a `⚠` whose title names the cap of 80
+
+#### Scenario: Slider does not pull an over-cap level down
+
+- **WHEN** a Thief at level 95 with a cap of 80 renders its level slider
+- **THEN** the slider's max is 95 and its value is 95
+
+### Requirement: Mindscape Core edit section
+
+When the catalog's `hasMindscapeCore` is `true`, the Thief card's edit body
+SHALL render a "Mindscape Core" `ProgressSection` directly below the Mindscape
+section, holding one shared `SegmentedButtons` row with investment coloring,
+cumulative fill (each stage needs the one before), compact size, and
+deselection allowed. Its five options, in order, SHALL be the stages Activated,
+Advancement 1, Advancement 2, Amplification 1, Amplification 2, mapping to
+values 1–5; deselecting returns to `0`. So the row fits one line from the
+280 px desktop card width up (on a narrower card it wraps whole options, never
+clipping a label), each option is labelled `Act`, `Adv 1`, `Adv 2`, `Amp 1`, `Amp 2`, with
+the full stage name as its title and accessible name. The section value SHALL
+read the active option's short label, or the em-dash placeholder at `0`. When
+`hasMindscapeCore` is `false` the section SHALL NOT render.
+
+#### Scenario: Section shown for an eligible Thief
+
+- **WHEN** an eligible Thief's card renders its edit body
+- **THEN** a "Mindscape Core" section with the five stage options appears directly below the Mindscape section
+
+#### Scenario: Section hidden for an ineligible Thief
+
+- **WHEN** a Thief with `hasMindscapeCore` `false` renders its edit body
+- **THEN** no "Mindscape Core" section is present
+
+#### Scenario: Selecting a stage invokes the updater
+
+- **WHEN** user selects "Advancement 2"
+- **THEN** the card invokes the Core update handler with `3`
+
+#### Scenario: Deselecting returns to none
+
+- **WHEN** user deselects the active stage
+- **THEN** the card invokes the Core update handler with `0`
+
+### Requirement: Mindscape Core summary chip
+
+The collapsed Thief card SHALL show a Core chip when `hasMindscapeCore` is
+`true` and `mindscapeCoreProgress` is above `0`: `Core {n}` for 1–4 and
+`Core ✓` at 5, colored via `getProgressStyle(n, 0, 5)`, placed directly after
+the Mindscape chip. Otherwise no Core chip is shown.
+
+#### Scenario: Partial progress shows the stage number
+
+- **WHEN** an eligible Thief with Core progress 2 renders its collapsed summary
+- **THEN** a `Core 2` chip appears directly after the Mindscape chip
+
+#### Scenario: Full progress shows a check
+
+- **WHEN** an eligible Thief with Core progress 5 renders its collapsed summary
+- **THEN** a `Core ✓` chip is shown
+
+#### Scenario: No chip at zero or when ineligible
+
+- **WHEN** a Thief's Core progress is 0, or its `hasMindscapeCore` is `false`
+- **THEN** no Core chip is shown

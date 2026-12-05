@@ -187,3 +187,36 @@
   background: color-mix(in srgb, var(--color-p5x-element-none) 25%, transparent);
   border-color: color-mix(in srgb, var(--color-p5x-element-none) 60%, transparent);
 }
+
+/* Level above the Thief's live cap (Mindscape Core lowered or not eligible):
+   kept, never clamped, and flagged in the Level readout. */
+.level-over-cap {
+  color: var(--color-ui-warning);
+  cursor: help;
+}
+
+/* Mindscape Core stage row: five abbreviated rungs (Act … Amp 2), one line
+   from the 280 px desktop card up. Labels never break inside a rung; on the
+   narrowest card the row wraps whole rungs instead of spilling text. */
+.mindscape-core-row {
+  flex-wrap: wrap;
+}
+
+.mindscape-core-row .toggle-btn {
+  white-space: nowrap;
+}
+
+/* Dense rung rows — seven-rung A0–A6 / F0–F6 and the five abbreviated Core
+   stages: the short labels need no side padding, which lets every rung share
+   the narrowest (240 px) card's row instead of overflowing it. Buttons still
+   grow to fill wider cards. */
+.awareness-row .toggle-btn,
+.weapon-forge-row .toggle-btn,
+.mindscape-core-row .toggle-btn {
+  padding-inline: 0;
+}
+
+.awareness-row .toggle-btn,
+.weapon-forge-row .toggle-btn {
+  min-width: 0;
+}

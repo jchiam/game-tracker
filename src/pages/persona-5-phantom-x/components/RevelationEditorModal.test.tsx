@@ -22,6 +22,7 @@ function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {
     awareness: 3,
     skillProgress: 0,
     mindscapeProgress: 0,
+    mindscapeCoreProgress: 0,
     weaponRarity: 2,
     weaponLevel: 1,
     weaponForge: 0,

@@ -27,6 +27,25 @@ export const WithValue: Story = {
   ),
 };
 
+export const WithFlaggedValue: Story = {
+  args: {
+    label: 'Level',
+    value: (
+      <>
+        95 / 80{' '}
+        <span title="Above the level cap of 80" aria-label="Above the level cap of 80">
+          ⚠
+        </span>
+      </>
+    ),
+  },
+  render: (args: ComponentProps<typeof ProgressSection>) => (
+    <ProgressSection {...args}>
+      <input type="range" min={1} max={95} defaultValue={95} style={{ width: '100%' }} />
+    </ProgressSection>
+  ),
+};
+
 export const WithoutValue: Story = {
   args: {
     label: 'Traces',

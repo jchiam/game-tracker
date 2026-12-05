@@ -219,3 +219,24 @@ describe('SegmentedButtons — container', () => {
     expect(screen.getByText('A')).toHaveClass('compact');
   });
 });
+
+describe('SegmentedButtons — option titles', () => {
+  it('uses an option title as tooltip and accessible name, falling back to the label', () => {
+    render(
+      <SegmentedButtons
+        options={[
+          { value: '1', label: 'Adv 1', title: 'Advancement 1' },
+          { value: '2', label: 'B' },
+        ]}
+        value={null}
+        onChange={vi.fn()}
+      />,
+    );
+    const titled = screen.getByRole('button', { name: 'Advancement 1' });
+    expect(titled).toHaveTextContent('Adv 1');
+    expect(titled).toHaveAttribute('title', 'Advancement 1');
+    const plain = screen.getByRole('button', { name: 'B' });
+    expect(plain).toHaveAttribute('title', 'B');
+    expect(plain).not.toHaveAttribute('aria-label');
+  });
+});

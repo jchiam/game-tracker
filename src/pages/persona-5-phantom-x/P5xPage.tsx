@@ -67,6 +67,29 @@ const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
     ],
   },
   {
+    // Only eligible thieves can lack a Core, so both chips require the catalog flag.
+    key: 'mindscapeCore',
+    label: 'Core',
+    mode: 'one',
+    chips: [
+      {
+        key: 'coreNone',
+        label: 'Not activated',
+        predicate: (t) => t.hasMindscapeCore && t.mindscapeCoreProgress === 0,
+        onTitle: 'Show only eligible thieves without Mindscape Core activated',
+        noMatch: 'No eligible thieves without Mindscape Core activated.',
+      },
+      {
+        key: 'coreUnfinished',
+        label: 'Unfinished',
+        predicate: (t) =>
+          t.hasMindscapeCore && t.mindscapeCoreProgress >= 1 && t.mindscapeCoreProgress <= 4,
+        onTitle: 'Show only thieves with Mindscape Core started but not finished',
+        noMatch: 'No thieves with Mindscape Core unfinished.',
+      },
+    ],
+  },
+  {
     key: 'revelations',
     label: 'Revelations',
     mode: 'any',
@@ -131,6 +154,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     updateSkillProgress,
     toggleFavorite,
     updateMindscapeProgress,
+    updateMindscapeCoreProgress,
     updateWeaponRarity,
     updateWeaponLevel,
     updateWeaponForge,
@@ -241,6 +265,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
             projection.refreshBasis(id);
           }}
           onUpdateMindscapeProgress={updateMindscapeProgress}
+          onUpdateMindscapeCoreProgress={updateMindscapeCoreProgress}
           onUpdateWeaponRarity={updateWeaponRarity}
           onUpdateWeaponLevel={updateWeaponLevel}
           onUpdateWeaponForge={updateWeaponForge}
