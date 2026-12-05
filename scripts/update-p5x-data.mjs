@@ -22,7 +22,10 @@
 // scanned as text and never evaluated (scripts/lib/p5x-lufel.mjs). Its Korean
 // entry keys join to thief ids only through scripts/seeds/p5x-lufel-pins.json;
 // an unpinned flag, a pin outside the catalog, or a dropped committed flag
-// aborts the run before any upload or codegen.
+// aborts the run before any upload or codegen. Lufelnet's KR table
+// (lufel.net/data/character_info.js) is read the same way as a report only:
+// thieves it flags ahead of global are listed so their pins can be written
+// early. It never sets a flag, and a KR fetch or parse failure only warns.
 // Downloads card art / icons and uploads to ImageKit CDN:
 //   - thief portraits → ImageKit: /persona_5_phantom_x/thieves
 //   - persona icons   → ImageKit: /persona_5_phantom_x/personas
@@ -58,7 +61,12 @@ import {
   generatedHeader,
 } from './lib/pipeline.mjs';
 import { validatePersonaSeed, renderPersonaIcon, findPrefixCollisions } from './lib/p5x-seeds.mjs';
-import { parseLufelCharacterData, resolveMindscapeCore } from './lib/p5x-lufel.mjs';
+import {
+  formatCoreAddedLine,
+  parseLufelCharacterData,
+  reportKrAhead,
+  resolveMindscapeCore,
+} from './lib/p5x-lufel.mjs';
 
 // Prydwen's CloudFront origin serves the same page-data JSON as www.prydwen.gg
 // without the Cloudflare bot challenge the main domain applies.
@@ -79,6 +87,7 @@ const PERSONA_SEED_LABEL = 'scripts/seeds/p5x-personas.json';
 const PERSONA_SEED_REQUIRED = ['id', 'name', 'rarity', 'role', 'element'];
 // Mindscape Core: Lufelnet's global table + the hand-kept key → id pins.
 const LUFEL_GLOBAL_TABLE = 'https://lufel.net/data/character_info_glb.js';
+const LUFEL_KR_TABLE = 'https://lufel.net/data/character_info.js';
 const LUFEL_PINS_PATH = resolve(ROOT, 'scripts/seeds/p5x-lufel-pins.json');
 const allowRemovals = process.argv.slice(2).includes('--allow-removals');
 
@@ -433,14 +442,39 @@ async function processPersonas() {
   }
 }
 
+// Prints the KR-ahead heads-up. Advisory only: a fetch or parse failure warns
+// and returns, and nothing here touches the flags.
+function reportLufelKr(kr, globalData, pins, nameOf) {
+  let report;
+  try {
+    if (kr.error) throw kr.error;
+    report = reportKrAhead({ krData: parseLufelCharacterData(kr.text), globalData, pins });
+  } catch (err) {
+    console.warn(`  ⚠ Lufelnet KR table unavailable, skipping the KR-ahead report: ${err.message}`);
+    return;
+  }
+  const count = report.pinned.length + report.unpinned.length;
+  if (count === 0) return;
+  console.log(`  Flagged in KR, not yet global: (${count})`);
+  for (const { key, id } of report.pinned) console.log(`    ${nameOf.get(id) ?? key} (${id})`);
+  for (const { key, nameEn } of report.unpinned) {
+    console.log(`    ${key} — ${nameEn ?? '?'} (needs a pin)`);
+  }
+}
+
 async function main() {
   console.log('Fetching P5X character list from Prydwen...');
 
-  const [listData, existingThieves, seed, lufelGlobalText, lufelPins] = await Promise.all([
+  const [listData, existingThieves, seed, lufelGlobalText, lufelKr, lufelPins] = await Promise.all([
     fetchJSON(LIST_PAGE_DATA),
     loadExistingThieves(),
     loadThiefSeed(),
     fetchText(LUFEL_GLOBAL_TABLE),
+    // KR is advisory: a failure is carried as a value, never thrown.
+    fetchText(LUFEL_KR_TABLE).then(
+      (text) => ({ text }),
+      (error) => ({ error }),
+    ),
     readFile(LUFEL_PINS_PATH, 'utf-8').then(JSON.parse),
   ]);
 
@@ -501,8 +535,9 @@ async function main() {
 
   // Resolve Mindscape Core before any upload or codegen: every guard throws,
   // so a failure leaves ImageKit and thieves.ts untouched.
+  const globalData = parseLufelCharacterData(lufelGlobalText);
   const core = resolveMindscapeCore({
-    globalData: parseLufelCharacterData(lufelGlobalText),
+    globalData,
     pins: lufelPins,
     catalogIds: new Set(units.map((t) => t.id)),
     committedTrue: existingThieves.filter((t) => t.hasMindscapeCore).map((t) => t.id),
@@ -510,10 +545,11 @@ async function main() {
   });
   const nameOf = new Map(units.map((t) => [t.id, t.name]));
   console.log(`  ${core.flaggedIds.size} thieves with Mindscape Core (Lufelnet global)`);
-  for (const id of core.added) console.log(`    ◆ core+ ${nameOf.get(id)} (${id})`);
+  for (const id of core.added) console.log(formatCoreAddedLine(nameOf.get(id), id));
   for (const id of core.removed) {
     console.warn(`    Mindscape Core cleared (--allow-removals): ${nameOf.get(id)} (${id})`);
   }
+  reportLufelKr(lufelKr, globalData, lufelPins, nameOf);
 
   const thieves = [];
   let imgCount = 0;

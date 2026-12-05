@@ -28,7 +28,11 @@ jobs:
           IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
           IMAGEKIT_PUBLIC_KEY: ${{ secrets.IMAGEKIT_PUBLIC_KEY }}
           IMAGEKIT_URL_ENDPOINT: ${{ secrets.IMAGEKIT_URL_ENDPOINT }}
-        run: node scripts/update-p5x-data.mjs
+        # The log is kept so the PR body can list the Mindscape Core flags the
+        # run added.
+        run: |
+          set -o pipefail
+          node scripts/update-p5x-data.mjs | tee "$RUNNER_TEMP/p5x-update.log"
 
       - name: Format generated files
         run: npm run format
@@ -50,8 +54,23 @@ jobs:
           git add -A
           git commit -m "chore: update P5X thief data"
           git push --no-verify origin "$BRANCH"
+          # Single-quoted text: the backticks are Markdown, not command substitution.
+          # The script prints each newly flagged Thief as
+          # "    ◆ core+ <name> (<id>)" (formatCoreAddedLine in
+          # scripts/lib/p5x-lufel.mjs); the body lists them for the reviewer.
+          # shellcheck disable=SC2016
+          {
+            echo 'Automated weekly update of the P5X Thief catalog and portrait assets from [Prydwen](https://www.prydwen.gg/persona-5x), Mindscape Core flags from [Lufelnet](https://lufel.net), plus the hand-curated overlays in `scripts/seeds/p5x-thieves.json`, `scripts/seeds/p5x-personas.json`, and `scripts/seeds/p5x-lufel-pins.json`.'
+            echo
+            echo '### Mindscape Core added this run'
+            echo
+            ADDED=$(grep -E '^    ◆ core\+ ' "$RUNNER_TEMP/p5x-update.log" | sed -E 's/^    ◆ core\+ /- /' || true)
+            echo "${ADDED:-- none}"
+            echo
+            echo 'Check each added Thief against the official patch notes. To clear a wrong flag, fix its pin in `scripts/seeds/p5x-lufel-pins.json` on this branch and re-run the script with `--allow-removals`.'
+          } > "$RUNNER_TEMP/pr-body.md"
           gh pr create \
             --title "chore: update P5X thief data" \
-            --body "Automated weekly update of the P5X Thief catalog and portrait assets from [Prydwen](https://www.prydwen.gg/persona-5x), plus the hand-curated overlays in \`scripts/seeds/p5x-thieves.json\` and \`scripts/seeds/p5x-personas.json\`." \
+            --body-file "$RUNNER_TEMP/pr-body.md" \
             --base main \
             --head "$BRANCH"
