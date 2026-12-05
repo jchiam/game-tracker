@@ -20,6 +20,7 @@ function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ann-takamaki.webp',
+    hasMindscapeCore: false,
     dbId: 'db-1',
     isFavorited: false,
     level: 45,

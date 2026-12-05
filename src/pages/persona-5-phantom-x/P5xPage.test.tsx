@@ -31,6 +31,7 @@ function makeThief(id: string, name: string): P5xTrackedThief {
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: `/assets/persona-5-phantom-x/thieves/${id}.webp`,
+    hasMindscapeCore: false,
     dbId: `db-${id}`,
     isFavorited: false,
     level: 45,

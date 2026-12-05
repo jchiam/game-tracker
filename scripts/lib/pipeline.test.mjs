@@ -7,6 +7,7 @@ import {
   initImageKit,
   parseReuploadFlags,
   fetchJSON,
+  fetchText,
   slugify,
   mintId,
   esc,
@@ -136,6 +137,28 @@ describe('fetchJSON', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }));
     await expect(fetchJSON('https://example.test/api')).rejects.toThrow(
       'Failed to fetch https://example.test/api: 429',
+    );
+  });
+});
+
+describe('fetchText', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the response body as text', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue({ ok: true, text: () => Promise.resolve('window.x = {};') });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchText('https://example.test/data.js')).resolves.toBe('window.x = {};');
+    expect(fetchMock).toHaveBeenCalledWith('https://example.test/data.js');
+  });
+
+  it('throws with the URL and status on a non-ok response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
+    await expect(fetchText('https://example.test/data.js')).rejects.toThrow(
+      'Failed to fetch https://example.test/data.js: 503',
     );
   });
 });

@@ -29,6 +29,7 @@ function makeThief(revelations: Partial<Revs> = {}, prefs: Partial<Prefs> = {}):
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: '',
+    hasMindscapeCore: false,
     isFavorited: false,
     level: 45,
     awareness: 3,

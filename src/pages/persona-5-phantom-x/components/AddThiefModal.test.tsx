@@ -22,6 +22,7 @@ const sampleThieves: P5xThief[] = [
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: '/ann-takamaki.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'lufel',
@@ -32,6 +33,7 @@ const sampleThieves: P5xThief[] = [
     role: 'Healer',
     element: 'Fire',
     imageUrl: '/lufel.webp',
+    hasMindscapeCore: false,
   },
 ];
 

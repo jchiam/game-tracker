@@ -17,6 +17,12 @@
 // P5xPersona shape minus sourceId/imageUrl, plus imageSource, note, and an
 // optional `crop` { left, top, size } face box in source-image pixels, since
 // Prydwen's persona icons are face close-ups and other sources ship full art).
+// Mindscape Core eligibility (`hasMindscapeCore`) comes from Lufelnet's global
+// character table (lufel.net/data/character_info_glb.js, `has_innate: true`),
+// scanned as text and never evaluated (scripts/lib/p5x-lufel.mjs). Its Korean
+// entry keys join to thief ids only through scripts/seeds/p5x-lufel-pins.json;
+// an unpinned flag, a pin outside the catalog, or a dropped committed flag
+// aborts the run before any upload or codegen.
 // Downloads card art / icons and uploads to ImageKit CDN:
 //   - thief portraits → ImageKit: /persona_5_phantom_x/thieves
 //   - persona icons   → ImageKit: /persona_5_phantom_x/personas
@@ -30,6 +36,7 @@
 //   node scripts/update-p5x-data.mjs --reupload-all      # force reupload all assets
 //   node scripts/update-p5x-data.mjs --reupload-thieves  # force reupload thief portraits
 //   node scripts/update-p5x-data.mjs --reupload-personas # force reupload persona icons
+//   node scripts/update-p5x-data.mjs --allow-removals    # allow clearing a committed Mindscape Core flag
 
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import { resolve } from 'path';
@@ -40,6 +47,7 @@ import {
   initImageKit,
   parseReuploadFlags,
   fetchJSON,
+  fetchText,
   downloadImage,
   mintId,
   jsStr,
@@ -50,6 +58,7 @@ import {
   generatedHeader,
 } from './lib/pipeline.mjs';
 import { validatePersonaSeed, renderPersonaIcon, findPrefixCollisions } from './lib/p5x-seeds.mjs';
+import { parseLufelCharacterData, resolveMindscapeCore } from './lib/p5x-lufel.mjs';
 
 // Prydwen's CloudFront origin serves the same page-data JSON as www.prydwen.gg
 // without the Cloudflare bot challenge the main domain applies.
@@ -68,6 +77,10 @@ const THIEF_SEED_REQUIRED = ['id', 'name', 'codename', 'personaName', 'rarity', 
 const PERSONA_SEED_PATH = resolve(ROOT, 'scripts/seeds/p5x-personas.json');
 const PERSONA_SEED_LABEL = 'scripts/seeds/p5x-personas.json';
 const PERSONA_SEED_REQUIRED = ['id', 'name', 'rarity', 'role', 'element'];
+// Mindscape Core: Lufelnet's global table + the hand-kept key → id pins.
+const LUFEL_GLOBAL_TABLE = 'https://lufel.net/data/character_info_glb.js';
+const LUFEL_PINS_PATH = resolve(ROOT, 'scripts/seeds/p5x-lufel-pins.json');
+const allowRemovals = process.argv.slice(2).includes('--allow-removals');
 
 loadLocalEnv();
 const { ensureAsset } = initImageKit();
@@ -88,6 +101,12 @@ async function loadExistingThieves() {
     while ((match = regex.exec(content)) !== null) {
       entries.push({ id: match[1], name: match[3].replace(/\\(.)/g, '$1') });
     }
+    // Entries hold no nested braces, so [^}] keeps each match inside one entry.
+    // A file generated before the field existed reads as all-false (bootstrap).
+    const coreRegex = /id:\s*'([^']+)'[^}]*?hasMindscapeCore:\s*true\b/g;
+    const core = new Set();
+    while ((match = coreRegex.exec(content)) !== null) core.add(match[1]);
+    for (const e of entries) e.hasMindscapeCore = core.has(e.id);
     return entries;
   } catch {
     return [];
@@ -134,7 +153,7 @@ function generateThievesTs(thieves) {
 
   const lines = [
     ...generatedHeader(
-      'Prydwen (prydwen.gg/persona-5x) plus the hand-curated overlay scripts/seeds/p5x-thieves.json',
+      'Prydwen (prydwen.gg/persona-5x) plus the hand-curated overlay scripts/seeds/p5x-thieves.json; Mindscape Core flags from Lufelnet (lufel.net)',
       'update-p5x-data.mjs',
     ),
     '',
@@ -147,6 +166,7 @@ function generateThievesTs(thieves) {
     '  role: string;',
     '  element: string;',
     '  imageUrl: string;',
+    '  hasMindscapeCore: boolean;',
     '}',
     '',
     'export const ALL_THIEVES: P5xThief[] = [',
@@ -166,6 +186,7 @@ function generateThievesTs(thieves) {
       `    role: ${jsStr(t.role)},`,
       `    element: ${jsStr(t.element)},`,
       `    imageUrl: '${t.imageUrl}',`,
+      `    hasMindscapeCore: ${t.hasMindscapeCore},`,
       `  },`,
     ].join('\n');
 
@@ -415,10 +436,12 @@ async function processPersonas() {
 async function main() {
   console.log('Fetching P5X character list from Prydwen...');
 
-  const [listData, existingThieves, seed] = await Promise.all([
+  const [listData, existingThieves, seed, lufelGlobalText, lufelPins] = await Promise.all([
     fetchJSON(LIST_PAGE_DATA),
     loadExistingThieves(),
     loadThiefSeed(),
+    fetchText(LUFEL_GLOBAL_TABLE),
+    readFile(LUFEL_PINS_PATH, 'utf-8').then(JSON.parse),
   ]);
 
   const listNodes = listData?.result?.data?.allCharacters?.nodes;
@@ -476,6 +499,22 @@ async function main() {
     console.warn(`    Seed entry ${t.id} is now on Prydwen — delete it from ${THIEF_SEED_LABEL}`);
   }
 
+  // Resolve Mindscape Core before any upload or codegen: every guard throws,
+  // so a failure leaves ImageKit and thieves.ts untouched.
+  const core = resolveMindscapeCore({
+    globalData: parseLufelCharacterData(lufelGlobalText),
+    pins: lufelPins,
+    catalogIds: new Set(units.map((t) => t.id)),
+    committedTrue: existingThieves.filter((t) => t.hasMindscapeCore).map((t) => t.id),
+    allowRemovals,
+  });
+  const nameOf = new Map(units.map((t) => [t.id, t.name]));
+  console.log(`  ${core.flaggedIds.size} thieves with Mindscape Core (Lufelnet global)`);
+  for (const id of core.added) console.log(`    ◆ core+ ${nameOf.get(id)} (${id})`);
+  for (const id of core.removed) {
+    console.warn(`    Mindscape Core cleared (--allow-removals): ${nameOf.get(id)} (${id})`);
+  }
+
   const thieves = [];
   let imgCount = 0;
   const failedImages = [];
@@ -504,7 +543,7 @@ async function main() {
       failedImages.push(id);
     }
 
-    thieves.push({ ...unit, imageUrl });
+    thieves.push({ ...unit, imageUrl, hasMindscapeCore: core.flaggedIds.has(id) });
   }
 
   // Sort: 5-stars first, then alphabetically within each group

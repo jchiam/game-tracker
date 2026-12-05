@@ -160,6 +160,14 @@ export async function fetchJSON(url, init) {
   return res.json();
 }
 
+// Fetches a text resource (e.g. a static .js data file that must be scanned as
+// text, never evaluated). Same status check as fetchJSON.
+export async function fetchText(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  return res.text();
+}
+
 // Download a raw image and return the buffer.
 export async function downloadImage(url) {
   const res = await fetch(url);

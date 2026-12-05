@@ -1,4 +1,4 @@
-// Auto-generated from Prydwen (prydwen.gg/persona-5x) plus the hand-curated overlay scripts/seeds/p5x-thieves.json — do not edit manually.
+// Auto-generated from Prydwen (prydwen.gg/persona-5x) plus the hand-curated overlay scripts/seeds/p5x-thieves.json; Mindscape Core flags from Lufelnet (lufel.net) — do not edit manually.
 // Run `node scripts/update-p5x-data.mjs` or trigger the GitHub Actions workflow to update.
 
 export interface P5xThief {
@@ -10,6 +10,7 @@ export interface P5xThief {
   role: string;
   element: string;
   imageUrl: string;
+  hasMindscapeCore: boolean;
 }
 
 export const ALL_THIEVES: P5xThief[] = [
@@ -23,6 +24,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/akihiko-sanada.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'ann-takamaki',
@@ -33,6 +35,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ann-takamaki.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'ayaka-sakai',
@@ -43,6 +46,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ayaka-sakai.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kotone-montagne-variant',
@@ -53,6 +57,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Wind',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kotone-montagne-variant.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'futaba-sakura',
@@ -63,6 +68,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/futaba-sakura.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'fuuka-yamagishi',
@@ -73,6 +79,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/fuuka-yamagishi.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'goro-akechi',
@@ -83,6 +90,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Almighty',
     imageUrl: '/assets/persona-5-phantom-x/thieves/goro-akechi.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'haru-okumura',
@@ -93,6 +101,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Psychokinesis',
     imageUrl: '/assets/persona-5-phantom-x/thieves/haru-okumura.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'haruna-nishimori',
@@ -103,6 +112,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Psychokinesis',
     imageUrl: '/assets/persona-5-phantom-x/thieves/haruna-nishimori.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'hatsune-miku',
@@ -113,6 +123,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/hatsune-miku.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'ichigo-shikano',
@@ -123,6 +134,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ichigo-shikano.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'junpei-iori',
@@ -133,6 +145,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Tank',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/junpei-iori.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'justine-and-caroline',
@@ -143,6 +156,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Virtuoso',
     element: 'Almighty',
     imageUrl: '/assets/persona-5-phantom-x/thieves/justine-and-caroline.webp',
+    hasMindscapeCore: true,
   },
   {
     id: 'kasumi-yoshizawa',
@@ -153,6 +167,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kasumi-yoshizawa.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kira-kitazato',
@@ -163,6 +178,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Physical',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kira-kitazato.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'koromaru',
@@ -173,6 +189,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/koromaru.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kotone-shiomi',
@@ -183,6 +200,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kotone-shiomi.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kumi-katayama',
@@ -193,6 +211,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kumi-katayama.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'makoto-niijima',
@@ -203,6 +222,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Nuclear',
     imageUrl: '/assets/persona-5-phantom-x/thieves/makoto-niijima.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'makoto-yuki',
@@ -213,6 +233,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/makoto-yuki.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'manaka-nagao',
@@ -223,6 +244,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/manaka-nagao.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'masaki-ashiya',
@@ -233,6 +255,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Tank',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/masaki-ashiya.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'mayumi-hashimoto',
@@ -243,6 +266,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Physical',
     imageUrl: '/assets/persona-5-phantom-x/thieves/mayumi-hashimoto.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'minami-miyashita',
@@ -253,6 +277,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Healer',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/minami-miyashita.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'minami-miyashita-summer',
@@ -263,6 +288,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/minami-miyashita-summer.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'mio-natsukawa',
@@ -273,6 +299,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/mio-natsukawa.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'mitsuru-kirijo',
@@ -283,6 +310,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/mitsuru-kirijo.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'miyu-sahara-summer',
@@ -293,6 +321,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/miyu-sahara-summer.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'morgana',
@@ -303,6 +332,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Healer',
     element: 'Wind',
     imageUrl: '/assets/persona-5-phantom-x/thieves/morgana.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'motoha-arai-radiance',
@@ -313,6 +343,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/motoha-arai-radiance.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'motoha-arai-tropical',
@@ -323,6 +354,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/motoha-arai-tropical.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'narumi-nashimoto',
@@ -333,6 +365,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Psychokinesis',
     imageUrl: '/assets/persona-5-phantom-x/thieves/narumi-nashimoto.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'ren-amamiya',
@@ -343,6 +376,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ren-amamiya.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'riko-tanemura-tempest',
@@ -353,6 +387,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Wind',
     imageUrl: '/assets/persona-5-phantom-x/thieves/riko-tanemura-tempest.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'runa-dogenzaka',
@@ -363,6 +398,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/runa-dogenzaka.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'ryuji-sakamoto',
@@ -373,6 +409,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Physical',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ryuji-sakamoto.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'shoki-ikenami-notte',
@@ -383,6 +420,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/shoki-ikenami-notte.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'shun-kano-pioneer',
@@ -393,6 +431,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Tank',
     element: 'Gun',
     imageUrl: '/assets/persona-5-phantom-x/thieves/shun-kano-pioneer.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'tomoko-noge-seaside',
@@ -403,6 +442,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Healer',
     element: 'Psychokinesis',
     imageUrl: '/assets/persona-5-phantom-x/thieves/tomoko-noge-seaside.webp',
+    hasMindscapeCore: true,
   },
   {
     id: 'yaoling-li',
@@ -413,6 +453,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yaoling-li.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yaoling-li-firecracker',
@@ -423,6 +464,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yaoling-li-firecracker.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yui',
@@ -433,6 +475,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yui.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yui-prism',
@@ -443,6 +486,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Nuclear',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yui-prism.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yukari-takeba',
@@ -453,6 +497,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Healer',
     element: 'Wind',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yukari-takeba.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yumi-shiina',
@@ -463,6 +508,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yumi-shiina.webp',
+    hasMindscapeCore: true,
   },
   {
     id: 'yusuke-kitagawa',
@@ -473,6 +519,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yusuke-kitagawa.webp',
+    hasMindscapeCore: true,
   },
   // 4-Stars
   {
@@ -484,6 +531,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/aran-hirano.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'chizuko-nagao',
@@ -494,6 +542,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Nuclear',
     imageUrl: '/assets/persona-5-phantom-x/thieves/chizuko-nagao.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kayo-tomiyama',
@@ -504,6 +553,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kayo-tomiyama.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kiyoshi-kurotani',
@@ -514,6 +564,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Debuffer',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kiyoshi-kurotani.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'kotone-montagne',
@@ -524,6 +575,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/kotone-montagne.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'leo-kamiyama',
@@ -534,6 +586,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Nuclear',
     imageUrl: '/assets/persona-5-phantom-x/thieves/leo-kamiyama.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'lufel',
@@ -544,6 +597,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Healer',
     element: 'Fire',
     imageUrl: '/assets/persona-5-phantom-x/thieves/lufel.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'miyu-sahara',
@@ -554,6 +608,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/miyu-sahara.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'motoha-arai',
@@ -564,6 +619,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Multi-target',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/motoha-arai.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'riko-tanemura',
@@ -574,6 +630,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Navigator',
     element: 'None',
     imageUrl: '/assets/persona-5-phantom-x/thieves/riko-tanemura.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'seiji-shiratori',
@@ -584,6 +641,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Wind',
     imageUrl: '/assets/persona-5-phantom-x/thieves/seiji-shiratori.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'shoki-ikenami',
@@ -594,6 +652,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/shoki-ikenami.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'shun-kano',
@@ -604,6 +663,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Tank',
     element: 'Ice',
     imageUrl: '/assets/persona-5-phantom-x/thieves/shun-kano.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'tomoko-noge',
@@ -614,6 +674,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Psychokinesis',
     imageUrl: '/assets/persona-5-phantom-x/thieves/tomoko-noge.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'toshiya-sumi',
@@ -624,6 +685,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Single-target',
     element: 'Curse',
     imageUrl: '/assets/persona-5-phantom-x/thieves/toshiya-sumi.webp',
+    hasMindscapeCore: false,
   },
   {
     id: 'yukimi-fujikawa',
@@ -634,5 +696,6 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Tank',
     element: 'Bless',
     imageUrl: '/assets/persona-5-phantom-x/thieves/yukimi-fujikawa.webp',
+    hasMindscapeCore: false,
   },
 ];
