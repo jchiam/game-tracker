@@ -131,6 +131,11 @@ gates behind it. Tracked as ordered completion, not a rank: field `mindscapeProg
 absent at `0`. P5X's dupe axis is a _separate_ field, `awareness` (A0–A6). Its full behaviour lives
 in the `p5x-thief-detail` spec.
 
+**P5X — Mindscape Core.** A later per-Thief extension of the P5X Mindscape that raises the level
+cap and adds passives, released to Thieves in waves. Eligibility is the catalog field
+`hasMindscapeCore` (`P5xThief`), generated from Lufelnet's global character table (`has_innate`);
+see the `p5x-mindscape-core-catalog` spec. Not yet tracked per roster entry.
+
 ### Party / Lineup
 
 A saved team of tracked entities: a row in `{game_prefix}_parties` plus member rows in `{game_prefix}_party_members`, each member carrying a `slot_index` (0–3, maximum 4 members, enforced by CHECK constraint and `UNIQUE(party_id, slot_index)`). "Lineups" is the UI name for the parties view on each game page. All games' parties carry an optional `tier` and an `is_favorited` flag. After a save, the DB is the source of truth: the party hook reloads all parties.

@@ -2,7 +2,13 @@
 // small strings shaped like lufel.net/data/character_info_glb.js; the live
 // file is exercised by the weekly update workflow, not here.
 import { describe, it, expect } from 'vitest';
-import { parseLufelCharacterData, validateLufelPins, resolveMindscapeCore } from './p5x-lufel.mjs';
+import {
+  parseLufelCharacterData,
+  validateLufelPins,
+  resolveMindscapeCore,
+  reportKrAhead,
+  formatCoreAddedLine,
+} from './p5x-lufel.mjs';
 
 const GLB = `window.characterList = window.characterList || {
     mainParty: ["유스케", "J&C"],
@@ -115,6 +121,28 @@ describe('parseLufelCharacterData', () => {
       `window.characterData = { "a": { "ratio": 1/2, "has_innate": true } };`,
     );
     expect(flagged(data)).toEqual(['a']);
+  });
+
+  it("captures an entry's own name_en as nameEn", () => {
+    const data = parseLufelCharacterData(
+      'window.characterData = { "유스케": { "name_en": "Yusuke \u0026 Co", "has_innate": true } };',
+    );
+    expect(data.get('유스케')).toEqual({ hasInnate: true, nameEn: 'Yusuke & Co' });
+  });
+
+  it('leaves nameEn null when absent or not a string', () => {
+    const data = parseLufelCharacterData(
+      'window.characterData = { "a": { "role": "x" }, "b": { "name_en": null } };',
+    );
+    expect(data.get('a').nameEn).toBeNull();
+    expect(data.get('b').nameEn).toBeNull();
+  });
+
+  it('ignores a name_en nested inside an entry', () => {
+    const data = parseLufelCharacterData(
+      'window.characterData = { "a": { "skin": { "name_en": "Summer" } } };',
+    );
+    expect(data.get('a').nameEn).toBeNull();
   });
 
   it('throws a shape error on an unterminated string literal', () => {
@@ -245,5 +273,41 @@ describe('resolveMindscapeCore', () => {
     const empty = parseLufelCharacterData('window.characterData = { "a": {} };');
     const { flaggedIds } = resolveMindscapeCore({ ...base, globalData: empty });
     expect(flaggedIds.size).toBe(0);
+  });
+});
+
+describe('reportKrAhead', () => {
+  const pins = [
+    { lufelKey: '유스케', id: 'yusuke-kitagawa' },
+    { lufelKey: '마코토', id: 'makoto-niijima' },
+  ];
+  const globalData = parseLufelCharacterData(GLB);
+
+  it('splits KR-only flags into pinned and unpinned; omits flags global already has', () => {
+    const krData = parseLufelCharacterData(`window.characterData = {
+      "유스케": { "name_en": "Yusuke", "has_innate": true },
+      "마코토": { "name_en": "Makoto", "has_innate": true },
+      "하루": { "name_en": "Haru", "has_innate": true },
+      "렌": { "name_en": "Ren", "has_innate": false },
+    };`);
+    expect(reportKrAhead({ krData, globalData, pins })).toEqual({
+      pinned: [{ key: '마코토', id: 'makoto-niijima' }],
+      unpinned: [{ key: '하루', nameEn: 'Haru' }],
+    });
+  });
+
+  it('returns empty lists when KR is not ahead', () => {
+    expect(reportKrAhead({ krData: globalData, globalData, pins })).toEqual({
+      pinned: [],
+      unpinned: [],
+    });
+  });
+});
+
+describe('formatCoreAddedLine', () => {
+  it('prints the fixed prefix the weekly workflow greps for', () => {
+    const line = formatCoreAddedLine('Yusuke Kitagawa', 'yusuke-kitagawa');
+    expect(line).toBe('    ◆ core+ Yusuke Kitagawa (yusuke-kitagawa)');
+    expect(line).toMatch(/^    ◆ core\+ /);
   });
 });

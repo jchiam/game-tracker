@@ -59,12 +59,17 @@ function skipComment(text, i) {
   return i;
 }
 
+// Depth-2 properties read from each entry: `has_innate` (Mindscape Core on that
+// server) and `name_en` (English name; only the KR table carries it).
+const ENTRY_PROPS = new Set(['has_innate', 'name_en']);
+
 const isSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
 
 // Scans the object literal whose `{` is at `open`, recording each top-level
-// `"key": { ... }` entry and whether that entry's own top-level `has_innate`
-// is `true`. Nested objects inside an entry are walked but never inspected,
-// so a `has_innate` there cannot be credited to any key.
+// `"key": { ... }` entry, whether that entry's own top-level `has_innate` is
+// `true`, and its own top-level `name_en` string. Nested objects inside an
+// entry are walked but never inspected, so a property there cannot be credited
+// to any key.
 function scanObject(text, open, entries) {
   let depth = 0;
   let pendingKey = null; // last string read at depth 1 (a candidate entry key)
@@ -81,13 +86,21 @@ function scanObject(text, open, entries) {
       const { value, end } = readString(text, i);
       if (depth === 1) {
         pendingKey = value;
-      } else if (depth === 2 && entryKey !== null && value === 'has_innate') {
+      } else if (depth === 2 && entryKey !== null && ENTRY_PROPS.has(value)) {
         let k = end;
         while (k < text.length && isSpace(text[k])) k++;
         if (text[k] === ':') {
           k++;
           while (k < text.length && isSpace(text[k])) k++;
-          if (/^true\b/.test(text.slice(k, k + 5))) entries.get(entryKey).hasInnate = true;
+          const entry = entries.get(entryKey);
+          if (value === 'has_innate') {
+            if (/^true\b/.test(text.slice(k, k + 5))) entry.hasInnate = true;
+          } else if (text[k] === '"' || text[k] === "'" || text[k] === '`') {
+            const name = readString(text, k);
+            entry.nameEn = name.value;
+            i = name.end;
+            continue;
+          }
         }
       }
       i = end;
@@ -97,7 +110,7 @@ function scanObject(text, open, entries) {
       depth++;
       if (depth === 2 && pendingKey !== null) {
         entryKey = pendingKey;
-        if (!entries.has(entryKey)) entries.set(entryKey, { hasInnate: false });
+        if (!entries.has(entryKey)) entries.set(entryKey, { hasInnate: false, nameEn: null });
       }
       pendingKey = null;
     } else if (c === '}') {
@@ -114,7 +127,7 @@ function scanObject(text, open, entries) {
 
 /**
  * Lexically scans a Lufelnet character table and returns
- * `Map<lufelKey, { hasInnate: boolean }>`. Every `Object.assign(window.characterData, {...})`
+ * `Map<lufelKey, { hasInnate: boolean, nameEn: string | null }>`. Every `Object.assign(window.characterData, {...})`
  * and `window.characterData = {...}` block contributes. Throws a
  * shape-changed error when no such block exists or one never closes.
  */
@@ -207,3 +220,28 @@ export function resolveMindscapeCore({
   const added = [...flaggedIds].filter((id) => !committed.has(id)).sort();
   return { flaggedIds, added, removed };
 }
+
+/**
+ * Early-warning report from Lufelnet's KR table: the keys KR flags with
+ * `has_innate` that the global table does not. Advisory only — it never sets
+ * a flag. Returns `{ pinned: [{ key, id }], unpinned: [{ key, nameEn }] }`,
+ * each sorted by key.
+ */
+export function reportKrAhead({ krData, globalData, pins }) {
+  const pinByKey = new Map(pins.map((p) => [p.lufelKey, p.id]));
+  const pinned = [];
+  const unpinned = [];
+  for (const [key, entry] of [...krData].sort(([a], [b]) => a.localeCompare(b))) {
+    if (!entry.hasInnate || globalData.get(key)?.hasInnate) continue;
+    if (pinByKey.has(key)) pinned.push({ key, id: pinByKey.get(key) });
+    else unpinned.push({ key, nameEn: entry.nameEn });
+  }
+  return { pinned, unpinned };
+}
+
+// The weekly workflow greps this exact prefix ('^    ◆ core\+ ') into the PR
+// body; change both together.
+export const CORE_ADDED_PREFIX = '    ◆ core+ ';
+
+/** The log line printed for each Thief that gains Mindscape Core in a run. */
+export const formatCoreAddedLine = (name, id) => `${CORE_ADDED_PREFIX}${name} (${id})`;
