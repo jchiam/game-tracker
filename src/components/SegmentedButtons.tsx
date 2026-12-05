@@ -6,6 +6,11 @@ export interface SegmentedOption {
   label: string;
   /** Extra class hook for `coloring="static"` rows (e.g. `tier-splus`), supplied by game CSS. */
   modifier?: string;
+  /**
+   * Full name when `label` is abbreviated to fit the row: becomes the tooltip and
+   * the accessible name. Defaults to `label`.
+   */
+  title?: string;
 }
 
 interface SegmentedButtonsProps {
@@ -145,7 +150,8 @@ export function SegmentedButtons({
             className={classes}
             style={gradientStyle}
             disabled={disabled}
-            title={opt.label}
+            title={opt.title ?? opt.label}
+            aria-label={opt.title}
             aria-pressed={isAttained}
             onMouseEnter={cumulative ? () => setHoverIdx(idx) : undefined}
             onFocus={cumulative ? () => setFocusIdx(idx) : undefined}

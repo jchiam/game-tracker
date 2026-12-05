@@ -36,6 +36,7 @@ describe('thiefService', () => {
       is_favorited: true,
       skill_progress: 2,
       mindscape_progress: 1,
+      mindscape_core_progress: 3,
       weapon_rarity: 5,
       weapon_level: 60,
       weapon_forge: 4,
@@ -54,6 +55,7 @@ describe('thiefService', () => {
     expect(result[0].isFavorited).toBe(true);
     expect(result[0].skillProgress).toBe(2);
     expect(result[0].mindscapeProgress).toBe(1);
+    expect(result[0].mindscapeCoreProgress).toBe(3);
     expect(result[0].weaponRarity).toBe(5);
     expect(result[0].weaponLevel).toBe(60);
     expect(result[0].weaponForge).toBe(4);
@@ -125,6 +127,7 @@ describe('thiefService', () => {
       awareness: 0,
       skill_progress: 0,
       mindscape_progress: 0,
+      mindscape_core_progress: 0,
       weapon_rarity: 2,
       weapon_level: 1,
       weapon_forge: 0,

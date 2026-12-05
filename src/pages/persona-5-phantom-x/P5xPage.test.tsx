@@ -38,6 +38,7 @@ function makeThief(id: string, name: string): P5xTrackedThief {
     awareness: 3,
     skillProgress: 0,
     mindscapeProgress: 0,
+    mindscapeCoreProgress: 0,
     weaponRarity: 2,
     weaponLevel: 1,
     weaponForge: 0,
@@ -77,6 +78,7 @@ const defaultThievesHook = {
   updateSkillProgress: vi.fn(),
   toggleFavorite: vi.fn(),
   updateMindscapeProgress: vi.fn(),
+  updateMindscapeCoreProgress: vi.fn(),
   updateWeaponRarity: vi.fn(),
   updateWeaponLevel: vi.fn(),
   updateWeaponForge: vi.fn(),
@@ -322,7 +324,24 @@ describe('P5xPage', () => {
     space: { setId: 'meditation', mainStat: null, subStats: [] },
   };
 
-  it('renders four facet rows in card-summary order with their chips', () => {
+  it('wires a Core stage pick on the card to the hook updater', () => {
+    const thieves = [{ ...makeThief('ann-takamaki', 'Ann Takamaki'), hasMindscapeCore: true }];
+    const updateMindscapeCoreProgress = vi.fn();
+    vi.mocked(useThieves).mockReturnValue({
+      ...defaultThievesHook,
+      trackedThieves: thieves,
+      getFilteredRoster: vi.fn().mockReturnValue(thieves),
+      updateMindscapeCoreProgress,
+    });
+    renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByTitle('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Advancement 1' }));
+    expect(updateMindscapeCoreProgress).toHaveBeenCalledWith('ann-takamaki', 2);
+  });
+
+  it('renders five facet rows in card-summary order with their chips', () => {
     const thieves = [makeThief('ann-takamaki', 'Ann Takamaki')];
     vi.mocked(useThieves).mockReturnValue({
       ...defaultThievesHook,
@@ -336,6 +355,7 @@ describe('P5xPage', () => {
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
       'Weapon',
       'Mindscape',
+      'Core',
       'Revelations',
       'Skills',
     ]);
@@ -343,6 +363,7 @@ describe('P5xPage', () => {
     expect(rows.map((r) => r.querySelector('.filter-facet-label')?.textContent)).toEqual([
       'Weapon',
       'Mindscape',
+      'Core',
       'Revelations',
       'Skills',
     ]);
@@ -351,6 +372,7 @@ describe('P5xPage', () => {
     ).toEqual([
       ['Sub-5★', 'Under Lv 80'],
       ['No Outer', 'No Inner'],
+      ['Not activated', 'Unfinished'],
       ['Open slots', 'No build'],
       ['Under Lv 8', '🌹 Rose-gated'],
     ]);
@@ -358,10 +380,11 @@ describe('P5xPage', () => {
     expect(rows.map((r) => r.querySelector('.filter-facet-chips')?.className)).toEqual([
       'filter-facet-chips mode-any',
       'filter-facet-chips mode-one',
+      'filter-facet-chips mode-one',
       'filter-facet-chips mode-any',
       'filter-facet-chips mode-one',
     ]);
-    expect(container.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(8);
+    expect(container.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(10);
   });
 
   it('No Outer predicate keeps thieves without Outer Mindscape and drops Outer/Inner', () => {
@@ -490,6 +513,50 @@ describe('P5xPage', () => {
     expect(screen.getByText('No thieves with Outer done and Inner pending.')).toBeInTheDocument();
   });
 
+  it('Not activated keeps only eligible thieves at stage 0', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    renderChips(mock);
+    fireEvent.click(screen.getByRole('button', { name: 'Not activated' }));
+    const predicate = lastPredicate(mock);
+    const eligible = { ...makeThief('a', 'A'), hasMindscapeCore: true };
+    expect(predicate({ ...eligible, mindscapeCoreProgress: 0 })).toBe(true);
+    expect(predicate({ ...eligible, mindscapeCoreProgress: 1 })).toBe(false);
+    expect(predicate({ ...makeThief('b', 'B'), hasMindscapeCore: false })).toBe(false);
+    expect(
+      screen.getByText('No eligible thieves without Mindscape Core activated.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Unfinished keeps eligible thieves at stages 1–4; ineligible thieves never match', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    renderChips(mock);
+    fireEvent.click(screen.getByRole('button', { name: 'Unfinished' }));
+    const predicate = lastPredicate(mock);
+    const eligible = { ...makeThief('a', 'A'), hasMindscapeCore: true };
+    expect(
+      [0, 1, 2, 3, 4, 5].map((n) => predicate({ ...eligible, mindscapeCoreProgress: n })),
+    ).toEqual([false, true, true, true, true, false]);
+    expect(
+      predicate({ ...makeThief('b', 'B'), hasMindscapeCore: false, mindscapeCoreProgress: 2 }),
+    ).toBe(false);
+    expect(screen.getByText('No thieves with Mindscape Core unfinished.')).toBeInTheDocument();
+  });
+
+  it('Core chips are mutually exclusive', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    renderChips(mock);
+    const none = screen.getByRole('button', { name: 'Not activated' });
+    const unfinished = screen.getByRole('button', { name: 'Unfinished' });
+    fireEvent.click(none);
+    fireEvent.click(unfinished);
+    expect(none).toHaveAttribute('aria-pressed', 'false');
+    expect(unfinished).toHaveAttribute('aria-pressed', 'true');
+    const predicate = lastPredicate(mock);
+    expect(
+      predicate({ ...makeThief('a', 'A'), hasMindscapeCore: true, mindscapeCoreProgress: 2 }),
+    ).toBe(true);
+  });
+
   it('No build predicate matches the scorer insufficient-data sentinel', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
@@ -569,7 +636,7 @@ describe('P5xPage', () => {
     const toggle = screen.getByRole('button', { name: /^Filters/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveAttribute('aria-controls', container.querySelector('.filter-row')!.id);
-    expect(container.querySelectorAll('.filter-facet')).toHaveLength(4);
+    expect(container.querySelectorAll('.filter-facet')).toHaveLength(5);
     expect(container.querySelector('.filter-summary')).toBeNull();
     // No active chip → no count badge
     expect(container.querySelector('.filter-toggle-count')).toBeNull();
@@ -590,7 +657,7 @@ describe('P5xPage', () => {
       unmount();
       matchMedia.mockReturnValue({ matches: true });
       const wide = renderChips();
-      expect(wide.container.querySelectorAll('.filter-facet')).toHaveLength(4);
+      expect(wide.container.querySelectorAll('.filter-facet')).toHaveLength(5);
     } finally {
       vi.unstubAllGlobals();
     }

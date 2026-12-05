@@ -312,10 +312,11 @@ export interface P5xRevelationPreferences {
 export interface P5xTrackedThief extends P5xThief {
   dbId?: string;
   isFavorited: boolean;
-  level: number; // 1–80 (live cap)
+  level: number; // 1–100; live cap 80/90/100 derived from Mindscape Core (p5xLevelCap), never clamped to it
   awareness: number; // 0–6 (A0–A6 duplicate ranks)
   skillProgress: number; // 0 not started, 1 skills at the Lv8 incense cap, 2 rose-maxed past the gate to Lv10
   mindscapeProgress: number; // 0 not started, 1 Outer half maxed, 2 Inner maxed (= whole tree; Inner gates behind Outer)
+  mindscapeCoreProgress: number; // 0 none, 1 Activated, 2 Advancement 1, 3 Advancement 2, 4 Amplification 1, 5 Amplification 2
   weaponRarity: number; // 2–5★ equipped weapon rarity; every thief has a 2★ from day one
   weaponLevel: number; // 1–80 (shared across all weapons on the same thief)
   weaponForge: number; // 0–6 (dupe-based forge level)
@@ -336,6 +337,7 @@ export interface P5xThiefPatch {
   isFavorited?: boolean;
   skillProgress?: number;
   mindscapeProgress?: number;
+  mindscapeCoreProgress?: number;
   weaponRarity?: number;
   weaponLevel?: number;
   weaponForge?: number;

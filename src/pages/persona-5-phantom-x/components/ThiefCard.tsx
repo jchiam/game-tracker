@@ -17,6 +17,7 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { StatChip } from '@/components/StatChip';
 import { getProgressStyle } from '@/utils/progressGradient';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
+import { p5xLevelCap } from '@/utils/p5xLevelCap';
 import { ScoreBadge } from '@/components/ScoreBadge';
 import './ThiefCard.css';
 
@@ -39,6 +40,18 @@ const WEAPON_FORGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((f) => ({
 const MINDSCAPE_OPTIONS = [
   { value: '1', label: 'Outer' },
   { value: '2', label: 'Inner' },
+];
+
+// Mindscape Core stages in game order; each needs the one before, so one
+// ordered value (1–5) covers every state, the row fills cumulatively, and
+// deselecting returns to 0. Labels are abbreviated to fit one row on the
+// narrowest card; the full stage name is the title and accessible name.
+const CORE_OPTIONS = [
+  { value: '1', label: 'Act', title: 'Activated' },
+  { value: '2', label: 'Adv 1', title: 'Advancement 1' },
+  { value: '3', label: 'Adv 2', title: 'Advancement 2' },
+  { value: '4', label: 'Amp 1', title: 'Amplification 1' },
+  { value: '5', label: 'Amp 2', title: 'Amplification 2' },
 ];
 
 const SKILL_OPTIONS = [
@@ -68,6 +81,7 @@ interface ThiefCardProps {
   onUpdateSkillProgress: (id: string, value: number) => void;
   onToggleFavorite: (id: string, value: boolean) => void;
   onUpdateMindscapeProgress: (id: string, value: number) => void;
+  onUpdateMindscapeCoreProgress: (id: string, value: number) => void;
   onUpdateWeaponRarity: (id: string, value: number) => void;
   onUpdateWeaponLevel: (id: string, value: number) => void;
   onUpdateWeaponForge: (id: string, value: number) => void;
@@ -90,6 +104,7 @@ export function ThiefCard({
   onUpdateSkillProgress,
   onToggleFavorite,
   onUpdateMindscapeProgress,
+  onUpdateMindscapeCoreProgress,
   onUpdateWeaponRarity,
   onUpdateWeaponLevel,
   onUpdateWeaponForge,
@@ -100,7 +115,14 @@ export function ThiefCard({
   onExitEnd,
 }: ThiefCardProps) {
   // Investment chips + slider share the cross-game rust→teal gradient
-  const levelPs = getProgressStyle(thief.level, 1, 80);
+  // Live cap from Mindscape Core Advancement. It never clamps: a level above it is
+  // kept and flagged, and the slider widens to the stored level so a first touch
+  // cannot silently pull it down.
+  const levelCap = p5xLevelCap(thief);
+  const overCap = thief.level > levelCap;
+  const levelPs = getProgressStyle(thief.level, 1, levelCap);
+  const showCore = thief.hasMindscapeCore;
+  const corePs = getProgressStyle(thief.mindscapeCoreProgress, 0, 5);
   const awarenessPs = getProgressStyle(thief.awareness, 0, 6);
   // Skill progress collapses to one summary chip: maxed (teal) vs rose-gated at
   // Lv8 (mid rust→teal). Untouched Thieves show no chip, keeping early cards clean.
@@ -193,6 +215,14 @@ export function ThiefCard({
               style={{ color: miPs.color, borderColor: miPs.borderColor }}
             />
           )}
+          {showCore && thief.mindscapeCoreProgress > 0 && (
+            <StatChip
+              label={
+                thief.mindscapeCoreProgress === 5 ? 'Core ✓' : `Core ${thief.mindscapeCoreProgress}`
+              }
+              style={{ color: corePs.color, borderColor: corePs.borderColor }}
+            />
+          )}
           {hasAnyRevCard && (
             <StatChip
               label={`Rev ${revCardCount}/5`}
@@ -222,12 +252,30 @@ export function ThiefCard({
       }
       editBody={
         <>
-          <ProgressSection label="Level" value={`${thief.level} / 80`}>
+          <ProgressSection
+            label="Level"
+            value={
+              overCap ? (
+                <>
+                  {thief.level} / {levelCap}{' '}
+                  <span
+                    className="level-over-cap"
+                    title={`Above the level cap of ${levelCap}`}
+                    aria-label={`Above the level cap of ${levelCap}`}
+                  >
+                    ⚠
+                  </span>
+                </>
+              ) : (
+                `${thief.level} / ${levelCap}`
+              )
+            }
+          >
             <LevelSlider
               name={`level-${thief.id}`}
               value={thief.level}
               min={1}
-              max={80}
+              max={Math.max(levelCap, thief.level)}
               onChange={(n) => onUpdateLevel(thief.id, n)}
             />
           </ProgressSection>
@@ -238,6 +286,7 @@ export function ThiefCard({
               options={AWARENESS_OPTIONS}
               value={String(thief.awareness)}
               coloring="investment"
+              size="compact"
               onChange={(v) => onUpdateAwareness(thief.id, Number(v))}
             />
           </ProgressSection>
@@ -266,6 +315,7 @@ export function ThiefCard({
               options={WEAPON_FORGE_OPTIONS}
               value={String(thief.weaponForge)}
               coloring="investment"
+              size="compact"
               onChange={(v) => onUpdateWeaponForge(thief.id, Number(v))}
             />
           </ProgressSection>
@@ -348,6 +398,26 @@ export function ThiefCard({
               onChange={(v) => onUpdateMindscapeProgress(thief.id, v === null ? 0 : Number(v))}
             />
           </ProgressSection>
+
+          {showCore && (
+            <ProgressSection
+              label="Mindscape Core"
+              value={CORE_OPTIONS[thief.mindscapeCoreProgress - 1]?.label ?? '—'}
+            >
+              <SegmentedButtons
+                className="mindscape-core-row"
+                options={CORE_OPTIONS}
+                value={thief.mindscapeCoreProgress > 0 ? String(thief.mindscapeCoreProgress) : null}
+                coloring="investment"
+                fill="cumulative"
+                size="compact"
+                allowDeselect
+                onChange={(v) =>
+                  onUpdateMindscapeCoreProgress(thief.id, v === null ? 0 : Number(v))
+                }
+              />
+            </ProgressSection>
+          )}
 
           <ProgressSection
             label="Skills"

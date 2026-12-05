@@ -94,6 +94,7 @@ describe('useThieves', () => {
     expect(result.current.trackedThieves[0].isFavorited).toBe(false);
     expect(result.current.trackedThieves[0].skillProgress).toBe(0);
     expect(result.current.trackedThieves[0].mindscapeProgress).toBe(0);
+    expect(result.current.trackedThieves[0].mindscapeCoreProgress).toBe(0);
     expect(result.current.trackedThieves[0].weaponRarity).toBe(2); // lowest-tier weapon from day one
     expect(result.current.trackedThieves[0].weaponLevel).toBe(1);
     expect(result.current.trackedThieves[0].weaponForge).toBe(0);
@@ -108,10 +109,13 @@ describe('useThieves', () => {
     expect(result.current.trackedThieves).toHaveLength(0);
   });
 
-  it('updateLevel clamps to 1–80', async () => {
+  it('updateLevel clamps to the absolute 1–100 range, not the live cap', async () => {
     const { result } = await setupWithThief();
-    act(() => result.current.updateLevel(firstThief.id, 100));
-    expect(result.current.trackedThieves[0].level).toBe(80);
+    act(() => result.current.updateLevel(firstThief.id, 95));
+    expect(result.current.trackedThieves[0].level).toBe(95);
+
+    act(() => result.current.updateLevel(firstThief.id, 150));
+    expect(result.current.trackedThieves[0].level).toBe(100);
 
     act(() => result.current.updateLevel(firstThief.id, -5));
     expect(result.current.trackedThieves[0].level).toBe(1);
@@ -149,6 +153,29 @@ describe('useThieves', () => {
 
     act(() => result.current.updateMindscapeProgress(firstThief.id, 0));
     expect(result.current.trackedThieves[0].mindscapeProgress).toBe(0);
+  });
+
+  it('updateMindscapeCoreProgress persists and clamps to 0–5', async () => {
+    const { result } = await setupWithThief();
+    act(() => result.current.updateMindscapeCoreProgress(firstThief.id, 3));
+    expect(result.current.trackedThieves[0].mindscapeCoreProgress).toBe(3);
+    expect(mockUpdateThief).toHaveBeenCalledWith('new-db-id', { mindscapeCoreProgress: 3 });
+
+    act(() => result.current.updateMindscapeCoreProgress(firstThief.id, 9));
+    expect(result.current.trackedThieves[0].mindscapeCoreProgress).toBe(5);
+
+    act(() => result.current.updateMindscapeCoreProgress(firstThief.id, -1));
+    expect(result.current.trackedThieves[0].mindscapeCoreProgress).toBe(0);
+  });
+
+  it('lowering Core progress never rewrites the level', async () => {
+    const { result } = await setupWithThief();
+    act(() => result.current.updateMindscapeCoreProgress(firstThief.id, 3));
+    act(() => result.current.updateLevel(firstThief.id, 95));
+    act(() => result.current.updateMindscapeCoreProgress(firstThief.id, 1));
+    expect(result.current.trackedThieves[0].mindscapeCoreProgress).toBe(1);
+    expect(result.current.trackedThieves[0].level).toBe(95);
+    expect(mockUpdateThief).not.toHaveBeenCalledWith('new-db-id', { level: 80 });
   });
 
   it('updateMindscapeProgress clamps out-of-range values', async () => {
@@ -221,6 +248,7 @@ describe('useThieves', () => {
         awareness: 2,
         skillProgress: 0,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -241,6 +269,7 @@ describe('useThieves', () => {
         awareness: 1,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -307,6 +336,7 @@ describe('useThieves', () => {
         awareness: 2,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -327,6 +357,7 @@ describe('useThieves', () => {
         awareness: 1,
         skillProgress: 0,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -356,6 +387,7 @@ describe('useThieves', () => {
         awareness: 2,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -376,6 +408,7 @@ describe('useThieves', () => {
         awareness: 1,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -396,6 +429,7 @@ describe('useThieves', () => {
         awareness: 3,
         skillProgress: 0,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -426,6 +460,7 @@ describe('useThieves', () => {
         awareness: 2,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -446,6 +481,7 @@ describe('useThieves', () => {
         awareness: 1,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -479,6 +515,7 @@ describe('useThieves', () => {
         awareness: 2,
         skillProgress: 1,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -499,6 +536,7 @@ describe('useThieves', () => {
         awareness: 1,
         skillProgress: 0,
         mindscapeProgress: 0,
+        mindscapeCoreProgress: 0,
         weaponRarity: 2,
         weaponLevel: 1,
         weaponForge: 0,
@@ -554,6 +592,7 @@ describe('useThieves', () => {
       awareness: 0,
       skillProgress: 0,
       mindscapeProgress: 0,
+      mindscapeCoreProgress: 0,
       weaponRarity: 2,
       weaponLevel: 1,
       weaponForge: 0,
@@ -590,6 +629,7 @@ describe('useThieves', () => {
       awareness: 0,
       skillProgress: 0,
       mindscapeProgress: 0,
+      mindscapeCoreProgress: 0,
       weaponRarity: 2,
       weaponLevel: 1,
       weaponForge: 0,
@@ -631,6 +671,7 @@ describe('useThieves', () => {
       awareness: 0,
       skillProgress: 0,
       mindscapeProgress: 0,
+      mindscapeCoreProgress: 0,
       weaponRarity: 2,
       weaponLevel: 1,
       weaponForge: 0,

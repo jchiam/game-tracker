@@ -27,6 +27,7 @@ function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {
     awareness: 3,
     skillProgress: 0,
     mindscapeProgress: 0,
+    mindscapeCoreProgress: 0,
     weaponRarity: 2,
     weaponLevel: 1,
     weaponForge: 0,
@@ -51,6 +52,7 @@ describe('ThiefCard', () => {
     onUpdateSkillProgress: vi.fn(),
     onToggleFavorite: vi.fn(),
     onUpdateMindscapeProgress: vi.fn(),
+    onUpdateMindscapeCoreProgress: vi.fn(),
     onUpdateWeaponRarity: vi.fn(),
     onUpdateWeaponLevel: vi.fn(),
     onUpdateWeaponForge: vi.fn(),
@@ -143,6 +145,176 @@ describe('ThiefCard', () => {
     expect(levelSlider).toHaveAttribute('max', '80');
     fireEvent.change(levelSlider, { target: { value: '72' } });
     expect(defaultProps.onUpdateLevel).toHaveBeenCalledWith('ann-takamaki', 72);
+  });
+
+  // --- Level cap (Mindscape Core) ---
+
+  const openLevel = async (thief: P5xTrackedThief) => {
+    const user = userEvent.setup();
+    const { container } = render(<ThiefCard {...defaultProps} thief={thief} />);
+    await user.click(screen.getByTitle('Edit'));
+    const slider = screen
+      .getAllByRole('slider')
+      .find((s) => s.getAttribute('name') === 'level-ann-takamaki')!;
+    const section = Array.from(container.querySelectorAll('.progress-section')).find(
+      (el) => el.querySelector('.section-header span')?.textContent === 'Level',
+    )!;
+    return { slider, value: section.querySelector('.section-value')! };
+  };
+
+  it('reads the level against the Core-raised cap without a warning', async () => {
+    const { slider, value } = await openLevel(
+      makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 2, level: 85 }),
+    );
+    expect(value.textContent).toBe('85 / 90');
+    expect(value.querySelector('.level-over-cap')).toBeNull();
+    expect(slider).toHaveAttribute('max', '90');
+  });
+
+  it('flags a level above the cap and widens the slider to keep it', async () => {
+    const { slider, value } = await openLevel(makeThief({ level: 95 }));
+    expect(value.textContent).toBe('95 / 80 ⚠');
+    expect(value.querySelector('.level-over-cap')).toHaveAttribute(
+      'title',
+      'Above the level cap of 80',
+    );
+    expect(slider).toHaveAttribute('max', '95');
+    expect(slider).toHaveValue('95');
+  });
+
+  it('colors the Lv chip against the Core-raised cap', () => {
+    const thief = makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 3, level: 90 });
+    render(<ThiefCard {...defaultProps} thief={thief} />);
+    const expected = getProgressStyle(90, 1, 100);
+    const chip = screen.getByText('Lv 90');
+    expect(chip.style.color).toBe(expected.color);
+    // At cap 80, level 80 is teal; at cap 100, level 90 is not yet the top of the ramp.
+    expect(chip.style.color).not.toBe(getProgressStyle(80, 1, 80).color);
+  });
+
+  it('ignores stored Core progress for an ineligible thief', async () => {
+    const { slider, value } = await openLevel(
+      makeThief({ hasMindscapeCore: false, mindscapeCoreProgress: 3, level: 60 }),
+    );
+    expect(value.textContent).toBe('60 / 80');
+    expect(slider).toHaveAttribute('max', '80');
+  });
+
+  // --- Mindscape Core section + chip ---
+
+  it('renders the Mindscape Core section below Mindscape only for an eligible thief', async () => {
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: true })} />,
+    );
+    await user.click(screen.getByTitle('Edit'));
+    const labels = () =>
+      Array.from(
+        container.querySelectorAll('.progress-section > .section-header > span:first-child'),
+      ).map((el) => el.textContent);
+    expect(labels().indexOf('Mindscape Core')).toBe(labels().indexOf('Mindscape') + 1);
+    for (const stage of [
+      'Activated',
+      'Advancement 1',
+      'Advancement 2',
+      'Amplification 1',
+      'Amplification 2',
+    ]) {
+      expect(screen.getByRole('button', { name: stage })).toBeInTheDocument();
+    }
+
+    rerender(<ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: false })} />);
+    expect(labels()).not.toContain('Mindscape Core');
+  });
+
+  it('selecting a Core stage reports its value; deselecting reports 0', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: true })} />,
+    );
+    await user.click(screen.getByTitle('Edit'));
+    await user.click(screen.getByRole('button', { name: 'Advancement 2' }));
+    expect(defaultProps.onUpdateMindscapeCoreProgress).toHaveBeenCalledWith('ann-takamaki', 3);
+
+    rerender(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 3 })}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Advancement 2' }));
+    expect(defaultProps.onUpdateMindscapeCoreProgress).toHaveBeenLastCalledWith('ann-takamaki', 0);
+  });
+
+  it('Core section value reads the active short label, or the em-dash at 0', async () => {
+    const user = userEvent.setup();
+    const sectionValue = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.progress-section'))
+        .find((el) => el.querySelector('.section-header span')?.textContent === 'Mindscape Core')!
+        .querySelector('.section-value')!.textContent;
+    const { container, rerender } = render(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 3 })}
+      />,
+    );
+    await user.click(screen.getByTitle('Edit'));
+    expect(sectionValue(container)).toBe('Adv 2');
+
+    rerender(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 0 })}
+      />,
+    );
+    expect(sectionValue(container)).toBe('—');
+  });
+
+  it('colors the Core chip by stage on the 0–5 ramp', () => {
+    render(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 2 })}
+      />,
+    );
+    const expected = getProgressStyle(2, 0, 5);
+    const chip = screen.getByText('Core 2');
+    expect(chip.style.color).toBe(expected.color);
+    expect(chip.style.borderColor).toBe(expected.borderColor);
+  });
+
+  it('Core chip shows the stage number, a check at 5, and nothing at 0 or when ineligible', () => {
+    const { rerender } = render(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 2 })}
+      />,
+    );
+    expect(screen.getByText('Core 2')).toBeInTheDocument();
+
+    rerender(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 5 })}
+      />,
+    );
+    expect(screen.getByText('Core ✓')).toBeInTheDocument();
+
+    rerender(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 0 })}
+      />,
+    );
+    expect(screen.queryByText(/^Core/)).not.toBeInTheDocument();
+
+    rerender(
+      <ThiefCard
+        {...defaultProps}
+        thief={makeThief({ hasMindscapeCore: false, mindscapeCoreProgress: 4 })}
+      />,
+    );
+    expect(screen.queryByText(/^Core/)).not.toBeInTheDocument();
   });
 
   it('renders all seven awareness buttons A0–A6 and reports selection', async () => {
@@ -545,11 +717,13 @@ describe('ThiefCard', () => {
     expect(container.querySelector('.game-card')).toHaveClass('reserve-summary-rows');
   });
 
-  it('orders summary chips Level → Awareness → Weapon → Mindscape → Revelations → Skills', () => {
+  it('orders summary chips Level → Awareness → Weapon → Mindscape → Core → Revelations → Skills', () => {
     const thief = makeThief({
+      hasMindscapeCore: true,
       weaponRarity: 5,
       weaponForge: 3,
       mindscapeProgress: 2,
+      mindscapeCoreProgress: 2,
       skillProgress: 2,
       revelations: {
         sun: { setId: 'strife', mainStat: 'hp', subStats: [] },
@@ -563,7 +737,7 @@ describe('ThiefCard', () => {
     const labels = Array.from(container.querySelectorAll('.game-card-static-stats .stat-chip')).map(
       (c) => c.textContent,
     );
-    expect(labels).toEqual(['Lv 45', 'A3', '⚔ 5★ F3', 'MS ✓', 'Rev 5/5', 'Skills ✓']);
+    expect(labels).toEqual(['Lv 45', 'A3', '⚔ 5★ F3', 'MS ✓', 'Core 2', 'Rev 5/5', 'Skills ✓']);
   });
 
   // --- Revelation match-score badge + chip color ---

@@ -35,6 +35,7 @@ function makeThief(revelations: Partial<Revs> = {}, prefs: Partial<Prefs> = {}):
     awareness: 3,
     skillProgress: 0,
     mindscapeProgress: 0,
+    mindscapeCoreProgress: 0,
     weaponRarity: 2,
     weaponLevel: 1,
     weaponForge: 0,

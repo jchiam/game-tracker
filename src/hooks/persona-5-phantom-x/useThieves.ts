@@ -23,6 +23,7 @@ function createTrackedThief(thief: P5xThief): P5xTrackedThief {
     awareness: 0,
     skillProgress: 0,
     mindscapeProgress: 0,
+    mindscapeCoreProgress: 0,
     weaponRarity: 2,
     weaponLevel: 1,
     weaponForge: 0,
@@ -64,10 +65,11 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'codename', 'personaName', 'role', 'element'],
   });
 
-  const updateLevel = makeFieldUpdater('level', { clamp: [1, 80] });
+  const updateLevel = makeFieldUpdater('level', { clamp: [1, 100] }); // absolute range; the live cap (p5xLevelCap) never clamps
   const updateAwareness = makeFieldUpdater('awareness', { clamp: [0, 6] });
   const toggleFavorite = makeFieldUpdater('isFavorited');
   const updateMindscapeProgress = makeFieldUpdater('mindscapeProgress', { clamp: [0, 2] });
+  const updateMindscapeCoreProgress = makeFieldUpdater('mindscapeCoreProgress', { clamp: [0, 5] });
   const updateWeaponRarity = makeFieldUpdater('weaponRarity');
   const updateWeaponLevel = makeFieldUpdater('weaponLevel', { clamp: [1, 80] });
   const updateWeaponForge = makeFieldUpdater('weaponForge', { clamp: [0, 6] });
@@ -137,6 +139,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
     updateSkillProgress,
     toggleFavorite,
     updateMindscapeProgress,
+    updateMindscapeCoreProgress,
     updateWeaponRarity,
     updateWeaponLevel,
     updateWeaponForge,
