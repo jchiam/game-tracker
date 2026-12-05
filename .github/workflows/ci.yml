@@ -89,6 +89,19 @@ jobs:
         run: npm audit
         continue-on-error: true
 
+  # TEMPORARY (p5x-mindscape-core-catalog task 1.1): proves Lufelnet serves the
+  # global character table to a GitHub-hosted runner before it is adopted as a
+  # source. Remove before merge (task 4.1).
+  lufel-reachability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Lufelnet global character table
+        shell: bash
+        run: |
+          curl -fsS -o "$RUNNER_TEMP/glb.js" https://lufel.net/data/character_info_glb.js
+          grep -q has_innate "$RUNNER_TEMP/glb.js"
+          echo "has_innate entries: $(grep -c has_innate "$RUNNER_TEMP/glb.js")"
+
   # Deliberately not `needs: build_and_test` — the job checks out and installs
   # on its own, so running both in parallel halves the wall time of a green run.
   e2e-tests:
