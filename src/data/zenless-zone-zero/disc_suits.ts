@@ -14,6 +14,11 @@ export const ALL_ZZZ_DISC_SUITS: ZzzDiscSuit[] = [
     icon: '/assets/zenless-zone-zero/disc-suits/32800.png',
   },
   {
+    id: '34400',
+    name: 'Bloodwing Nocturne',
+    icon: '/assets/zenless-zone-zero/disc-suits/34400.png',
+  },
+  {
     id: '32700',
     name: 'Branch & Blade Song',
     icon: '/assets/zenless-zone-zero/disc-suits/32700.png',
@@ -67,6 +72,11 @@ export const ALL_ZZZ_DISC_SUITS: ZzzDiscSuit[] = [
     id: '33200',
     name: 'King of the Summit',
     icon: '/assets/zenless-zone-zero/disc-suits/33200.png',
+  },
+  {
+    id: '34300',
+    name: 'Monument of the Star',
+    icon: '/assets/zenless-zone-zero/disc-suits/34300.png',
   },
   {
     id: '33400',

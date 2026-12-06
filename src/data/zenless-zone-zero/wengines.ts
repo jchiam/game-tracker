@@ -76,6 +76,13 @@ export const ALL_ZZZ_WENGINES: ZzzWEngine[] = [
     imageUrl: '/assets/zenless-zone-zero/wengines/14119.png',
   },
   {
+    id: '14160',
+    name: 'Dragonfire Mirage',
+    rarity: 4,
+    specialty: 'Armorer',
+    imageUrl: '/assets/zenless-zone-zero/wengines/14160.png',
+  },
+  {
     id: '14145',
     name: 'Dreamlit Hearth',
     rarity: 4,
@@ -160,6 +167,13 @@ export const ALL_ZZZ_WENGINES: ZzzWEngine[] = [
     imageUrl: '/assets/zenless-zone-zero/wengines/14163.png',
   },
   {
+    id: '14166',
+    name: 'Iridescent Starsong',
+    rarity: 4,
+    specialty: 'Defense',
+    imageUrl: '/assets/zenless-zone-zero/wengines/14166.png',
+  },
+  {
     id: '14156',
     name: 'Joyau Dore',
     rarity: 4,
@@ -228,6 +242,13 @@ export const ALL_ZZZ_WENGINES: ZzzWEngine[] = [
     rarity: 4,
     specialty: 'Rupture',
     imageUrl: '/assets/zenless-zone-zero/wengines/14137.png',
+  },
+  {
+    id: '14165',
+    name: 'Requiem Araneae',
+    rarity: 4,
+    specialty: 'Anomaly',
+    imageUrl: '/assets/zenless-zone-zero/wengines/14165.png',
   },
   {
     id: '14124',
