@@ -144,6 +144,14 @@ export const ALL_ZZZ_AGENTS: ZzzAgent[] = [
     imageUrl: '/assets/zenless-zone-zero/agents/1391.png',
   },
   {
+    id: '1651',
+    name: 'Kafka',
+    rarity: 4,
+    specialty: 'Anomaly',
+    element: 'Elec',
+    imageUrl: '/assets/zenless-zone-zero/agents/1651.png',
+  },
+  {
     id: '1101',
     name: 'Koleda',
     rarity: 4,
@@ -264,6 +272,14 @@ export const ALL_ZZZ_AGENTS: ZzzAgent[] = [
     imageUrl: '/assets/zenless-zone-zero/agents/1211.png',
   },
   {
+    id: '1661',
+    name: 'Robin',
+    rarity: 4,
+    specialty: 'Defense',
+    element: 'Ether',
+    imageUrl: '/assets/zenless-zone-zero/agents/1661.png',
+  },
+  {
     id: '1621',
     name: 'Roxy',
     rarity: 4,
@@ -318,6 +334,14 @@ export const ALL_ZZZ_AGENTS: ZzzAgent[] = [
     specialty: 'Rupture',
     element: 'Physics',
     imageUrl: '/assets/zenless-zone-zero/agents/1531.png',
+  },
+  {
+    id: '1601',
+    name: 'Sunbringer',
+    rarity: 4,
+    specialty: 'Armorer',
+    element: 'GenesisFlare',
+    imageUrl: '/assets/zenless-zone-zero/agents/1601.png',
   },
   {
     id: '1491',

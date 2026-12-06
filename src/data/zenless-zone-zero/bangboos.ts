@@ -125,6 +125,12 @@ export const ALL_ZZZ_BANGBOOS: ZzzBangboo[] = [
     imageUrl: '/assets/zenless-zone-zero/bangboos/113.png',
   },
   {
+    id: '1241',
+    name: 'Sleepwalkerboo',
+    rarity: 'S',
+    imageUrl: '/assets/zenless-zone-zero/bangboos/1241.png',
+  },
+  {
     id: '592',
     name: 'Snap',
     rarity: 'S',
@@ -255,6 +261,12 @@ export const ALL_ZZZ_BANGBOOS: ZzzBangboo[] = [
     name: 'Penguinboo',
     rarity: 'A',
     imageUrl: '/assets/zenless-zone-zero/bangboos/4.png',
+  },
+  {
+    id: '1242',
+    name: 'Pom-Pom',
+    rarity: 'A',
+    imageUrl: '/assets/zenless-zone-zero/bangboos/1242.png',
   },
   {
     id: '122',
