@@ -80,6 +80,22 @@ export function missingIds(existing, next) {
   return existing.map((c) => c.id).filter((id) => !kept.has(id));
 }
 
+/**
+ * Reads each combatant's faction from the committed `combatants.ts` source text
+ * and returns `Map<id, faction | null>`. The Meta Decks catalog carries no
+ * combatant faction, so the update script keeps the committed value; a quoted
+ * faction is unescaped, and an id with no faction field is absent from the map.
+ */
+export function parseCommittedFactions(content) {
+  const factions = new Map();
+  const regex = /id:\s*'([^']+)'[^}]*?faction:\s*(null|(['"])((?:\\.|(?!\3)[^\\])*)\3)/gs;
+  let match;
+  while ((match = regex.exec(content)) !== null) {
+    factions.set(match[1], match[2] === 'null' ? null : match[4].replace(/\\(.)/g, '$1'));
+  }
+  return factions;
+}
+
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 
 /**

@@ -5,6 +5,7 @@ import {
   buildHolds,
   buildIdPins,
   missingIds,
+  parseCommittedFactions,
   validateArtOverrides,
 } from './czn-seeds.mjs';
 import { slugify } from './pipeline.mjs';
@@ -190,5 +191,75 @@ describe('missingIds', () => {
 
   it('is empty when every committed id survives', () => {
     expect(missingIds([{ id: 'a' }], [{ id: 'a' }, { id: 'b' }])).toEqual([]);
+  });
+});
+
+describe('parseCommittedFactions', () => {
+  const source = `export const ALL_CZN_COMBATANTS: CznCombatant[] = [
+  {
+    id: 'mei-lin',
+    name: 'Mei Lin',
+    rarity: 5,
+    class: 'Striker',
+    element: 'Passion',
+    faction: 'Ironrain',
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/mei-lin.webp',
+  },
+  {
+    id: 'dahlia',
+    name: 'Dahlia',
+    rarity: 5,
+    class: 'Hunter',
+    element: 'Justice',
+    faction: null,
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/dahlia.webp',
+  },
+  {
+    id: 'renoa',
+    name: 'Renoa',
+    rarity: 4,
+    class: 'Ranger',
+    element: 'Void',
+    faction: "The Holy Crusaders' Order",
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/renoa.webp',
+  },
+  {
+    id: 'orlea',
+    name: 'Orlea',
+    rarity: 4,
+    class: 'Psionic',
+    element: 'Order',
+    faction: 'Owl\\'s Watch',
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/orlea.webp',
+  },
+];`;
+
+  it('maps each committed id to its faction, null kept as null', () => {
+    const factions = parseCommittedFactions(source);
+    expect(factions.get('mei-lin')).toBe('Ironrain');
+    expect(factions.get('dahlia')).toBeNull();
+    expect(factions.size).toBe(4);
+  });
+
+  it('reads double-quoted and escaped single-quoted factions verbatim', () => {
+    const factions = parseCommittedFactions(source);
+    expect(factions.get('renoa')).toBe("The Holy Crusaders' Order");
+    expect(factions.get('orlea')).toBe("Owl's Watch");
+  });
+
+  it('returns an empty map for a source without entries', () => {
+    expect(parseCommittedFactions('export const ALL_CZN_COMBATANTS = [];').size).toBe(0);
+  });
+
+  it('reads every faction in the committed catalog', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { resolve } = await import('node:path');
+    const content = await readFile(
+      resolve(process.cwd(), 'src/data/chaos-zero-nightmare/combatants.ts'),
+      'utf-8',
+    );
+    const ids = [...content.matchAll(/^\s+id: '([^']+)'/gm)].map((m) => m[1]);
+    const factions = parseCommittedFactions(content);
+    expect([...factions.keys()]).toEqual(ids);
   });
 });

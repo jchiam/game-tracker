@@ -24,4 +24,4 @@
 
 ## 5. After merge
 
-- [ ] 5.1 Dispatch `Update CZN` on main. Check that the auto-PR adds Dahlia and Edelyn, lists them in the body, and uploads their portrait, face, and icon.
+- [x] 5.1 Dispatch `Update CZN` on main. Check that the auto-PR adds Dahlia and Edelyn, lists them in the body, and uploads their portrait, face, and icon.
