@@ -42,7 +42,7 @@ Combatant and Partner ids SHALL be minted as `slugify(name, '-')`, except where 
 
 ### Requirement: Automated CZN update script from CZN Meta Decks
 
-The system SHALL provide `scripts/update-czn-data.mjs`, composed from the shared pipeline plumbing. It SHALL fetch the combatant and Partner lists, taxonomy, portraits, and face icons from CZN Meta Decks, and the Prydwen Memory Fragments page chunk. It SHALL merge each overlay seed and regenerate `src/data/chaos-zero-nightmare/combatants.ts`, `partners.ts`, and `fragment_sets.ts`. It SHALL upload combatant portraits to ImageKit `chaos_zero_nightmare/combatants`, combatant face crops to `chaos_zero_nightmare/combatant-faces`, Partner icons to `chaos_zero_nightmare/partners`, and set icons to `chaos_zero_nightmare/fragment-sets`. The Meta Decks combatants and partners catalog URLs SHALL be read each run from the Meta Decks `/characters` page, never hardcoded. Both catalogs SHALL be fetched and fully mapped before any asset is uploaded or any catalog is written. The script SHALL be idempotent: already-uploaded assets are skipped unless a `--reupload-*` flag is passed. A fetch, parse, or seed-validation failure SHALL exit non-zero without writing a partial catalog.
+The system SHALL provide `scripts/update-czn-data.mjs`, composed from the shared pipeline plumbing. It SHALL fetch the combatant and Partner lists, taxonomy, portraits, and face icons from CZN Meta Decks, and the Prydwen Memory Fragments page chunk. It SHALL merge each overlay seed and regenerate `src/data/chaos-zero-nightmare/combatants.ts`, `partners.ts`, and `fragment_sets.ts`. It SHALL upload combatant portraits to ImageKit `chaos_zero_nightmare/combatants`, combatant face crops to `chaos_zero_nightmare/combatant_faces`, Partner icons to `chaos_zero_nightmare/partners`, and set icons to `chaos_zero_nightmare/fragment_sets`. The Meta Decks combatants and partners catalog URLs SHALL be read each run from the Meta Decks `/characters` page, never hardcoded. Both catalogs SHALL be fetched and fully mapped before any asset is uploaded or any catalog is written. The script SHALL be idempotent: already-uploaded assets are skipped unless a `--reupload-*` flag is passed. A fetch, parse, or seed-validation failure SHALL exit non-zero without writing a partial catalog.
 
 #### Scenario: Fresh run regenerates catalog
 
@@ -128,7 +128,7 @@ Each combatant's portrait download URL SHALL be the 804×924 Meta Decks portrait
 
 ### Requirement: Combatant face crops from CZN Meta Decks art
 
-The script SHALL upload one square face crop per combatant to ImageKit `chaos_zero_nightmare/combatant-faces/{id}.webp`, at most 256 px a side and never upscaled. For a catalog combatant, the crop SHALL be the region of the untrimmed portrait that the game's face icon for its `charId` matches, cut at portrait resolution. When the match is not confident, the face icon itself SHALL be uploaded. An overlay combatant SHALL get the top-anchored square of its `imageSource`.
+The script SHALL upload one square face crop per combatant to ImageKit `chaos_zero_nightmare/combatant_faces/{id}.webp`, at most 256 px a side and never upscaled. For a catalog combatant, the crop SHALL be the region of the untrimmed portrait that the game's face icon for its `charId` matches, cut at portrait resolution. When the match is not confident, the face icon itself SHALL be uploaded. An overlay combatant SHALL get the top-anchored square of its `imageSource`.
 
 #### Scenario: Face located in the portrait
 

@@ -51,9 +51,9 @@
 //
 // Downloads art and uploads to ImageKit CDN:
 //   - combatant portraits → ImageKit: /chaos_zero_nightmare/combatants
-//   - combatant faces     → ImageKit: /chaos_zero_nightmare/combatant-faces
+//   - combatant faces     → ImageKit: /chaos_zero_nightmare/combatant_faces
 //   - partner icons       → ImageKit: /chaos_zero_nightmare/partners
-//   - set icons           → ImageKit: /chaos_zero_nightmare/fragment-sets
+//   - set icons           → ImageKit: /chaos_zero_nightmare/fragment_sets
 //
 // Image URLs are derived from each run's catalogs or chunk — the Meta Decks
 // catalog file names and Prydwen's /static/ paths are hashed per site build, so
@@ -100,6 +100,7 @@ import {
   buildHolds,
   buildIdPins,
   missingIds,
+  parseCommittedFactions,
   validateArtOverrides,
 } from './lib/czn-seeds.mjs';
 import {
@@ -195,19 +196,13 @@ async function loadExistingEntries(tsPath) {
 // Reads each committed combatant's faction (id → faction | null). The source
 // carries no combatant faction, so the committed value is kept (see header).
 async function loadExistingFactions(tsPath) {
-  const factions = new Map();
   let content;
   try {
     content = await readFile(tsPath, 'utf-8');
   } catch {
-    return factions;
+    return new Map();
   }
-  const regex = /id:\s*'([^']+)'[^}]*?faction:\s*(null|(['"])((?:\\.|(?!\3)[^\\])*)\3)/gs;
-  let match;
-  while ((match = regex.exec(content)) !== null) {
-    factions.set(match[1], match[2] === 'null' ? null : match[4].replace(/\\(.)/g, '$1'));
-  }
-  return factions;
+  return parseCommittedFactions(content);
 }
 
 // Reads a seed file. A missing file is an empty overlay; a malformed one aborts

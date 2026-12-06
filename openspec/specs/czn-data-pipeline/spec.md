@@ -2,168 +2,28 @@
 
 ## Purpose
 
-Automated update pipeline for Chaos Zero Nightmare catalog data: fetches the combatant and Partner lists from Game8's collection JSON, combatant portraits and face crops from CZN Meta Decks (Prydwen card art and Game8 icons as the fallback), Partner icons from Prydwen's CloudFront origin, the Memory Fragment sets from Prydwen's page chunk, merges the hand-curated overlay seeds, keeps committed ids stable (id pins and a removal guard), regenerates the catalog files, seeds art to ImageKit, and runs weekly via GitHub Actions with an auto-PR on changes.
+Automated update pipeline for Chaos Zero Nightmare catalog data: fetches the combatant and Partner lists, taxonomy, portraits, and face icons from the CZN Meta Decks catalogs, the Memory Fragment sets from Prydwen's page chunk, merges the hand-curated overlay seeds, withholds unreleased Partners through the hold-back seed, keeps committed ids stable (id pins and a removal guard), regenerates the catalog files, seeds art to ImageKit, and runs weekly via GitHub Actions with an auto-PR on changes.
 
 ## Requirements
 
-### Requirement: Automated CZN update script
-
-The system SHALL provide `scripts/update-czn-data.mjs`, composed from the shared pipeline plumbing, that fetches the combatant and Partner lists and taxonomy from Game8's CZN character-list and Partner-list collection JSON, combatant portraits and face icons from CZN Meta Decks (with Prydwen card art and Game8 icons as the fallback), Partner icons from the Prydwen partners static query, and the Prydwen Memory Fragments page chunk, merges each overlay seed, regenerates `src/data/chaos-zero-nightmare/combatants.ts`, `partners.ts`, and `fragment_sets.ts`, and uploads combatant portraits to ImageKit `chaos_zero_nightmare/combatants`, combatant face crops to `chaos_zero_nightmare/combatant-faces`, partner icons to `chaos_zero_nightmare/partners`, and set icons to `chaos_zero_nightmare/fragment-sets`. Each Game8 collection mapping id and `updatedAt` SHALL be read each run from its list page's collection-browser `data-react-props`, never hardcoded. The script SHALL be idempotent: already-uploaded assets are skipped unless a `--reupload-*` flag is passed. A fetch, parse, or seed-validation failure SHALL exit non-zero without writing a partial catalog, except that a combatant-art or Partner-icon source failure SHALL degrade as described in "Portrait URLs derived per run", "Combatant face crops", and "Partner catalog resolved through the page's static query".
-
-#### Scenario: Fresh run regenerates catalog
-
-- **WHEN** the script runs against the live Game8, CZN Meta Decks, and Prydwen sources
-- **THEN** `combatants.ts`, `partners.ts`, and `fragment_sets.ts` are regenerated with every released source entry plus surviving overlay entries, carrying the generated-file banner, and for each catalog a diff (`added` / `removed`), the overlay count, and per-asset `skipped` / `uploaded` / `failed` counts are printed
-
-#### Scenario: Existing assets skipped
-
-- **WHEN** the script runs and a combatant portrait, combatant face crop, partner icon, or set icon already exists in ImageKit
-- **THEN** the upload is skipped and counted as `skipped`, unless the matching `--reupload-combatants` / `--reupload-combatant-faces` / `--reupload-partners` / `--reupload-fragment-sets` flag or `--reupload-all` was passed
-
-#### Scenario: Collection mapping resolved per run
-
-- **WHEN** a Game8 list page (characters or Partners) carries a collection-browser wrapper whose `data-react-props` names a `toolStructuralMapping` id and `updatedAt`
-- **THEN** the script fetches `/api/tool_structural_mappings/<id>.json?updatedAt=<updatedAt>` and reads `collectionArraySchema.collectionItems`
-
-#### Scenario: Source shape drift fails loudly
-
-- **WHEN** the Game8 page lacks the collection-browser props, the collection JSON lacks a non-empty `collectionItems`, a released item carries an unexpected rarity (combatants 4★/5★, Partners 3★–5★) or no class (or, for a combatant, no attribute), or the Memory Fragments chunk cannot be located or yields no set entries
-- **THEN** the script exits non-zero naming the page, entry, endpoint, or chunk, and the committed catalogs are left unchanged
-
-#### Scenario: New taxonomy value
-
-- **WHEN** a released Game8 item carries a class or attribute outside the known vocabulary
-- **THEN** the entry is emitted with the value verbatim (open taxonomy, neutral badge) and the run warns naming the entry and value so a respelling is caught in review
-
-### Requirement: Placeholder entries excluded
-
-The script SHALL emit only Game8 collection items whose `released` is `Released`. Prydwen list nodes whose `class` or `element` is `Unknown` (teaser placeholders) SHALL NOT supply card art.
-
-#### Scenario: Teaser node dropped
-
-- **WHEN** the collection JSON contains an item whose `released` is not `Released`
-- **THEN** that item is absent from `combatants.ts` and is reported in the run output as excluded
-
-#### Scenario: Teaser node later released
-
-- **WHEN** a previously excluded item is marked `Released` in a later run
-- **THEN** it appears in the regenerated catalog and the diff reports it as `added`
-
-#### Scenario: Teaser node covered by the overlay seed
-
-- **WHEN** a unit has released but Game8 has not yet listed it as `Released`, and the overlay seed carries an entry for it
-- **THEN** the seed entry is emitted, and once Game8 lists the unit as `Released` the Game8 entry wins and the run warns that the seed entry is shadowed rather than reporting it as `added`
-
-#### Scenario: Prydwen teaser node gives no art
-
-- **WHEN** a released Game8 item's slug matches a Prydwen list node whose class or element is `Unknown`
-- **THEN** the entry's portrait comes from its Game8 `imageUrl`, and no Prydwen detail page-data is fetched for it
-
-### Requirement: Portrait URLs derived per run
-
-The script SHALL resolve each combatant's portrait download URL per run, never from a hardcoded hashed path. A Game8 entry that joins a CZN Meta Decks catalog entry SHALL use that entry's 804×924 portrait. Every other Game8 entry SHALL fall back: an id matching a Prydwen list node with real taxonomy uses that node's detail page-data image node (`cardImage`, falling back to `smallImage`) resolved against the Prydwen origin, and the rest use their Game8 `imageUrl`. Overlay entries SHALL use their `imageSource`. A Meta Decks portrait SHALL be uploaded with its fully transparent margin trimmed, as webp at source resolution. When the Meta Decks catalog fetch fails, the script SHALL warn and use the fallback chain for every entry; when the Prydwen list or a detail fetch fails, it SHALL warn and use the Game8 `imageUrl` for the affected entries. Under `--reupload-combatants` or `--reupload-all`, either failure SHALL instead exit non-zero without writing.
-
-#### Scenario: Portrait taken from CZN Meta Decks
-
-- **WHEN** a combatant joins a Meta Decks catalog entry
-- **THEN** the download URL is that entry's portrait on the Meta Decks CDN, and the asset is uploaded, margin trimmed, at the path matching the entry's `imageUrl`
-
-#### Scenario: Meta Decks catalog located per run
-
-- **WHEN** the script needs the Meta Decks catalog
-- **THEN** it reads the hashed catalog URL from the Meta Decks characters page on that run, never from a hardcoded file name
-
-#### Scenario: Unit Meta Decks does not know
-
-- **WHEN** a released Game8 item joins no Meta Decks entry
-- **THEN** the run warns naming the entry, and its download URL comes from the Prydwen node when one matches, otherwise from the item's Game8 `imageUrl`
-
-#### Scenario: Image URL taken from current page-data
-
-- **WHEN** a combatant without a Meta Decks portrait joins a Prydwen node whose detail page-data carries a `cardImage` node
-- **THEN** the download URL is that node's fallback `src` resolved against the Prydwen origin, and the asset is uploaded at the path matching the entry's `imageUrl`
-
-#### Scenario: Unit Prydwen does not know
-
-- **WHEN** a released Game8 item has no Meta Decks entry and no matching Prydwen node
-- **THEN** its download URL is the item's Game8 `imageUrl`
-
-#### Scenario: Meta Decks unreachable
-
-- **WHEN** the Meta Decks catalog fetch fails and no combatant reupload flag was passed
-- **THEN** the run prints a warning, the catalog is still regenerated from Game8, and portraits not yet uploaded use the Prydwen and Game8 fallback (already-uploaded portraits stay skipped)
-
-#### Scenario: Prydwen unreachable
-
-- **WHEN** the Prydwen list fetch fails and no combatant reupload flag was passed
-- **THEN** the run prints a warning, the catalog is still regenerated from Game8, and portraits without a Meta Decks source use Game8 `imageUrl`s (already-uploaded portraits stay skipped)
-
-#### Scenario: Meta Decks unreachable during a reupload
-
-- **WHEN** the Meta Decks catalog fetch fails and `--reupload-combatants` or `--reupload-all` was passed
-- **THEN** the script exits non-zero and writes nothing
-
-#### Scenario: Prydwen unreachable during a reupload
-
-- **WHEN** a combatant lacks a Meta Decks portrait, the Prydwen list fetch fails, and `--reupload-combatants` or `--reupload-all` was passed
-- **THEN** the script exits non-zero and writes nothing
-
-#### Scenario: No image node
-
-- **WHEN** an entry has no usable image URL, or an overlay entry's `imageSource` is `null`
-- **THEN** the entry is still emitted to the catalog and its portrait is counted as missing in the run output
-
 ### Requirement: Weekly CZN update workflow
 
-The system SHALL provide `.github/workflows/update-czn-data.yml` running the update script on a weekly cron plus manual dispatch. When the script produces file changes, the workflow SHALL auto-create a pull request with the diff, titled and described as a CZN data update covering combatants, partners, and Memory Fragment sets; when nothing changed, no PR is created.
+The system SHALL provide `.github/workflows/update-czn-data.yml`, running the update script on a GitHub-hosted runner on a weekly cron plus manual dispatch. When the script produces file changes, the workflow SHALL auto-create a pull request with the diff. The PR SHALL be titled as a CZN data update, and its body SHALL list every entry the run added, taken from the script's `+` lines, and state that each added Partner must be checked as released in game. When nothing changed, no PR is created. A source failure SHALL fail the workflow run.
 
 #### Scenario: Weekly run with changes
 
 - **WHEN** the scheduled workflow runs and a regenerated catalog differs from the committed one
-- **THEN** a PR is opened containing the regenerated data file changes
+- **THEN** a PR is opened containing the regenerated data file changes, and its body lists each added combatant, Partner, and set
 
 #### Scenario: Weekly run without changes
 
 - **WHEN** the scheduled workflow runs and no files change
 - **THEN** no PR is created
 
-### Requirement: Combatant catalog is generated, not hand-authored
+#### Scenario: Script fails
 
-`src/data/chaos-zero-nightmare/combatants.ts` SHALL be produced exclusively by the update script and SHALL never be hand-edited, per the repo-wide `src/data` rule. Corrections go into the script's mapping or the overlay seed. The overlay seed is for units Game8 has not yet listed; an entry whose id Game8 also lists is shadowed by the Game8 entry, and the run warns that it should be deleted.
-
-#### Scenario: Catalog change needed
-
-- **WHEN** a combatant's catalog data is wrong or missing
-- **THEN** the fix is made in `scripts/update-czn-data.mjs` or `scripts/seeds/czn-combatants.json` and the file regenerated — never by editing `combatants.ts` directly
-
-#### Scenario: Seed entry shadowed by Game8
-
-- **WHEN** an overlay seed entry's id is also produced from the Game8 list
-- **THEN** the Game8 entry is emitted and the run warns that the seed entry is now on Game8 and should be deleted
-
-### Requirement: Partner catalog resolved through the page's static query
-
-The Partner list and taxonomy (`name`, `rarity`, `class`, `faction`) SHALL come from Game8's Partner-list collection JSON, keeping only `Released` items. For icons, the script SHALL read the Prydwen partners page-data (`/page-data/chaos-zero-nightmare/partners/page-data.json`) for its `staticQueryHashes`, fetch each `/page-data/sq/d/<hash>.json`, and take Partner nodes from the one carrying `allContentfulChaosPartner.nodes`. The hash SHALL be resolved per run, never hardcoded, because it changes per site build. A Game8 Partner whose id equals the id minted from a Prydwen node's name SHALL use that node's `smallImage` fallback `src` resolved against the origin; every other Partner SHALL use its Game8 `imageUrl`. When the Prydwen page-data or static query fails, the run SHALL warn and use Game8 icons, unless `--reupload-partners` or `--reupload-all` was passed, in which case it SHALL exit non-zero without writing.
-
-#### Scenario: Static query located per run
-
-- **WHEN** the partners page-data lists one or more static query hashes
-- **THEN** the script fetches them and uses the first whose payload carries `allContentfulChaosPartner.nodes`; when none does, the run warns and uses Game8 icons, or aborts non-zero under a Partner reupload flag
-
-#### Scenario: Partner icon URL taken from current static query
-
-- **WHEN** a Game8 Partner joins a Prydwen node that carries a `smallImage` node
-- **THEN** the download URL is that node's fallback `src` resolved against the Prydwen origin, uploaded as webp at source size to the path matching the entry's `imageUrl`
-
-#### Scenario: Partner without an image
-
-- **WHEN** a Partner has neither a joined Prydwen `smallImage` nor a Game8 `imageUrl`, or an overlay entry's `imageSource` is `null`
-- **THEN** the entry is still emitted and its icon is counted as missing in the run output
-
-#### Scenario: Partner Prydwen lacks
-
-- **WHEN** a released Game8 Partner has no matching Prydwen node
-- **THEN** its download URL is the item's Game8 `imageUrl`
+- **WHEN** the update script exits non-zero
+- **THEN** the workflow run fails and no PR is created
 
 ### Requirement: Memory Fragment set catalog resolved through the page's webpack chunk
 
@@ -186,16 +46,16 @@ The script SHALL locate the Memory Fragments page component chunk by reading the
 
 ### Requirement: Catalog ids stable across runs
 
-Combatant and Partner ids SHALL be minted as `slugify(name, '-')`, except that an entry in `scripts/seeds/czn-id-pins.json` (`{ combatants: [], partners: [] }`, each pin `{ game8Id, id, name?, note? }`) SHALL fix the id of the Game8 item with that `game8Id`, so a Game8 spelling that differs from the spelling an id was first minted from keeps the committed id. A malformed or duplicate pin SHALL abort the run; a pin matching no released item SHALL be warned about. Because tracked rows key on these ids, the script SHALL exit non-zero without writing when a regenerated combatant, Partner, or Memory Fragment set catalog lacks an id present in its committed file, listing the missing ids, unless `--allow-removals` was passed.
+Combatant and Partner ids SHALL be minted as `slugify(name, '-')`, except where a pin in `scripts/seeds/czn-id-pins.json` applies. The file is `{ combatants: [], partners: [] }`, each pin `{ charId, id, name?, note? }` with `charId` a string of digits. A pin SHALL fix the id of the catalog unit with that `charId`, so a game spelling that differs from the spelling an id was first minted from keeps the committed id. A malformed or duplicate pin SHALL abort the run. A pin matching no emitted unit SHALL be warned about. Because tracked rows key on these ids, the script SHALL exit non-zero without writing when a regenerated combatant, Partner, or Memory Fragment set catalog lacks an id present in its committed file, listing the missing ids, unless `--allow-removals` was passed.
 
 #### Scenario: Upstream rename
 
-- **WHEN** Game8 renames a unit so its minted id changes and no pin covers it
+- **WHEN** the catalog renames a unit so its minted id changes and no pin covers it
 - **THEN** the run aborts listing the old id as missing and pointing at the pin file, and the catalog is unchanged
 
 #### Scenario: Pinned respelling
 
-- **WHEN** Game8 lists a Partner as `Lillian` and the pin file maps its Game8 id to `lilian`
+- **WHEN** the catalog lists a Partner as `Lillian` with `charId` `20033`, and the pin file maps `20033` to `lilian`
 - **THEN** the emitted entry has `id: 'lilian'` and `name: 'Lillian'`, and the diff reports no change for it
 
 #### Scenario: Deliberate removal
@@ -203,9 +63,95 @@ Combatant and Partner ids SHALL be minted as `slugify(name, '-')`, except that a
 - **WHEN** the same run is repeated with `--allow-removals`
 - **THEN** the catalog is regenerated and the diff reports the id as `removed`
 
-### Requirement: Combatant face crops
+### Requirement: Automated CZN update script from CZN Meta Decks
 
-The script SHALL upload one square face crop per combatant to ImageKit `chaos_zero_nightmare/combatant-faces/{id}.webp`, at most 256 px a side and never upscaled. For a combatant with a Meta Decks portrait, the crop SHALL be the region of the untrimmed portrait that the game's face icon for that unit matches, cut at portrait resolution. When the match is not confident, the face icon itself SHALL be uploaded. A combatant without Meta Decks art SHALL get the top-anchored square of its fallback portrait.
+The system SHALL provide `scripts/update-czn-data.mjs`, composed from the shared pipeline plumbing. It SHALL fetch the combatant and Partner lists, taxonomy, portraits, and face icons from CZN Meta Decks, and the Prydwen Memory Fragments page chunk. It SHALL merge each overlay seed and regenerate `src/data/chaos-zero-nightmare/combatants.ts`, `partners.ts`, and `fragment_sets.ts`. It SHALL upload combatant portraits to ImageKit `chaos_zero_nightmare/combatants`, combatant face crops to `chaos_zero_nightmare/combatant_faces`, Partner icons to `chaos_zero_nightmare/partners`, and set icons to `chaos_zero_nightmare/fragment_sets`. The Meta Decks combatants and partners catalog URLs SHALL be read each run from the Meta Decks `/characters` page, never hardcoded. Both catalogs SHALL be fetched and fully mapped before any asset is uploaded or any catalog is written. The script SHALL be idempotent: already-uploaded assets are skipped unless a `--reupload-*` flag is passed. A fetch, parse, or seed-validation failure SHALL exit non-zero without writing a partial catalog.
+
+#### Scenario: Fresh run regenerates catalog
+
+- **WHEN** the script runs against the live CZN Meta Decks and Prydwen sources
+- **THEN** `combatants.ts`, `partners.ts`, and `fragment_sets.ts` are regenerated with every released source entry plus surviving overlay entries, carrying the generated-file banner. For each catalog the run prints a diff (`added` / `removed`), the overlay count, and per-asset `skipped` / `uploaded` / `failed` counts, and one `    + <kind> <name> [...]` line per added entry
+
+#### Scenario: Existing assets skipped
+
+- **WHEN** the script runs and a combatant portrait, combatant face crop, Partner icon, or set icon already exists in ImageKit
+- **THEN** the upload is skipped and counted as `skipped`, unless the matching `--reupload-combatants` / `--reupload-combatant-faces` / `--reupload-partners` / `--reupload-fragment-sets` flag or `--reupload-all` was passed
+
+#### Scenario: Catalogs located per run
+
+- **WHEN** the Meta Decks `/characters` page names hashed `catalog/.../combatants.<hash>.json` and `partners.<hash>.json` URLs
+- **THEN** the script fetches the English ones (any locale when no English one is named) and maps both
+
+#### Scenario: Source shape drift fails loudly
+
+- **WHEN** the `/characters` page names no combatants or partners catalog, a catalog is not a non-empty array, the combatants catalog lists no released unit, a unit lacks a name, numeric `charId`, or `className` (or, for a combatant, an `egoType`), a unit carries an unexpected rarity (combatants `SSR`/`SR`, Partners `RARITY_SSR`/`RARITY_SR`/`RARITY_R`), or the Memory Fragments chunk cannot be located or yields no set entries
+- **THEN** the script exits non-zero naming the page, catalog, unit, or chunk, and the committed catalogs are left unchanged
+
+#### Scenario: Meta Decks unreachable
+
+- **WHEN** the `/characters` page or either catalog cannot be fetched
+- **THEN** the script exits non-zero before any upload or write, and the committed catalogs are left unchanged
+
+#### Scenario: New taxonomy value
+
+- **WHEN** a unit carries a class, attribute, or Partner faction with no entry in the script's display-name tables
+- **THEN** the entry is emitted with the value title-cased (open taxonomy, neutral badge) and the run warns naming the unit and raw value, so its display name can be added
+
+### Requirement: Unreleased combatants excluded
+
+The script SHALL emit only combatants whose catalog `released` is `true`; the catalog's unreleased, placeholder, and test units SHALL be counted as excluded. The Partner catalog has no released flag, so Partners are withheld only through the Partner hold-back seed.
+
+#### Scenario: Unreleased unit dropped
+
+- **WHEN** the combatants catalog contains a unit whose `released` is not `true`
+- **THEN** that unit is absent from `combatants.ts` and counted as excluded in the run output
+
+#### Scenario: Unit later released
+
+- **WHEN** a previously excluded unit is marked `released: true` in a later run
+- **THEN** it appears in the regenerated catalog and the diff reports it as `added`
+
+#### Scenario: Unit covered by the overlay seed
+
+- **WHEN** a unit has released but the catalog does not list it as released, and the overlay seed carries an entry for it
+- **THEN** the seed entry is emitted. Once the catalog lists the unit as released, the fetched entry wins, and the run warns that the seed entry is shadowed rather than reporting it as `added`
+
+### Requirement: Combatant portraits from CZN Meta Decks
+
+Each combatant's portrait download URL SHALL be the 804×924 Meta Decks portrait for its catalog `charId` (`face/character/portrait_character_{charId}.webp` on the Meta Decks CDN), uploaded as webp at source resolution with its fully transparent margin trimmed. Overlay entries SHALL use their `imageSource`.
+
+#### Scenario: Portrait taken from CZN Meta Decks
+
+- **WHEN** a combatant is mapped from the catalog
+- **THEN** the download URL is the portrait for its `charId`, and the asset is uploaded, margin trimmed, at the path matching the entry's `imageUrl`
+
+#### Scenario: Portrait download fails
+
+- **WHEN** a combatant's portrait cannot be downloaded
+- **THEN** the entry is still emitted, and its portrait is counted as `failed` and listed as missing in the run output
+
+#### Scenario: Overlay entry without an image
+
+- **WHEN** an overlay entry's `imageSource` is `null`
+- **THEN** the entry is still emitted to the catalog and its portrait is counted as missing in the run output
+
+### Requirement: Combatant catalog generated from the source catalog, not hand-authored
+
+`src/data/chaos-zero-nightmare/combatants.ts` SHALL be produced exclusively by the update script and SHALL never be hand-edited, per the repo-wide `src/data` rule. Corrections go into the script's mapping or the overlay seed. The overlay seed is for units the Meta Decks catalog does not list as released yet. An entry whose id the catalog also produces is shadowed by the fetched entry, and the run warns that it should be deleted.
+
+#### Scenario: Catalog change needed
+
+- **WHEN** a combatant's catalog data is wrong or missing
+- **THEN** the fix is made in `scripts/update-czn-data.mjs`, `scripts/lib/czn-metadecks.mjs`, or `scripts/seeds/czn-combatants.json` and the file regenerated — never by editing `combatants.ts` directly
+
+#### Scenario: Seed entry shadowed by the catalog
+
+- **WHEN** an overlay seed entry's id is also produced from the Meta Decks catalog
+- **THEN** the fetched entry is emitted and the run warns that the seed entry is now on CZN Meta Decks and should be deleted
+
+### Requirement: Combatant face crops from CZN Meta Decks art
+
+The script SHALL upload one square face crop per combatant to ImageKit `chaos_zero_nightmare/combatant_faces/{id}.webp`, at most 256 px a side and never upscaled. For a catalog combatant, the crop SHALL be the region of the untrimmed portrait that the game's face icon for its `charId` matches, cut at portrait resolution. When the match is not confident, the face icon itself SHALL be uploaded. An overlay combatant SHALL get the top-anchored square of its `imageSource`.
 
 #### Scenario: Face located in the portrait
 
@@ -217,10 +163,10 @@ The script SHALL upload one square face crop per combatant to ImageKit `chaos_ze
 - **WHEN** no region of the portrait matches the face icon with confidence
 - **THEN** the face icon is uploaded as the face crop and the run output names the combatant as using the icon
 
-#### Scenario: Fallback art
+#### Scenario: Overlay art
 
-- **WHEN** a combatant's portrait came from Prydwen, Game8, or an overlay `imageSource`
-- **THEN** its face crop is the top-anchored square of that portrait
+- **WHEN** a combatant comes from the overlay seed
+- **THEN** its face crop is the top-anchored square of its `imageSource`
 
 #### Scenario: No portrait
 
@@ -232,11 +178,6 @@ The script SHALL upload one square face crop per combatant to ImageKit `chaos_ze
 - **WHEN** a combatant's face crop already exists in ImageKit and no face reupload flag was passed
 - **THEN** the face is counted as `skipped` and neither the portrait nor the face icon is downloaded for it
 
-#### Scenario: Meta Decks unreachable during a face reupload
-
-- **WHEN** the Meta Decks catalog fetch fails and `--reupload-combatant-faces` was passed
-- **THEN** the script exits non-zero and writes nothing, so face crops are never replaced by fallback squares
-
 #### Scenario: Faces redone without portraits
 
 - **WHEN** the script runs with `--reupload-combatant-faces`
@@ -247,36 +188,63 @@ The script SHALL upload one square face crop per combatant to ImageKit `chaos_ze
 - **WHEN** the script runs with `--reupload-combatants` or `--reupload-all`
 - **THEN** both the portrait and the face crop of every combatant are re-uploaded
 
-### Requirement: Combatant art joined by name with an override seed
+### Requirement: Partner catalog from the Meta Decks partners catalog
 
-A combatant SHALL join the Meta Decks catalog entry whose name, lowercased and stripped of non-alphanumeric characters, equals the combatant's name in the same form, or whose kebab-case name slug equals the combatant's id. `scripts/seeds/czn-art-overrides.json` (`{ combatants: [] }`, each entry `{ id, charId?, face?, note? }`) SHALL override the join: `charId` names the Meta Decks unit for that combatant, and `face` (`{ left, top, side }` in portrait pixels) replaces the located face region. A malformed entry, a duplicate id, or a `face` box outside the portrait SHALL abort the run.
+The Partner list and taxonomy (`name`, `rarity`, `class`, `faction`) SHALL come from the Meta Decks partners catalog. Every unit SHALL be emitted except those withheld by the Partner hold-back seed. Each Partner's icon SHALL be a square face crop of its Meta Decks portrait, built and uploaded the way combatant face crops are (at most 256 px, never upscaled, the face icon itself on a weak match), to ImageKit `chaos_zero_nightmare/partners/{id}.webp`. An overlay Partner SHALL get the top-anchored square of its `imageSource`. An icon that already exists SHALL be skipped unless `--reupload-partners` or `--reupload-all` was passed.
 
-#### Scenario: Join by name
+#### Scenario: Partner icon cut from the portrait
 
-- **WHEN** a Game8 combatant and a Meta Decks entry carry the same name apart from case, spacing, and punctuation
-- **THEN** the combatant uses that entry's portrait and face icon
+- **WHEN** a Partner's icon is missing from ImageKit
+- **THEN** its portrait and face icon are downloaded by `charId`, and the located face region is uploaded at the path matching the entry's `imageUrl`
 
-#### Scenario: Join survives a pinned respelling
+#### Scenario: Existing Partner icon kept
 
-- **WHEN** Game8 spells a name differently from the committed id and Meta Decks uses the spelling the id was minted from
-- **THEN** the combatant still joins, through its id
+- **WHEN** a Partner's icon already exists in ImageKit and no Partner reupload flag was passed
+- **THEN** it is counted as `skipped`, and nothing is downloaded for it
 
-#### Scenario: Join forced by override
+#### Scenario: Partner without an image
 
-- **WHEN** an override entry gives a combatant id a `charId`
-- **THEN** the combatant uses the Meta Decks unit with that `charId` regardless of its name
+- **WHEN** an overlay Partner's `imageSource` is `null`
+- **THEN** the entry is still emitted and its icon is counted as missing in the run output
+
+### Requirement: Partner hold-back seed
+
+The system SHALL maintain `scripts/seeds/czn-partner-holds.json`, a JSON array of `{ charId, name, note? }` listing Partners the Meta Decks catalog carries that the game has not released. `charId` is a string of digits and `name` a non-empty string. A Partner whose `charId` is held SHALL NOT be emitted, and the run SHALL name it as withheld. A malformed or duplicate entry SHALL abort the run before any upload or write. A hold whose `charId` the catalog does not list SHALL be warned about, so it can be deleted.
+
+#### Scenario: Unreleased Partner withheld
+
+- **WHEN** the catalog lists a Partner whose `charId` is in the hold-back seed
+- **THEN** the Partner is absent from `partners.ts` and the run prints it as withheld
+
+#### Scenario: Partner released
+
+- **WHEN** a held Partner is released and its entry is deleted from the seed
+- **THEN** the next run emits it and reports it as `added`
+
+#### Scenario: Stale hold
+
+- **WHEN** a hold names a `charId` the catalog does not list
+- **THEN** the run warns naming the hold and continues
+
+### Requirement: Combatant face box override
+
+`scripts/seeds/czn-art-overrides.json` (`{ combatants: [] }`, each entry `{ id, face, note? }`) SHALL let a combatant's face crop be set by hand. `face` is `{ left, top, side }` in pixels of the untrimmed 804×924 portrait, and it replaces the located face region. A malformed entry, an entry without a `face` box, a duplicate id, or a box outside the portrait SHALL abort the run. An entry whose `id` matches no emitted combatant SHALL be warned about.
 
 #### Scenario: Manual face box
 
 - **WHEN** an override entry gives a combatant a `face` box
 - **THEN** the face crop is that box cut from the untrimmed portrait, and no matching is attempted
 
-#### Scenario: Override names an unknown target
+#### Scenario: Override names an unknown combatant
 
-- **WHEN** an override entry's `id` matches no emitted combatant, or its `charId` matches no Meta Decks entry
-- **THEN** the run warns naming the entry and the combatant falls back to the name join
+- **WHEN** an override entry's `id` matches no emitted combatant
+- **THEN** the run warns naming the entry
 
-#### Scenario: Unreleased Meta Decks entries
+### Requirement: Sources reachable from GitHub-hosted runners
 
-- **WHEN** the Meta Decks catalog lists units that Game8 does not list as `Released`
-- **THEN** those units are ignored: the join only supplies art for combatants already in the catalog
+Every source the update script fetches SHALL answer a GitHub-hosted runner without a bot challenge. Before a new CZN source is adopted, its pages and assets SHALL be fetched from a GitHub-hosted runner to prove it. A source that serves runners a challenge (for example Game8's AWS WAF challenge, `HTTP 202` with `x-amzn-waf-action: challenge`, or Prydwen's Cloudflare challenge on `www.prydwen.gg`) SHALL NOT be used, and the script SHALL NOT attempt to solve or evade a challenge.
+
+#### Scenario: Candidate source challenges runners
+
+- **WHEN** a candidate source returns a bot challenge to a GitHub-hosted runner
+- **THEN** it is not adopted, even if it answers a local run
