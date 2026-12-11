@@ -27,6 +27,7 @@ function renderChip(chip: RenderableChip) {
       title={chip.title}
       aria-pressed={chip.active}
     >
+      {chip.icon && <img className="filter-chip-icon" src={chip.icon} alt="" />}
       {chip.label}
     </button>
   );
@@ -230,6 +231,7 @@ export function RosterPageLayout({
                     aria-label={`Remove filter ${chip.label}`}
                     onClick={chip.remove}
                   >
+                    {chip.icon && <img className="filter-chip-icon" src={chip.icon} alt="" />}
                     {chip.label}
                     <span className="filter-summary-x" aria-hidden="true">
                       ×

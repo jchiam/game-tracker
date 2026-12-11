@@ -12,6 +12,7 @@ import {
   type RevelationSlot,
 } from '@/data/persona-5-phantom-x/revelations';
 import { hasRevelationPreferences } from '@/utils/revelationScoring';
+import { GATE_ITEMS, gateItemIconUrl } from '@/pages/persona-5-phantom-x/gateItems';
 import type { P5xTrackedThief } from '@/types';
 import type { Session } from '@supabase/supabase-js';
 
@@ -20,9 +21,10 @@ import type { Session } from '@supabase/supabase-js';
  * facet per card-summary dimension in Weapon → Mindscape → Revelations →
  * Skills order (roster-predicate-filter). Mindscape (0–3) and Skills (0–2) are
  * milestone fields whose per-milestone states are disjoint, so those facets are
- * `one` (radio-exclusive). Each ends on a rare-item gate chip — 💎 Venus-gated
- * (Inner waits on the Venus Gem) and 🌹 Rose-gated. Chip labels name the missing
- * progression; the facet label supplies the dimension.
+ * `one` (radio-exclusive). Each ends on a rare-item gate chip led by that item's
+ * in-game icon — Venus-gated (Inner waits on the Venus Gem) and Rose-gated
+ * (skills wait on Everlasting Incense, drawn as a rose). Chip labels name the
+ * missing progression; the facet label supplies the dimension.
  */
 const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
   {
@@ -67,7 +69,8 @@ const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
       },
       {
         key: 'venus',
-        label: '💎 Venus-gated',
+        label: 'Venus-gated',
+        icon: gateItemIconUrl(GATE_ITEMS.venusGem),
         predicate: (t) => t.mindscapeProgress === 2,
         onTitle: 'Show only thieves whose Inner Mindscape waits on a Venus Gem',
         noMatch: 'No Venus-gated thieves found.',
@@ -132,9 +135,10 @@ const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
       },
       {
         key: 'rose',
-        label: '🌹 Rose-gated',
+        label: 'Rose-gated',
+        icon: gateItemIconUrl(GATE_ITEMS.everlastingIncense),
         predicate: (t) => t.skillProgress === 1,
-        onTitle: 'Show only rose-gated thieves',
+        onTitle: 'Show only thieves waiting on Everlasting Incense',
         noMatch: 'No rose-gated thieves found.',
       },
     ],

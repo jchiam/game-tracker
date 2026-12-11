@@ -131,6 +131,13 @@ describe('imagekit', () => {
       );
     });
 
+    it('getP5xItemIconUrl returns the local path', async () => {
+      const { getP5xItemIconUrl } = await import('@/lib/imagekit');
+      expect(getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
+        '/assets/persona-5-phantom-x/items/venus-gem.webp',
+      );
+    });
+
     it('getDeviceImageUrl returns the local path', async () => {
       const { getDeviceImageUrl } = await import('@/lib/imagekit');
       expect(getDeviceImageUrl('/assets/digimon/devices/vital-bracelet-white.webp')).toBe(
@@ -244,6 +251,13 @@ describe('imagekit', () => {
       const { getDeviceImageUrl } = await import('@/lib/imagekit');
       expect(getDeviceImageUrl('/assets/digimon/devices/vital-bracelet-white.webp')).toBe(
         'https://ik.imagekit.io/test/tr:w-480,h-480,c-at_max/digimon/devices/vital-bracelet-white.webp',
+      );
+    });
+
+    it('getP5xItemIconUrl resizes to 64px without upscaling', async () => {
+      const { getP5xItemIconUrl } = await import('@/lib/imagekit');
+      expect(getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
+        'https://ik.imagekit.io/test/tr:w-64,c-at_max/persona_5_phantom_x/items/venus-gem.webp',
       );
     });
 

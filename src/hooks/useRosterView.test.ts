@@ -428,6 +428,40 @@ describe('useRosterView', () => {
       ],
     };
 
+    it('passes a declared icon to the editor chip and its pill, never into composed text', () => {
+      const gated: RosterFilterChip<Ent> = {
+        ...stuckAtOne,
+        label: 'Gated',
+        icon: '/gem.webp',
+        noMatch: undefined,
+      };
+      const facet: RosterFilterFacet<Ent> = { ...mindscape, chips: [notStarted, gated] };
+      const { result } = setup({ filterChips: [facet] });
+      const [plain, iconChip] = peek(result);
+      expect(plain.icon).toBeUndefined();
+      expect(iconChip.icon).toBe('/gem.webp');
+      expect(iconChip.fullLabel).toBe('Mindscape · Gated');
+
+      applyAt(result, 1);
+      expect(result.current.filters!.active).toEqual([
+        expect.objectContaining({ label: 'Mindscape · Gated', icon: '/gem.webp' }),
+      ]);
+      expect(result.current.noMatchMessage).not.toContain('gem');
+    });
+
+    it('a held card under an icon chip names only the text label in its ghost tag', () => {
+      const gated: RosterFilterChip<Ent> = { ...stuckAtOne, label: 'Gated', icon: '/gem.webp' };
+      const facet: RosterFilterFacet<Ent> = { ...mindscape, chips: [notStarted, gated] };
+      const { result, setLive, toggle } = setupProjection({
+        initial: [ent('a', 'Alpha', 1)],
+        chips: [facet],
+      });
+      toggle('ms1');
+      act(() => setLive([ent('a', 'Alpha', 2)]));
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a']); // held
+      expect(result.current.projection.heldReason('a')).toBe('no longer matches Mindscape · Gated');
+    });
+
     it('emits one row per facet with its label and mode, chips in order', () => {
       const { result } = setup({ filterChips: [weapon, mindscape] });
       const rows = peekRows(result);

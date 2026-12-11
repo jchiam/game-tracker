@@ -19,6 +19,11 @@ import { getProgressStyle } from '@/utils/progressGradient';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
 import { p5xLevelCap } from '@/utils/p5xLevelCap';
 import { ScoreBadge } from '@/components/ScoreBadge';
+import {
+  GATE_ITEMS,
+  decorativeGateIcon,
+  namedGateIcon,
+} from '@/pages/persona-5-phantom-x/gateItems';
 import './ThiefCard.css';
 
 const AWARENESS_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((a) => ({ value: String(a), label: `A${a}` }));
@@ -37,17 +42,28 @@ const WEAPON_FORGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((f) => ({
 // Mindscape and Skills are both monotone milestone progressions (each milestone
 // gates behind the one before), so each is a single ordered value edited by an
 // identical segmented row; deselecting the active milestone returns to 0. Each
-// ends on a rare-item gate: Skills on the Rose, Mindscape on the Venus Gem, which
-// finishes the Inner tree after its common-material nodes ("Inner").
+// ends on a rare-item gate drawn with the item's in-game icon: Skills on
+// Everlasting Incense (a golden rose, hence "Rose"), Mindscape on the Venus Gem,
+// which finishes the Inner tree after its common-material nodes ("Inner"). The
+// option text names the gate, so its icon is decorative; the tooltip names the item.
 const MINDSCAPE_OPTIONS = [
   { value: '1', label: 'Outer' },
   { value: '2', label: 'Inner' },
-  { value: '3', label: '💎 Venus' },
+  {
+    value: '3',
+    label: 'Venus',
+    title: 'Venus — Venus Gem spent, whole tree',
+    icon: decorativeGateIcon(GATE_ITEMS.venusGem),
+  },
 ];
 
 // Per-value Mindscape labels: edit-section readout and summary chip (null = no chip).
+// Both gate chips read "Gated", so their icon's alt text names the item.
 const MINDSCAPE_READOUT = ['—', 'Outer', 'Venus-gated', 'Maxed'];
-const MINDSCAPE_CHIP = [null, 'MS O', '💎 Gated', 'MS ✓'];
+const MINDSCAPE_CHIP = [null, 'MS O', 'Gated', 'MS ✓'];
+const VENUS_GATED = 2;
+const VENUS_CHIP_ICON = namedGateIcon(GATE_ITEMS.venusGem);
+const ROSE_CHIP_ICON = namedGateIcon(GATE_ITEMS.everlastingIncense);
 
 // Mindscape Core stages in game order; each needs the one before, so one
 // ordered value (1–5) covers every state, the row fills cumulatively, and
@@ -63,7 +79,12 @@ const CORE_OPTIONS = [
 
 const SKILL_OPTIONS = [
   { value: '1', label: 'Lv8' },
-  { value: '2', label: 'Rose Lv10' },
+  {
+    value: '2',
+    label: 'Rose Lv10',
+    title: 'Rose Lv10 — Everlasting Incense',
+    icon: decorativeGateIcon(GATE_ITEMS.everlastingIncense),
+  },
 ];
 
 /** Badge modifiers derive from the verbatim source values (e.g. "Single-target"). */
@@ -220,6 +241,7 @@ export function ThiefCard({
           {mindscapeChip && (
             <StatChip
               label={mindscapeChip}
+              icon={thief.mindscapeProgress === VENUS_GATED ? VENUS_CHIP_ICON : undefined}
               style={{ color: miPs.color, borderColor: miPs.borderColor }}
             />
           )}
@@ -239,7 +261,8 @@ export function ThiefCard({
           )}
           {thief.skillProgress > 0 && (
             <StatChip
-              label={thief.skillProgress === 2 ? 'Skills ✓' : '🌹 Gated'}
+              label={thief.skillProgress === 2 ? 'Skills ✓' : 'Gated'}
+              icon={thief.skillProgress === 1 ? ROSE_CHIP_ICON : undefined}
               style={{ color: skillsPs.color, borderColor: skillsPs.borderColor }}
             />
           )}

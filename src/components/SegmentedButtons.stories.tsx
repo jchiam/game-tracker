@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SegmentedButtons, type SegmentedOption } from './SegmentedButtons';
+import { getP5xItemIconUrl } from '@/lib/imagekit';
 import '@/styles/tokens.css';
 import '@/styles/controls.css';
 
@@ -154,4 +155,33 @@ export const CumulativeVsExact: Story = {
       </div>
     </div>
   ),
+};
+
+const mindscape: SegmentedOption[] = [
+  { value: '1', label: 'Outer' },
+  { value: '2', label: 'Inner' },
+  {
+    value: '3',
+    label: 'Venus',
+    title: 'Venus — Venus Gem spent, whole tree',
+    icon: { src: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'), alt: '' },
+  },
+];
+
+function IconRow() {
+  const [value, setValue] = useState<string | null>('3');
+  return (
+    <SegmentedButtons
+      options={mindscape}
+      value={value}
+      coloring="investment"
+      allowDeselect
+      onChange={setValue}
+    />
+  );
+}
+
+/** An option led by a decorative item icon (P5X Mindscape row); the text and title name it. */
+export const WithOptionIcon: Story = {
+  render: () => <IconRow />,
 };

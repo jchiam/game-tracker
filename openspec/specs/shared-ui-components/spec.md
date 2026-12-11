@@ -86,7 +86,11 @@ collapse mechanics.
 ### Requirement: StatChip renders the canonical stat-chip
 
 The shared `StatChip` component SHALL render a single `<span class="stat-chip">` carrying its
-`label`, accepting props `label` (string) and optional `style` (CSSProperties). Game cards SHALL
+`label`, accepting props `label` (string), optional `style` (CSSProperties), and
+optional `icon` (`{ src: string; alt: string }`). When `icon` is given the chip SHALL render an
+`<img class="stat-chip-icon">` with that `src` and `alt` before the label text, sized by a
+token-based rule in `controls.css` to the chip's text height; `alt` is empty when the label
+already names what the image shows and names the item otherwise. Game cards SHALL
 use `StatChip` for compact stat displays rather than re-implementing the `.stat-chip` markup.
 
 #### Scenario: Compact stat displayed
@@ -94,6 +98,16 @@ use `StatChip` for compact stat displays rather than re-implementing the `.stat-
 - **WHEN** `StatChip` is rendered with `label="ATK 2400"`
 - **THEN** the output is one `<span class="stat-chip">ATK 2400</span>`, optionally carrying the
   passed inline `style`
+
+#### Scenario: Chip with an icon
+
+- **WHEN** `StatChip` is rendered with `label="Gated"` and `icon={{ src: "/x.webp", alt: "Venus Gem" }}`
+- **THEN** the span holds an `<img class="stat-chip-icon" alt="Venus Gem">` followed by the text `Gated`, and its accessible text is `Venus Gem Gated`
+
+#### Scenario: Chip without an icon is unchanged
+
+- **WHEN** `StatChip` is rendered with no `icon`
+- **THEN** the output contains no `<img>`
 
 ### Requirement: ProgressSection wraps the canonical progress-section primitives
 
@@ -458,7 +472,7 @@ conforming its previously-static fill to the shared gradient.
 
 The shared `SegmentedButtons` component SHALL render a row of pill buttons over the canonical base
 button class defined once in `src/styles/controls.css` (consolidating `.toggle-btn`, `.rarity-btn`,
-`.tier-btn`, and `.phase-btn`). Props: `options` (`readonly { value, label, modifier? }[]`),
+`.tier-btn`, and `.phase-btn`). Props: `options` (`readonly { value, label, title?, modifier?, icon? }[]`),
 `value` (`string | null`), `onChange((value: string | null) => void)`, optional `allowDeselect`,
 `coloring` (`'static' | 'investment'`, default `'static'`), `fill` (`'exact' | 'cumulative'`,
 default `'exact'`), `name`, `disabled`, `size`
@@ -473,6 +487,11 @@ component owning the palette. With `coloring="investment"` (level rows — phase
 amplification, arc-tier) the component SHALL colour buttons from the shared
 `progressGradient` by their position in `options`, owning the colour itself with no per-call style
 hook.
+
+An option's optional `icon` (`{ src: string; alt: string }`) SHALL render as an
+`<img class="segmented-icon">` before the option's text, sized by a token-based rule in
+`controls.css`; it does not change the option's value, tooltip, or accessible name (an empty
+`alt` keeps the name equal to the text).
 
 `fill` selects how the selection is **rendered**, without changing what is selected. With
 `fill="exact"` (the default, and the behaviour of every pre-existing call site) only the selected
@@ -529,6 +548,11 @@ independently-toggleable booleans — the N2E character-card **awakening** row �
 - **WHEN** `fill="cumulative"` and the third of six options is selected
 - **THEN** the first three buttons carry `aria-pressed="true"` and the remaining three carry
   `aria-pressed="false"`
+
+#### Scenario: Option icon precedes its text
+
+- **WHEN** an option declares `icon={{ src: "/x.webp", alt: "" }}` and `label="Venus"`
+- **THEN** its button holds an `<img class="segmented-icon" alt="">` followed by `Venus`, and the button's accessible name is `Venus` (or its `title` when one is given)
 
 ### Requirement: Cumulative rows preview the prerequisite range on hover and focus
 
