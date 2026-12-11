@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StatChip } from './StatChip';
-import { getP5xItemIconUrl } from '@/lib/imagekit';
+import { getItemIconUrl } from '@/lib/imagekit';
 
 const meta = {
   title: 'Components/StatChip',
@@ -38,7 +38,7 @@ export const WithIcon: Story = {
   args: {
     label: 'Gated',
     icon: {
-      src: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'),
+      src: getItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'),
       alt: 'Venus Gem',
     },
   },
@@ -50,7 +50,7 @@ export const IconChips: Story = {
       <StatChip
         label="Gated"
         icon={{
-          src: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/everlasting-incense.webp'),
+          src: getItemIconUrl('/assets/persona-5-phantom-x/items/everlasting-incense.webp'),
           alt: 'Everlasting Incense',
         }}
         style={{ color: '#c88040', borderColor: '#c88040' }}
@@ -58,7 +58,7 @@ export const IconChips: Story = {
       <StatChip
         label="Gated"
         icon={{
-          src: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'),
+          src: getItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'),
           alt: 'Venus Gem',
         }}
         style={{ color: '#d4af37', borderColor: '#d4af37' }}

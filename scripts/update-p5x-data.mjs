@@ -31,7 +31,8 @@
 //   - persona icons   → ImageKit: /persona_5_phantom_x/personas
 //   - gate item icons → ImageKit: /persona_5_phantom_x/items (Everlasting
 //     Incense and Venus Gem from Lufelnet's material-calc images, PNG downloads
-//     only — scripts/lib/p5x-items.mjs). A failed icon warns, never aborts.
+//     only — table in scripts/lib/p5x-items.mjs, shared step in
+//     scripts/lib/item-icons.mjs). A failed icon warns, never aborts.
 //
 // Image URLs are parsed from each run's freshly fetched page-data JSON (thieves)
 // or rendered HTML (personas) — Prydwen's hashed /static/ paths change per site
@@ -71,7 +72,8 @@ import {
   reportKrAhead,
   resolveMindscapeCore,
 } from './lib/p5x-lufel.mjs';
-import { ensureGateItemIcons } from './lib/p5x-items.mjs';
+import { ensureItemIcons } from './lib/item-icons.mjs';
+import { GAME as P5X_GAME, GATE_ITEMS } from './lib/p5x-items.mjs';
 
 // Prydwen's CloudFront origin serves the same page-data JSON as www.prydwen.gg
 // without the Cloudflare bot challenge the main domain applies.
@@ -619,7 +621,9 @@ async function main() {
   // icon only warns and can never block catalog regeneration (p5x-thief-catalog
   // "Icon failure does not block the catalog").
   console.log('\nGate item icons:');
-  const items = await ensureGateItemIcons({
+  const items = await ensureItemIcons({
+    game: P5X_GAME,
+    items: GATE_ITEMS,
     ensureAsset,
     download: downloadImage,
     reupload: reuploadItems,

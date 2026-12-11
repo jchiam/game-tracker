@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SegmentedButtons, type SegmentedOption } from './SegmentedButtons';
-import { getP5xItemIconUrl } from '@/lib/imagekit';
+import { getItemIconUrl } from '@/lib/imagekit';
 import '@/styles/tokens.css';
 import '@/styles/controls.css';
 
@@ -164,7 +164,7 @@ const mindscape: SegmentedOption[] = [
     value: '3',
     label: 'Venus',
     title: 'Venus — Venus Gem spent, whole tree',
-    icon: { src: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'), alt: '' },
+    icon: { src: getItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'), alt: '' },
   },
 ];
 

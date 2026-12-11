@@ -131,9 +131,9 @@ describe('imagekit', () => {
       );
     });
 
-    it('getP5xItemIconUrl returns the local path', async () => {
-      const { getP5xItemIconUrl } = await import('@/lib/imagekit');
-      expect(getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
+    it('getItemIconUrl returns the local path', async () => {
+      const { getItemIconUrl } = await import('@/lib/imagekit');
+      expect(getItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
         '/assets/persona-5-phantom-x/items/venus-gem.webp',
       );
     });
@@ -254,9 +254,9 @@ describe('imagekit', () => {
       );
     });
 
-    it('getP5xItemIconUrl resizes to 64px without upscaling', async () => {
-      const { getP5xItemIconUrl } = await import('@/lib/imagekit');
-      expect(getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
+    it('getItemIconUrl resizes to 64px without upscaling', async () => {
+      const { getItemIconUrl } = await import('@/lib/imagekit');
+      expect(getItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp')).toBe(
         'https://ik.imagekit.io/test/tr:w-64,c-at_max/persona_5_phantom_x/items/venus-gem.webp',
       );
     });

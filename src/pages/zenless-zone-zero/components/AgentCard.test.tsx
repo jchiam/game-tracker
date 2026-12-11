@@ -120,21 +120,25 @@ describe('AgentCard', () => {
     expect(screen.getByText('Core —')).toBeInTheDocument();
   });
 
-  it('shows a 🐹 Gated chip when skills are Pass-gated at Lv11', () => {
+  it('shows a Gated chip led by the Hamster Cage Pass icon when skills are Pass-gated', () => {
     render(<AgentCard {...defaultProps} agent={{ ...baseAgent, skillProgress: 1 }} />);
-    expect(screen.getByText('🐹 Gated')).toBeInTheDocument();
+    expect(screen.getByText(/^Gated$/)).toBeInTheDocument();
+    expect(screen.getByAltText('Hamster Cage Pass')).toHaveAttribute(
+      'src',
+      expect.stringContaining('items/hamster-cage-pass.webp'),
+    );
     expect(screen.queryByText('Skills ✓')).not.toBeInTheDocument();
   });
 
   it('shows a Skills ✓ chip when skills are Pass-maxed', () => {
     render(<AgentCard {...defaultProps} agent={{ ...baseAgent, skillProgress: 2 }} />);
     expect(screen.getByText('Skills ✓')).toBeInTheDocument();
-    expect(screen.queryByText('🐹 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Hamster Cage Pass')).not.toBeInTheDocument();
   });
 
   it('shows no skill chip when skill progress is untouched', () => {
     render(<AgentCard {...defaultProps} />);
-    expect(screen.queryByText('🐹 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Hamster Cage Pass')).not.toBeInTheDocument();
     expect(screen.queryByText('Skills ✓')).not.toBeInTheDocument();
   });
 
@@ -147,6 +151,10 @@ describe('AgentCard', () => {
       container.querySelectorAll<HTMLButtonElement>('.skills-row .toggle-btn'),
     );
     expect(milestones.map((b) => b.textContent)).toEqual(['Lv11', 'Pass Lv12']);
+    // Pass Lv12 carries the decorative item icon and names the item in its title
+    expect(milestones[0].querySelector('img')).toBeNull();
+    expect(milestones[1].querySelector('img.segmented-icon')).toHaveAttribute('alt', '');
+    expect(milestones[1]).toHaveAttribute('title', 'Pass Lv12 — Hamster Cage Pass');
 
     // Section order: … Core Skill → Skills → W-Engine group
     const labels = Array.from(container.querySelectorAll('.section-header')).map(
@@ -176,7 +184,7 @@ describe('AgentCard', () => {
     render(<AgentCard {...defaultProps} agent={{ ...baseAgent, skillProgress: 1 }} />);
     await enterEditMode(user);
 
-    await user.click(screen.getByRole('button', { name: 'Pass Lv12' }));
+    await user.click(screen.getByRole('button', { name: 'Pass Lv12 — Hamster Cage Pass' }));
     expect(defaultProps.onUpdateSkillProgress).toHaveBeenCalledWith('1011', 2);
 
     // Clicking the active milestone deselects back to not started

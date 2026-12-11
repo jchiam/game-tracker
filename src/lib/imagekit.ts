@@ -169,11 +169,12 @@ export function getDeviceImageUrl(localPath: string): string {
   return `${IMAGEKIT_URL_ENDPOINT}/${tr}${toImageKitPath(localPath)}`;
 }
 
-// Returns a fully-formed ImageKit URL for a P5X gate item icon (Everlasting
-// Incense, Venus Gem). The uploads are 128² squares and render inline at about
+// Returns a fully-formed ImageKit URL for a gate item icon (any game's
+// rare-item gate: P5X Everlasting Incense / Venus Gem, ZZZ Hamster Cage Pass;
+// tables in src/pages/{game}/gateItems.ts, helpers in src/lib/gateItems.ts). The uploads are 128² squares and render inline at about
 // 1.25em beside chip text, so 64px covers 2× density without upscaling.
 // Falls back to the raw local path when ImageKit is not configured.
-export function getP5xItemIconUrl(localPath: string): string {
+export function getItemIconUrl(localPath: string): string {
   if (!isImageKitEnabled) return localPath;
   return `${IMAGEKIT_URL_ENDPOINT}/tr:w-64,c-at_max${toImageKitPath(localPath)}`;
 }
