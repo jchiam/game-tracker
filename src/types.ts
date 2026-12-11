@@ -384,3 +384,13 @@ export interface DgmProductPatch {
   isFavorited?: boolean;
   progress?: string[];
 }
+
+/**
+ * An inline image led before a short text label (StatChip, SegmentedButtons
+ * option). `alt` is empty when the text already names what the image shows,
+ * and names it otherwise (two chips both reading "Gated").
+ */
+export interface InlineIcon {
+  src: string;
+  alt: string;
+}

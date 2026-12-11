@@ -240,3 +240,37 @@ describe('SegmentedButtons — option titles', () => {
     expect(plain).not.toHaveAttribute('aria-label');
   });
 });
+
+describe('SegmentedButtons — option icon', () => {
+  const options: SegmentedOption[] = [
+    { value: '1', label: 'Lv8' },
+    {
+      value: '2',
+      label: 'Rose Lv10',
+      title: 'Rose Lv10 — Everlasting Incense',
+      icon: { src: '/rose.webp', alt: '' },
+    },
+  ];
+
+  it('renders the icon before the text without changing the accessible name', () => {
+    render(<SegmentedButtons options={options} value={null} onChange={vi.fn()} />);
+    const btn = screen.getByRole('button', { name: 'Rose Lv10 — Everlasting Incense' });
+    const img = btn.firstElementChild!;
+    expect(img.tagName).toBe('IMG');
+    expect(img).toHaveClass('segmented-icon');
+    expect(img).toHaveAttribute('alt', '');
+    expect(btn.textContent).toBe('Rose Lv10');
+    expect(screen.getByRole('button', { name: 'Lv8' }).querySelector('img')).toBeNull();
+  });
+
+  it('keeps the name equal to the text when no title is given', () => {
+    render(
+      <SegmentedButtons
+        options={[{ value: '3', label: 'Venus', icon: { src: '/gem.webp', alt: '' } }]}
+        value="3"
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Venus' })).toHaveAttribute('aria-pressed', 'true');
+  });
+});

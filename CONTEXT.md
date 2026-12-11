@@ -129,8 +129,11 @@ renamed. Always qualify by game in specs and review.
 gates behind it. Tracked as ordered completion, not a rank: field `mindscapeProgress`
 (`P5xTrackedThief`), `0` not started / `1` Outer maxed (Inner pending) / `2` Inner's common-material
 nodes done and waiting on the rare **Venus Gem** (Venus-gated) / `3` whole tree; DB column
-`mindscape_progress` with `CHECK 0..3`. Summary chip `MS O` / `💎 Gated` / `MS ✓`, absent at `0` — the
-Venus gate mirrors the Skills 🌹 Rose gate. P5X's dupe axis is a _separate_ field, `awareness` (A0–A6). Its full behaviour lives
+`mindscape_progress` with `CHECK 0..3`. Summary chip `MS O` / `Gated` / `MS ✓`, absent at `0` — the
+Venus gate mirrors the Skills Rose gate (skills wait on **Everlasting Incense**, drawn as a golden
+rose). Both gate chips and their filter chips lead with the item's in-game icon
+(`src/pages/persona-5-phantom-x/gateItems.ts`); on the card both read "Gated", so the icon's alt
+text names the item. P5X's dupe axis is a _separate_ field, `awareness` (A0–A6). Its full behaviour lives
 in the `p5x-thief-detail` spec.
 
 **P5X — Mindscape Core.** A later per-Thief extension of the P5X Mindscape that raises the level

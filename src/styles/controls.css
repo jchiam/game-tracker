@@ -200,6 +200,20 @@
   line-height: var(--typography-line-height-tight);
 }
 
+/* Inline item icon led before a chip / button label (StatChip, SegmentedButtons
+   option, filter chip + summary pill). Sized in `em` so it tracks each host's own
+   font size; the negative block margins keep its line-box contribution at 1em so
+   a chip's pinned height (see `.stat-chip` above) never grows. */
+.stat-chip-icon,
+.segmented-icon,
+.filter-chip-icon {
+  height: 1.25em;
+  width: auto;
+  margin-block: -0.125em;
+  margin-inline-end: var(--spacing-xs);
+  vertical-align: middle;
+}
+
 /* ─── Toggle button base (portrait, euphoria, awakening, etc.) ──── */
 
 .toggle-btn {

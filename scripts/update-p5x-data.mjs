@@ -29,6 +29,9 @@
 // Downloads card art / icons and uploads to ImageKit CDN:
 //   - thief portraits → ImageKit: /persona_5_phantom_x/thieves
 //   - persona icons   → ImageKit: /persona_5_phantom_x/personas
+//   - gate item icons → ImageKit: /persona_5_phantom_x/items (Everlasting
+//     Incense and Venus Gem from Lufelnet's material-calc images, PNG downloads
+//     only — scripts/lib/p5x-items.mjs). A failed icon warns, never aborts.
 //
 // Image URLs are parsed from each run's freshly fetched page-data JSON (thieves)
 // or rendered HTML (personas) — Prydwen's hashed /static/ paths change per site
@@ -39,6 +42,7 @@
 //   node scripts/update-p5x-data.mjs --reupload-all      # force reupload all assets
 //   node scripts/update-p5x-data.mjs --reupload-thieves  # force reupload thief portraits
 //   node scripts/update-p5x-data.mjs --reupload-personas # force reupload persona icons
+//   node scripts/update-p5x-data.mjs --reupload-items    # force reupload gate item icons
 //   node scripts/update-p5x-data.mjs --allow-removals    # allow clearing a committed Mindscape Core flag
 
 import { readFile, writeFile, mkdir } from 'fs/promises';
@@ -67,6 +71,7 @@ import {
   reportKrAhead,
   resolveMindscapeCore,
 } from './lib/p5x-lufel.mjs';
+import { ensureGateItemIcons } from './lib/p5x-items.mjs';
 
 // Prydwen's CloudFront origin serves the same page-data JSON as www.prydwen.gg
 // without the Cloudflare bot challenge the main domain applies.
@@ -94,9 +99,14 @@ const allowRemovals = process.argv.slice(2).includes('--allow-removals');
 loadLocalEnv();
 const { ensureAsset } = initImageKit();
 
-const { all: reuploadAll, flags: reuploadFlags } = parseReuploadFlags(['thieves', 'personas']);
+const { all: reuploadAll, flags: reuploadFlags } = parseReuploadFlags([
+  'thieves',
+  'personas',
+  'items',
+]);
 const reuploadThieves = reuploadAll || reuploadFlags.thieves;
 const reuploadPersonas = reuploadAll || reuploadFlags.personas;
+const reuploadItems = reuploadAll || reuploadFlags.items;
 
 async function loadExistingThieves() {
   const filePath = resolve(ROOT, 'src/data/persona-5-phantom-x/thieves.ts');
@@ -604,6 +614,18 @@ async function main() {
   }
 
   await processPersonas();
+
+  // Keep this step last: both catalogs are already written above, so a failed
+  // icon only warns and can never block catalog regeneration (p5x-thief-catalog
+  // "Icon failure does not block the catalog").
+  console.log('\nGate item icons:');
+  const items = await ensureGateItemIcons({
+    ensureAsset,
+    download: downloadImage,
+    reupload: reuploadItems,
+  });
+  console.log(`  Items   : ${items.uploaded} icons uploaded`);
+  if (items.failed.length > 0) console.warn(`  Missing item icons: ${items.failed.join(', ')}`);
 }
 
 main().catch((e) => {

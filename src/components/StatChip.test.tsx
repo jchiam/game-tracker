@@ -22,4 +22,22 @@ describe('StatChip', () => {
     expect(chip).toHaveClass('stat-chip');
     expect(chip).toHaveClass('p5x-revelation-chip');
   });
+
+  it('leads the label with an icon whose alt text joins the accessible text', () => {
+    const { container } = render(
+      <StatChip label="Gated" icon={{ src: '/venus.webp', alt: 'Venus Gem' }} />,
+    );
+    const chip = container.querySelector('.stat-chip')!;
+    const img = chip.firstElementChild!;
+    expect(img.tagName).toBe('IMG');
+    expect(img).toHaveClass('stat-chip-icon');
+    expect(img).toHaveAttribute('src', '/venus.webp');
+    expect(screen.getByAltText('Venus Gem')).toBe(img);
+    expect(chip.textContent).toBe('Gated');
+  });
+
+  it('renders no image without an icon', () => {
+    const { container } = render(<StatChip label="Lv 42" />);
+    expect(container.querySelector('img')).toBeNull();
+  });
 });

@@ -8,6 +8,7 @@ import { calculateRevelationScore } from '@/utils/revelationScoring';
 
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
+  getP5xItemIconUrl: (path: string) => path,
 }));
 
 function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {
@@ -334,7 +335,7 @@ describe('ThiefCard', () => {
     const { container } = render(
       <ThiefCard {...defaultProps} thief={makeThief({ skillProgress: 0 })} />,
     );
-    expect(screen.queryByText('🌹 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Everlasting Incense')).not.toBeInTheDocument();
     expect(screen.queryByText('Skills ✓')).not.toBeInTheDocument();
     // Lv + A + weapon chips in the summary (weapon chip always present)
     expect(container.querySelectorAll('.game-card-static-stats .stat-chip')).toHaveLength(3);
@@ -342,14 +343,15 @@ describe('ThiefCard', () => {
 
   it('shows the rose-gated chip only in the leveled-but-not-maxed state', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ skillProgress: 1 })} />);
-    expect(screen.getByText('🌹 Gated')).toBeInTheDocument();
+    expect(screen.getByAltText('Everlasting Incense')).toBeInTheDocument();
+    expect(screen.getByAltText('Everlasting Incense').parentElement).toHaveTextContent(/^Gated$/);
     expect(screen.queryByText('Skills ✓')).not.toBeInTheDocument();
   });
 
   it('shows the maxed chip and no rose-gated chip when rose maxed', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ skillProgress: 2 })} />);
     expect(screen.getByText('Skills ✓')).toBeInTheDocument();
-    expect(screen.queryByText('🌹 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Everlasting Incense')).not.toBeInTheDocument();
   });
 
   it('selecting Lv8 reports progress 1 via onUpdateSkillProgress', async () => {
@@ -392,12 +394,13 @@ describe('ThiefCard', () => {
   it('shows MS ✓ chip when the whole tree is maxed', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 3 })} />);
     expect(screen.getByText('MS ✓')).toBeInTheDocument();
-    expect(screen.queryByText('💎 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Venus Gem')).not.toBeInTheDocument();
   });
 
-  it('shows the 💎 Gated chip when Inner waits on the Venus Gem', () => {
+  it('shows the Venus Gem Gated chip when Inner waits on the Venus Gem', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 2 })} />);
-    expect(screen.getByText('💎 Gated')).toBeInTheDocument();
+    expect(screen.getByAltText('Venus Gem')).toBeInTheDocument();
+    expect(screen.getByAltText('Venus Gem').parentElement).toHaveTextContent(/^Gated$/);
     expect(screen.queryByText('MS ✓')).not.toBeInTheDocument();
     expect(screen.queryByText('MS O')).not.toBeInTheDocument();
   });
@@ -412,7 +415,7 @@ describe('ThiefCard', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 0 })} />);
     expect(screen.queryByText('MS ✓')).not.toBeInTheDocument();
     expect(screen.queryByText('MS O')).not.toBeInTheDocument();
-    expect(screen.queryByText('💎 Gated')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Venus Gem')).not.toBeInTheDocument();
   });
 
   it('selecting Outer reports progress 1 via onUpdateMindscapeProgress', async () => {
@@ -431,11 +434,11 @@ describe('ThiefCard', () => {
     expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 2);
   });
 
-  it('selecting 💎 Venus reports progress 3 via onUpdateMindscapeProgress', async () => {
+  it('selecting Venus reports progress 3 via onUpdateMindscapeProgress', async () => {
     const user = userEvent.setup();
     render(<ThiefCard {...defaultProps} />);
     await user.click(screen.getByTitle('Edit'));
-    await user.click(screen.getByText('💎 Venus'));
+    await user.click(screen.getByRole('button', { name: 'Venus — Venus Gem spent, whole tree' }));
     expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 3);
   });
 
@@ -443,7 +446,7 @@ describe('ThiefCard', () => {
     const user = userEvent.setup();
     render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 3 })} />);
     await user.click(screen.getByTitle('Edit'));
-    await user.click(screen.getByText('💎 Venus'));
+    await user.click(screen.getByRole('button', { name: 'Venus — Venus Gem spent, whole tree' }));
     expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 0);
   });
 

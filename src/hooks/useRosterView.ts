@@ -25,6 +25,11 @@ export interface RosterFilterChip<TEntity> {
   key: string;
   /** Chip text; also the ghost-tag suffix on a held card. */
   label: string;
+  /**
+   * Decorative image URL led before the label in the editor chip and its
+   * summary pill. Never enters composed text (pill name, ghost tag, no-match).
+   */
+  icon?: string;
   /** Entities the chip keeps. Pure over the entity. */
   predicate: (entity: TEntity) => boolean;
   /** Tooltip while the chip is inactive — e.g. "Show only rose-gated thieves". */
@@ -77,6 +82,8 @@ export interface RosterViewFilterChip {
   label: string;
   /** Facet-composed label (`Mindscape · No Inner`), or the label for bare chips. */
   fullLabel: string;
+  /** Decorative image URL led before the label. */
+  icon?: string;
   active: boolean;
   /** Exclusive member of an `any` facet — the layout divides it from its siblings. */
   exclusive: boolean;
@@ -89,6 +96,8 @@ export interface RosterViewActiveChip {
   key: string;
   /** Facet-composed label — the bar shows no facet rows to carry the facet label. */
   label: string;
+  /** Decorative image URL led before the label. */
+  icon?: string;
   /** Deactivates the chip immediately (a projection change). */
   remove: () => void;
 }
@@ -545,6 +554,7 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
         key: c.key,
         label: c.label,
         fullLabel: heldLabel(c, facet),
+        ...(c.icon !== undefined ? { icon: c.icon } : {}),
         active,
         exclusive: facet?.mode === 'any' && c.exclusive === true,
         title: active ? (c.offTitle ?? `Show all ${nounPlural}`) : c.onTitle,
@@ -580,6 +590,7 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
         active: activeChipList.map((c) => ({
           key: c.key,
           label: heldLabel(c, facetOf.get(c.key)),
+          ...(c.icon !== undefined ? { icon: c.icon } : {}),
           remove: () => toggleChip(c.key),
         })),
         clear: () => setActiveKeys((prev) => (prev.size ? new Set() : prev)),

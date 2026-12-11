@@ -27,6 +27,7 @@ vi.mock('@/hooks/persona-5-phantom-x/useParties', () => ({
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
   getAvatarUrl: (path: string) => path,
+  getP5xItemIconUrl: (path: string) => path,
 }));
 
 import { useThieves } from '@/hooks/persona-5-phantom-x/useThieves';
@@ -195,7 +196,7 @@ describe('P5xPage', () => {
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
     openFilters();
-    expect(editorChip('🌹 Rose-gated')).toBeInTheDocument();
+    expect(editorChip('Rose-gated')).toBeInTheDocument();
   });
 
   it('chip composes with search and LEVEL sort, and deactivating restores the roster', () => {
@@ -240,7 +241,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🌹 Rose-gated');
+    applyFilters('Rose-gated');
     const lastCall = mockGetFiltered.mock.calls[mockGetFiltered.mock.calls.length - 1];
     expect(lastCall[2]).toBeInstanceOf(Function);
   });
@@ -256,7 +257,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🌹 Rose-gated');
+    applyFilters('Rose-gated');
     expect(screen.getByText(/no rose-gated thieves found/i)).toBeInTheDocument();
   });
 
@@ -317,7 +318,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🌹 Rose-gated', 'Sub-5★');
+    applyFilters('Rose-gated', 'Sub-5★');
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     // rose-gated (skillProgress === 1) AND weapon < 5
     expect(predicate({ ...makeThief('a', 'A'), skillProgress: 1, weaponRarity: 3 })).toBe(true);
@@ -386,10 +387,10 @@ describe('P5xPage', () => {
       rows.map((r) => [...r.querySelectorAll('.filter-chip')].map((b) => b.textContent)),
     ).toEqual([
       ['Sub-5★', 'Under Lv 80'],
-      ['No Outer', 'Inner pending', '💎 Venus-gated'],
+      ['No Outer', 'Inner pending', 'Venus-gated'],
       ['Not activated', 'Unfinished'],
       ['Open slots', 'No build'],
-      ['Under Lv 8', '🌹 Rose-gated'],
+      ['Under Lv 8', 'Rose-gated'],
     ]);
     // Joined pill only on the one-mode facets
     expect(rows.map((r) => r.querySelector('.filter-facet-chips')?.className)).toEqual([
@@ -480,7 +481,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🌹 Rose-gated', 'Sub-5★', 'No Outer', 'Open slots');
+    applyFilters('Rose-gated', 'Sub-5★', 'No Outer', 'Open slots');
     expect(screen.getByText('No thieves match the active filters.')).toBeInTheDocument();
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     const passing = { ...makeThief('a', 'A'), skillProgress: 1, weaponRarity: 3 };
@@ -527,15 +528,44 @@ describe('P5xPage', () => {
     expect(screen.getByText('No thieves with Outer done and Inner pending.')).toBeInTheDocument();
   });
 
-  it('💎 Venus-gated predicate keeps only thieves waiting on the Venus Gem', () => {
+  it('Venus-gated predicate keeps only thieves waiting on the Venus Gem', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    applyFilters('💎 Venus-gated');
+    applyFilters('Venus-gated');
     const predicate = lastPredicate(mock);
     expect(
       [0, 1, 2, 3].map((n) => predicate({ ...makeThief('a', 'A'), mindscapeProgress: n })),
     ).toEqual([false, false, true, false]);
     expect(screen.getByText('No Venus-gated thieves found.')).toBeInTheDocument();
+  });
+
+  it('gate chips lead with their item icons in the editor and the summary pill', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    renderChips(mock);
+    openFilters();
+    const icon = (el: HTMLElement) => el.querySelector('img.filter-chip-icon');
+    expect(icon(editorChip('Venus-gated'))).toHaveAttribute(
+      'src',
+      '/assets/persona-5-phantom-x/items/venus-gem.webp',
+    );
+    expect(icon(editorChip('Rose-gated'))).toHaveAttribute(
+      'src',
+      '/assets/persona-5-phantom-x/items/everlasting-incense.webp',
+    );
+    expect(icon(editorChip('Rose-gated'))).toHaveAttribute('alt', '');
+    expect(icon(editorChip('No Outer'))).toBeNull();
+    expect(editorChip('Rose-gated')).toHaveAttribute(
+      'title',
+      'Show only thieves waiting on Everlasting Incense',
+    );
+    cancelEditor();
+
+    applyFilters('Rose-gated');
+    const pill = screen.getByRole('button', { name: 'Remove filter Skills · Rose-gated' });
+    expect(icon(pill)).toHaveAttribute(
+      'src',
+      '/assets/persona-5-phantom-x/items/everlasting-incense.webp',
+    );
   });
 
   it('Not activated keeps only eligible thieves at stage 0', () => {
@@ -624,12 +654,12 @@ describe('P5xPage', () => {
     openFilters();
     toggleDraft('No Outer');
     expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'true');
-    toggleDraft('💎 Venus-gated');
+    toggleDraft('Venus-gated');
     expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'false');
     expect(editorChip('Inner pending')).toHaveAttribute('aria-pressed', 'false');
-    expect(editorChip('💎 Venus-gated')).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip('Venus-gated')).toHaveAttribute('aria-pressed', 'true');
     toggleDraft('Inner pending');
-    expect(editorChip('💎 Venus-gated')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('Venus-gated')).toHaveAttribute('aria-pressed', 'false');
     expect(editorChip('Inner pending')).toHaveAttribute('aria-pressed', 'true');
     applyEditor();
     const predicate = lastPredicate(mock);
@@ -646,8 +676,8 @@ describe('P5xPage', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
     openFilters();
-    toggleDraft('🌹 Rose-gated', 'Under Lv 8', 'Sub-5★');
-    expect(editorChip('🌹 Rose-gated')).toHaveAttribute('aria-pressed', 'false');
+    toggleDraft('Rose-gated', 'Under Lv 8', 'Sub-5★');
+    expect(editorChip('Rose-gated')).toHaveAttribute('aria-pressed', 'false');
     applyEditor();
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), skillProgress: 0, weaponRarity: 3 })).toBe(true);
@@ -870,7 +900,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🌹 Rose-gated');
+    applyFilters('Rose-gated');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // "Complete the gated skill": live data stops matching mid-edit
@@ -881,7 +911,7 @@ describe('P5xPage', () => {
 
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
-    expect(screen.getByText(/no longer matches Skills · 🌹 Rose-gated/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer matches Skills · Rose-gated/)).toBeInTheDocument();
 
     // ✓ commit releases via the exit animation (fallback timer in jsdom)
     vi.useFakeTimers();
@@ -1077,7 +1107,7 @@ describe('P5xPage', () => {
     }
   });
 
-  it('holds a card that spends the Venus Gem with the Mindscape · 💎 Venus-gated ghost tag until edit commit', () => {
+  it('holds a card that spends the Venus Gem with the Mindscape · Venus-gated ghost tag until edit commit', () => {
     const session = createMockSession();
     const live = { current: [{ ...makeThief('ann', 'Ann Takamaki'), mindscapeProgress: 2 }] };
     const filter = projectionFilter(live);
@@ -1085,7 +1115,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('💎 Venus-gated');
+    applyFilters('Venus-gated');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Edit'));
@@ -1094,7 +1124,7 @@ describe('P5xPage', () => {
     rerender(<P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
 
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
-    expect(screen.getByText(/no longer matches Mindscape · 💎 Venus-gated/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer matches Mindscape · Venus-gated/)).toBeInTheDocument();
 
     vi.useFakeTimers();
     try {

@@ -7,10 +7,17 @@ import { test, expect, type Page } from '@playwright/test';
 // DOM (the markup RosterPageLayout renders) on a game route whose chunk ships
 // controls.css + Modal.css.
 
+// Square stand-in for a gate item icon (the uploads are 128² squares); a data
+// URI keeps the probe off the CDN.
+const ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><circle cx="64" cy="64" r="60" fill="%23a070e0"/></svg>',
+)}`;
+
 const BAR = `
   <div class="filter-bar" style="--filter-chip-accent: var(--color-brand-primary)">
     <button class="filter-chip filter-open-btn">Filters<span class="filter-open-count">1</span></button>
     <button class="filter-chip active filter-summary">Mindscape · No Outer<span class="filter-summary-x">×</span></button>
+    <button class="filter-chip active filter-summary"><img class="filter-chip-icon" src="${ICON}" alt="">Skills · Rose-gated<span class="filter-summary-x">×</span></button>
     <button class="filter-clear-btn">Clear</button>
   </div>`;
 
@@ -25,7 +32,7 @@ const EDITOR = `
             <div class="filter-facet-chips mode-one">
               <button class="filter-chip active">No Outer</button>
               <button class="filter-chip">Inner pending</button>
-              <button class="filter-chip">💎 Venus-gated</button>
+              <button class="filter-chip"><img class="filter-chip-icon" src="${ICON}" alt="">Venus-gated</button>
             </div>
           </div>
           <div class="filter-facet" role="group" aria-label="Core">
@@ -153,4 +160,33 @@ test('narrow editor footer keeps Reset · Cancel · Apply on one line under the 
   expect(sameLine(apply, cancel)).toBe(true);
   expect(sameLine(reset, cancel)).toBe(true);
   expect(count.y + count.height).toBeLessThanOrEqual(cancel.y);
+});
+
+test('a gate item icon sits inside its chip without growing it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mountProbe(page);
+  await openProbeEditor(page);
+  const m = await page.locator('[aria-label="Mindscape"]').evaluate((facet) => {
+    const [plain, , gated] = [...facet.querySelectorAll<HTMLElement>('.filter-chip')];
+    const icon = gated.querySelector('img')!;
+    const fontSize = parseFloat(getComputedStyle(gated).fontSize);
+    const r = (el: Element) => el.getBoundingClientRect();
+    return {
+      plainHeight: r(plain).height,
+      gatedHeight: r(gated).height,
+      iconHeight: r(icon).height,
+      iconWidth: r(icon).width,
+      fontSize,
+      inside: r(icon).top >= r(gated).top && r(icon).bottom <= r(gated).bottom,
+    };
+  });
+  expect(m.gatedHeight).toBe(m.plainHeight);
+  expect(m.iconHeight).toBeCloseTo(m.fontSize * 1.25, 0);
+  expect(m.iconWidth).toBeCloseTo(m.iconHeight, 0);
+  expect(m.inside).toBe(true);
+  const pills = page.locator('.filter-summary');
+  const [a, b] = await pills.evaluateAll((els) =>
+    els.map((el) => el.getBoundingClientRect().height),
+  );
+  expect(b).toBe(a);
 });

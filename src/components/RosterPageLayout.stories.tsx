@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { RosterPageLayout } from './RosterPageLayout';
 import type { RosterViewFilterRow, RosterViewFilters } from '@/hooks/useRosterView';
+import { getP5xItemIconUrl } from '@/lib/imagekit';
 import type { Session } from '@supabase/supabase-js';
 
 const meta = {
@@ -240,8 +241,9 @@ const p5xRows: RosterViewFilterRow[] = [
       },
       {
         key: 'venus',
-        label: '💎 Venus-gated',
-        fullLabel: 'Mindscape · 💎 Venus-gated',
+        label: 'Venus-gated',
+        fullLabel: 'Mindscape · Venus-gated',
+        icon: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/venus-gem.webp'),
         exclusive: false,
         active: false,
         title: 'Show only thieves whose Inner Mindscape waits on a Venus Gem',
@@ -290,11 +292,12 @@ const p5xRows: RosterViewFilterRow[] = [
       },
       {
         key: 'rose',
-        label: '🌹 Rose-gated',
-        fullLabel: 'Skills · 🌹 Rose-gated',
+        label: 'Rose-gated',
+        fullLabel: 'Skills · Rose-gated',
+        icon: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/everlasting-incense.webp'),
         exclusive: false,
         active: false,
-        title: 'Show only rose-gated thieves',
+        title: 'Show only thieves waiting on Everlasting Incense',
         toggle: fn(),
       },
     ],
@@ -303,8 +306,16 @@ const p5xRows: RosterViewFilterRow[] = [
 
 const p5xFilters: RosterViewFilters = {
   accent: 'var(--color-p5x-element-fire)',
-  activeCount: 1,
-  active: [{ key: 'mindscapeOuter', label: 'Mindscape · No Outer', remove: fn() }],
+  activeCount: 2,
+  active: [
+    { key: 'mindscapeOuter', label: 'Mindscape · No Outer', remove: fn() },
+    {
+      key: 'rose',
+      label: 'Skills · Rose-gated',
+      icon: getP5xItemIconUrl('/assets/persona-5-phantom-x/items/everlasting-incense.webp'),
+      remove: fn(),
+    },
+  ],
   clear: fn(),
   open: fn(),
   editor: null,

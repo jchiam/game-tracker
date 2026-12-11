@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { getPreviewStyle, getProgressStyle } from '@/utils/progressGradient';
+import type { InlineIcon } from '@/types';
 
 export interface SegmentedOption {
   value: string;
@@ -11,6 +12,8 @@ export interface SegmentedOption {
    * the accessible name. Defaults to `label`.
    */
   title?: string;
+  /** Image led before the label; does not change the value, tooltip, or accessible name. */
+  icon?: InlineIcon;
 }
 
 interface SegmentedButtonsProps {
@@ -168,6 +171,7 @@ export function SegmentedButtons({
               else onChange(opt.value);
             }}
           >
+            {opt.icon && <img className="segmented-icon" src={opt.icon.src} alt={opt.icon.alt} />}
             {opt.label}
           </button>
         );
