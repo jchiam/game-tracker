@@ -276,7 +276,14 @@ built on the shared modal, from the row descriptors it is given — games SHALL
 NOT render the row or the dialog themselves. The editor SHALL be opened only by
 the summary bar's `Filters` button and SHALL NOT render inline in the page.
 Chips SHALL wrap within a row's chips cell when they exceed the dialog width; a
-joined `one` facet never wraps internally. The chip accent colour is set per
+joined `one` facet never wraps internally. On viewports 600px wide or narrower, each facet's
+label SHALL sit above its chips instead of in the label column, so the chips
+cell spans the full dialog width and the widest joined `one` facet fits without
+horizontal scrolling. Stacked facets SHALL read as distinct clusters: a facet's
+label sits close to its own chips, and consecutive facets (labelled or
+unlabelled rows) are separated by a wider gap and a hairline divider, so a
+label never reads as belonging to the chips above it. Wider viewports keep the
+aligned label column with no dividers. The chip accent colour is set per
 game and applies to every chip in the editor and every summary pill.
 
 #### Scenario: Matrix renders inside the dialog
@@ -298,6 +305,16 @@ game and applies to every chip in the editor and every summary pill.
 
 - **WHEN** a chip in any row is hovered or active
 - **THEN** it uses the same `--filter-chip-accent` colour treatment as every other chip
+
+#### Scenario: Labels stack above chips on narrow viewports
+
+- **WHEN** the filter editor opens on a 375px-wide viewport
+- **THEN** each facet label renders above its chips, every chips cell starts at the dialog's content edge, and the editor body does not scroll horizontally
+
+#### Scenario: Stacked facets are visually separated
+
+- **WHEN** the filter editor shows two or more facets on a 375px-wide viewport
+- **THEN** each facet after the first carries a top divider, and the space between one facet's chips and the next facet's label is larger than the space between a label and its own chips
 
 ### Requirement: Filter editor edits a draft
 

@@ -674,6 +674,36 @@
   grid-column: 1 / -1;
 }
 
+/* Narrow dialogs: a joined `one` facet never wraps, so the label column would
+   starve it (P5X's three-chip Mindscape facet overflows at 375px). Each label
+   stacks above its chips and the chips cell takes the full dialog width. */
+@media (max-width: 600px) {
+  /* Stacked rows lose the label column that grouped them, so each facet is
+     its own cluster: label tight to its chips, a wider gap plus a hairline
+     divider between facets. */
+  .filter-row {
+    grid-template-columns: 1fr;
+    row-gap: var(--spacing-sm);
+  }
+
+  .filter-facet {
+    row-gap: var(--spacing-xs);
+  }
+
+  .filter-facet + .filter-facet {
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid var(--color-ui-border);
+  }
+
+  .filter-facet-label {
+    text-align: start;
+  }
+
+  .filter-facet-chips {
+    grid-column: 1;
+  }
+}
+
 /* Exclusive chip in an `any` facet: a divider separates it from the siblings
    it cannot combine with. */
 .filter-facet-divider {

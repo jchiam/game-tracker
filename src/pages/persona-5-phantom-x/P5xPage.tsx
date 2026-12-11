@@ -18,10 +18,11 @@ import type { Session } from '@supabase/supabase-js';
 /**
  * Roster filter facets — every grindable progression bottleneck, one labelled
  * facet per card-summary dimension in Weapon → Mindscape → Revelations →
- * Skills order (roster-predicate-filter). Mindscape and Skills are 0/1/2
- * milestone fields whose "not started" / "stuck at milestone 1" states are
- * disjoint, so those facets are `one` (radio-exclusive). Chip labels name the
- * missing progression; the facet label supplies the dimension.
+ * Skills order (roster-predicate-filter). Mindscape (0–3) and Skills (0–2) are
+ * milestone fields whose per-milestone states are disjoint, so those facets are
+ * `one` (radio-exclusive). Each ends on a rare-item gate chip — 💎 Venus-gated
+ * (Inner waits on the Venus Gem) and 🌹 Rose-gated. Chip labels name the missing
+ * progression; the facet label supplies the dimension.
  */
 const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
   {
@@ -59,10 +60,17 @@ const FILTER_FACETS: RosterFilterEntry<P5xTrackedThief>[] = [
       },
       {
         key: 'mindscapeInner',
-        label: 'No Inner',
+        label: 'Inner pending',
         predicate: (t) => t.mindscapeProgress === 1,
-        onTitle: 'Show only thieves with Outer Mindscape done but Inner not',
+        onTitle: 'Show only thieves with Outer Mindscape done and Inner pending',
         noMatch: 'No thieves with Outer done and Inner pending.',
+      },
+      {
+        key: 'venus',
+        label: '💎 Venus-gated',
+        predicate: (t) => t.mindscapeProgress === 2,
+        onTitle: 'Show only thieves whose Inner Mindscape waits on a Venus Gem',
+        noMatch: 'No Venus-gated thieves found.',
       },
     ],
   },

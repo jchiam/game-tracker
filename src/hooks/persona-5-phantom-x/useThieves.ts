@@ -68,7 +68,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
   const updateLevel = makeFieldUpdater('level', { clamp: [1, 100] }); // absolute range; the live cap (p5xLevelCap) never clamps
   const updateAwareness = makeFieldUpdater('awareness', { clamp: [0, 6] });
   const toggleFavorite = makeFieldUpdater('isFavorited');
-  const updateMindscapeProgress = makeFieldUpdater('mindscapeProgress', { clamp: [0, 2] });
+  const updateMindscapeProgress = makeFieldUpdater('mindscapeProgress', { clamp: [0, 3] });
   const updateMindscapeCoreProgress = makeFieldUpdater('mindscapeCoreProgress', { clamp: [0, 5] });
   const updateWeaponRarity = makeFieldUpdater('weaponRarity');
   const updateWeaponLevel = makeFieldUpdater('weaponLevel', { clamp: [1, 80] });

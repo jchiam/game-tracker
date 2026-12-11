@@ -386,7 +386,7 @@ describe('P5xPage', () => {
       rows.map((r) => [...r.querySelectorAll('.filter-chip')].map((b) => b.textContent)),
     ).toEqual([
       ['Sub-5★', 'Under Lv 80'],
-      ['No Outer', 'No Inner'],
+      ['No Outer', 'Inner pending', '💎 Venus-gated'],
       ['Not activated', 'Unfinished'],
       ['Open slots', 'No build'],
       ['Under Lv 8', '🌹 Rose-gated'],
@@ -399,10 +399,10 @@ describe('P5xPage', () => {
       'filter-facet-chips mode-any',
       'filter-facet-chips mode-one',
     ]);
-    expect(editor.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(10);
+    expect(editor.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(11);
   });
 
-  it('No Outer predicate keeps thieves without Outer Mindscape and drops Outer/Inner', () => {
+  it('No Outer predicate keeps thieves without Outer Mindscape and drops every later stage', () => {
     const thieves = [makeThief('ann-takamaki', 'Ann Takamaki')];
     const mockGetFiltered = vi.fn().mockReturnValue(thieves);
     vi.mocked(useThieves).mockReturnValue({
@@ -418,6 +418,7 @@ describe('P5xPage', () => {
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 0 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 1 })).toBe(false);
     expect(predicate({ ...makeThief('c', 'C'), mindscapeProgress: 2 })).toBe(false);
+    expect(predicate({ ...makeThief('d', 'D'), mindscapeProgress: 3 })).toBe(false);
   });
 
   it('Open slots predicate keeps open slots, treats a set-less card as empty, drops a full loadout', () => {
@@ -514,15 +515,27 @@ describe('P5xPage', () => {
     expect(screen.getByText('No thieves with a weapon below Lv 80.')).toBeInTheDocument();
   });
 
-  it('No Inner predicate keeps only thieves stuck at Outer', () => {
+  it('Inner pending predicate keeps only thieves stuck at Outer', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    applyFilters('No Inner');
+    applyFilters('Inner pending');
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 0 })).toBe(false);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 1 })).toBe(true);
     expect(predicate({ ...makeThief('c', 'C'), mindscapeProgress: 2 })).toBe(false);
+    expect(predicate({ ...makeThief('d', 'D'), mindscapeProgress: 3 })).toBe(false);
     expect(screen.getByText('No thieves with Outer done and Inner pending.')).toBeInTheDocument();
+  });
+
+  it('💎 Venus-gated predicate keeps only thieves waiting on the Venus Gem', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    renderChips(mock);
+    applyFilters('💎 Venus-gated');
+    const predicate = lastPredicate(mock);
+    expect(
+      [0, 1, 2, 3].map((n) => predicate({ ...makeThief('a', 'A'), mindscapeProgress: n })),
+    ).toEqual([false, false, true, false]);
+    expect(screen.getByText('No Venus-gated thieves found.')).toBeInTheDocument();
   });
 
   it('Not activated keeps only eligible thieves at stage 0', () => {
@@ -611,16 +624,20 @@ describe('P5xPage', () => {
     openFilters();
     toggleDraft('No Outer');
     expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'true');
-    toggleDraft('No Inner');
+    toggleDraft('💎 Venus-gated');
     expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'false');
-    expect(editorChip('No Inner')).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip('Inner pending')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('💎 Venus-gated')).toHaveAttribute('aria-pressed', 'true');
+    toggleDraft('Inner pending');
+    expect(editorChip('💎 Venus-gated')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('Inner pending')).toHaveAttribute('aria-pressed', 'true');
     applyEditor();
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 1 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 0 })).toBe(false);
     openFilters();
-    toggleDraft('No Inner');
-    expect(editorChip('No Inner')).toHaveAttribute('aria-pressed', 'false');
+    toggleDraft('Inner pending');
+    expect(editorChip('Inner pending')).toHaveAttribute('aria-pressed', 'false');
     applyEditor();
     expect(mock.mock.calls.at(-1)![2]).toBeUndefined();
   });
@@ -1028,7 +1045,7 @@ describe('P5xPage', () => {
     }
   });
 
-  it('holds a card that completes Inner Mindscape with the Mindscape · No Inner ghost tag until edit commit', () => {
+  it('holds a card that reaches the Venus gate with the Mindscape · Inner pending ghost tag until edit commit', () => {
     const session = createMockSession();
     const live = { current: [{ ...makeThief('ann', 'Ann Takamaki'), mindscapeProgress: 1 }] };
     const filter = projectionFilter(live);
@@ -1036,7 +1053,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('No Inner');
+    applyFilters('Inner pending');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Edit'));
@@ -1045,7 +1062,39 @@ describe('P5xPage', () => {
     rerender(<P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
 
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
-    expect(screen.getByText(/no longer matches Mindscape · No Inner/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer matches Mindscape · Inner pending/)).toBeInTheDocument();
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByTitle('Done editing'));
+      expect(container.querySelector('.game-card.is-exiting')).not.toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+      expect(screen.queryByText('Ann Takamaki')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('holds a card that spends the Venus Gem with the Mindscape · 💎 Venus-gated ghost tag until edit commit', () => {
+    const session = createMockSession();
+    const live = { current: [{ ...makeThief('ann', 'Ann Takamaki'), mindscapeProgress: 2 }] };
+    const filter = projectionFilter(live);
+    mockRoster(live, filter);
+    const { rerender, container } = renderWithProviders(
+      <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    applyFilters('💎 Venus-gated');
+    expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Edit'));
+    live.current = [{ ...makeThief('ann', 'Ann Takamaki'), mindscapeProgress: 3 }];
+    mockRoster(live, filter);
+    rerender(<P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+
+    expect(container.querySelector('.game-card.is-held')).not.toBeNull();
+    expect(screen.getByText(/no longer matches Mindscape · 💎 Venus-gated/)).toBeInTheDocument();
 
     vi.useFakeTimers();
     try {

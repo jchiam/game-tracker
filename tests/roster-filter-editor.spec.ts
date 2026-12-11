@@ -24,7 +24,15 @@ const EDITOR = `
             <span class="filter-facet-label">Mindscape</span>
             <div class="filter-facet-chips mode-one">
               <button class="filter-chip active">No Outer</button>
-              <button class="filter-chip">No Inner</button>
+              <button class="filter-chip">Inner pending</button>
+              <button class="filter-chip">💎 Venus-gated</button>
+            </div>
+          </div>
+          <div class="filter-facet" role="group" aria-label="Core">
+            <span class="filter-facet-label">Core</span>
+            <div class="filter-facet-chips mode-one">
+              <button class="filter-chip">Not activated</button>
+              <button class="filter-chip">Unfinished</button>
             </div>
           </div>
         </div>
@@ -51,6 +59,17 @@ async function mountProbe(page: Page) {
   }, BAR);
 }
 
+// Inserts the editor and waits out its entry animations (overlay fade-in,
+// dialog slide-up): measuring mid-slide reads boxes from different frames.
+async function openProbeEditor(page: Page) {
+  await page.evaluate((editor) => {
+    document.getElementById('filter-probe')!.insertAdjacentHTML('beforeend', editor);
+  }, EDITOR);
+  await page
+    .locator('.modal-overlay')
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+}
+
 const gridTop = (page: Page) =>
   page.locator('#filter-probe .probe-grid').evaluate((el) => el.getBoundingClientRect().top);
 
@@ -60,9 +79,7 @@ for (const width of [375, 1280]) {
     await mountProbe(page);
     const before = await gridTop(page);
 
-    await page.evaluate((editor) => {
-      document.getElementById('filter-probe')!.insertAdjacentHTML('beforeend', editor);
-    }, EDITOR);
+    await openProbeEditor(page);
     await expect(page.locator('.filter-editor')).toBeVisible();
     expect(await gridTop(page)).toBe(before);
 
@@ -74,14 +91,55 @@ for (const width of [375, 1280]) {
   });
 }
 
+test('the widest facet (the Mindscape trio) fits the editor at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mountProbe(page);
+  await openProbeEditor(page);
+  const body = page.locator('.filter-editor-body');
+  await expect(body).toBeVisible();
+  const { scrollWidth, clientWidth } = await body.evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  const chips = page.locator('[aria-label="Mindscape"] .filter-chip');
+  await expect(chips).toHaveCount(3);
+  const tops = await chips.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
+  // The label stacks above its chips on phones instead of taking a column.
+  const label = await page.locator('[aria-label="Mindscape"] .filter-facet-label').boundingBox();
+  expect(label!.y + label!.height).toBeLessThanOrEqual(tops[0]);
+});
+
+test('stacked facets read as separate clusters at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mountProbe(page);
+  await openProbeEditor(page);
+  const m = await page.locator('.filter-row').evaluate((row) => {
+    const [a, b] = [...row.querySelectorAll<HTMLElement>('.filter-facet')];
+    const box = (el: Element) => el.getBoundingClientRect();
+    return {
+      firstBorder: getComputedStyle(a).borderTopWidth,
+      secondBorder: getComputedStyle(b).borderTopWidth,
+      labelToChips:
+        box(a.querySelector('.filter-facet-chips')!).top -
+        box(a.querySelector('.filter-facet-label')!).bottom,
+      facetToFacet:
+        box(b.querySelector('.filter-facet-label')!).top -
+        box(a.querySelector('.filter-facet-chips')!).bottom,
+    };
+  });
+  expect(m.firstBorder).toBe('0px');
+  expect(m.secondBorder).toBe('1px');
+  expect(m.facetToFacet).toBeGreaterThan(m.labelToChips * 2);
+});
+
 test('narrow editor footer keeps Reset · Cancel · Apply on one line under the count', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await mountProbe(page);
-  await page.evaluate((editor) => {
-    document.getElementById('filter-probe')!.insertAdjacentHTML('beforeend', editor);
-  }, EDITOR);
+  await openProbeEditor(page);
 
   const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
   const count = await box('.filter-editor-count');
