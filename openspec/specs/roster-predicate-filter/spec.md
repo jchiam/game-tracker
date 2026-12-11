@@ -281,8 +281,8 @@ label}`.
 
 #### Scenario: Ghost tag for a bare chip is unchanged
 
-- **WHEN** bare chip "🐹 Gated" is active and a rendered entity's live data stops matching it
-- **THEN** the held card's ghost tag reads `no longer matches 🐹 Gated`
+- **WHEN** bare chip "Pass-gated" is active and a rendered entity's live data stops matching it
+- **THEN** the held card's ghost tag reads `no longer matches Pass-gated`
 
 ### Requirement: Filter row within the filter editor
 
@@ -433,8 +433,8 @@ selection immediately without opening the editor.
 
 #### Scenario: Pills use facet-composed labels
 
-- **WHEN** "No Outer" (facet "Mindscape") and bare chip "🐹 Gated" are applied
-- **THEN** the bar shows pills `Mindscape · No Outer` and `🐹 Gated`, in declaration order
+- **WHEN** "No Outer" (facet "Mindscape") and bare chip "Pass-gated" are applied
+- **THEN** the bar shows pills `Mindscape · No Outer` and `Pass-gated`, in declaration order
 
 #### Scenario: One pill per chip in a shared facet
 

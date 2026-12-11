@@ -8,7 +8,7 @@ import { calculateRevelationScore } from '@/utils/revelationScoring';
 
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
-  getP5xItemIconUrl: (path: string) => path,
+  getItemIconUrl: (path: string) => path,
 }));
 
 function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {

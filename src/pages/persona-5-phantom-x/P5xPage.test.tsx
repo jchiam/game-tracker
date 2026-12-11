@@ -27,7 +27,7 @@ vi.mock('@/hooks/persona-5-phantom-x/useParties', () => ({
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
   getAvatarUrl: (path: string) => path,
-  getP5xItemIconUrl: (path: string) => path,
+  getItemIconUrl: (path: string) => path,
 }));
 
 import { useThieves } from '@/hooks/persona-5-phantom-x/useThieves';

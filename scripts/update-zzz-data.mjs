@@ -10,6 +10,9 @@
 //   - disc suit icons → ImageKit: /zenless_zone_zero/disc-suits
 //   - W-Engine icons → ImageKit: /zenless_zone_zero/wengines
 //   - Bangboo icons → ImageKit: /zenless_zone_zero/bangboos
+//   - gate item icons → ImageKit: /zenless_zone_zero/items (Hamster Cage Pass,
+//     HoYoWiki item icon — table in scripts/lib/zzz-items.mjs, shared step in
+//     scripts/lib/item-icons.mjs). A failed icon warns, never aborts.
 //
 // Source notes: Hakush.in and its nankoa.cc revival are dead (NXDOMAIN, verified
 // 2026-08-16); the Enka store is the maintained community source. Fallback if the
@@ -29,6 +32,7 @@
 //   node scripts/update-zzz-data.mjs --reupload-discs     # force reupload disc suit icons
 //   node scripts/update-zzz-data.mjs --reupload-wengines  # force reupload W-Engine icons
 //   node scripts/update-zzz-data.mjs --reupload-bangboos  # force reupload Bangboo icons
+//   node scripts/update-zzz-data.mjs --reupload-items     # force reupload gate item icons
 
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import { resolve } from 'path';
@@ -44,6 +48,8 @@ import {
   formatDiff,
   generatedHeader,
 } from './lib/pipeline.mjs';
+import { ensureItemIcons } from './lib/item-icons.mjs';
+import { GAME as ZZZ_GAME, GATE_ITEMS } from './lib/zzz-items.mjs';
 
 const ENKA_STORE_BASE = 'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz';
 const ENKA_CDN_BASE = 'https://enka.network';
@@ -71,11 +77,18 @@ const FANDOM_A_RANK_CATEGORY = 'Category:A-Rank Combat Bangboo';
 loadLocalEnv();
 const { ensureAsset } = initImageKit();
 
-const { flags: reuploadFlags } = parseReuploadFlags(['agents', 'discs', 'wengines', 'bangboos']);
+const { flags: reuploadFlags } = parseReuploadFlags([
+  'agents',
+  'discs',
+  'wengines',
+  'bangboos',
+  'items',
+]);
 const reuploadAgents = reuploadFlags.agents;
 const reuploadDiscs = reuploadFlags.discs;
 const reuploadWEngines = reuploadFlags.wengines;
 const reuploadBangboos = reuploadFlags.bangboos;
+const reuploadItems = reuploadFlags.items;
 
 async function loadExistingAgents() {
   const filePath = resolve(ROOT, 'src/data/zenless-zone-zero/agents.ts');
@@ -707,6 +720,20 @@ async function main() {
   if (failedBangbooIcons.length > 0) {
     console.warn(`  Missing Bangboo icons: ${failedBangbooIcons.join(', ')}`);
   }
+
+  // Keep this step last: every catalog is already written above, so a failed
+  // icon only warns and can never block catalog regeneration (zzz-data-pipeline
+  // "Hamster Cage Pass item icon").
+  console.log('\nGate item icons:');
+  const items = await ensureItemIcons({
+    game: ZZZ_GAME,
+    items: GATE_ITEMS,
+    ensureAsset,
+    download: downloadImage,
+    reupload: reuploadItems,
+  });
+  console.log(`  Items   : ${items.uploaded} icons uploaded`);
+  if (items.failed.length > 0) console.warn(`  Missing item icons: ${items.failed.join(', ')}`);
 }
 
 main().catch((e) => {

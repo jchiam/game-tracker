@@ -28,6 +28,7 @@ vi.mock('@/lib/imagekit', () => ({
   getZzzAgentAvatarUrl: (path: string) => path,
   getZzzDiscSuitIconUrl: (path: string) => path,
   getZzzWEngineIconUrl: (path: string) => path,
+  getItemIconUrl: (path: string) => path,
 }));
 
 import { useAgents } from '@/hooks/zenless-zone-zero/useAgents';
@@ -215,7 +216,7 @@ describe('ZzzPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Lv11' }));
     expect(updateSkillProgress).toHaveBeenCalledWith('1191', 1);
-    await user.click(screen.getByRole('button', { name: 'Pass Lv12' }));
+    await user.click(screen.getByRole('button', { name: 'Pass Lv12 — Hamster Cage Pass' }));
     expect(updateSkillProgress).toHaveBeenLastCalledWith('1191', 2);
   });
 
@@ -269,7 +270,7 @@ describe('ZzzPage', () => {
     );
   });
 
-  it('renders the 🐹 Gated filter chip and passes the predicate when active', () => {
+  it('renders the Pass-gated filter chip and passes the predicate when active', () => {
     const session = createMockSession();
     const gated = { ...makeAgent('1191', 'Ellen'), skillProgress: 1 };
     const maxed = { ...makeAgent('1041', 'Soldier 11'), skillProgress: 2 };
@@ -297,20 +298,34 @@ describe('ZzzPage', () => {
 
     // In the editor the chip sits in a bare-chip row with no label or group role
     openFilters();
-    const chip = editorChip('🐹 Gated');
+    const chip = editorChip('Pass-gated');
     expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(chip).toHaveAttribute('title', 'Show only agents waiting on Hamster Cage Passes');
+    // The Hamster Cage Pass icon leads the chip as a decorative image
+    const icon = (el: HTMLElement) => el.querySelector('img.filter-chip-icon');
+    expect(icon(chip)).toHaveAttribute(
+      'src',
+      '/assets/zenless-zone-zero/items/hamster-cage-pass.webp',
+    );
+    expect(icon(chip)).toHaveAttribute('alt', '');
     expect(within(filterEditor()).queryByRole('group')).toBeNull();
     expect(chip.closest('.filter-facet')).toHaveClass('is-unlabelled');
     expect(chip.closest('.filter-facet')!.querySelector('.filter-facet-label')).toBeNull();
     cancelEditor();
 
     // Applying narrows to the Pass-gated agent
-    applyFilters('🐹 Gated');
+    applyFilters('Pass-gated');
     expect(screen.getByText('Ellen')).toBeInTheDocument();
     expect(screen.queryByText('Soldier 11')).not.toBeInTheDocument();
 
     // Removing the applied pill restores the full roster
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter 🐹 Gated' }));
+    // The applied pill keeps the icon; its accessible name is the text label alone
+    const pill = screen.getByRole('button', { name: 'Remove filter Pass-gated' });
+    expect(icon(pill)).toHaveAttribute(
+      'src',
+      '/assets/zenless-zone-zero/items/hamster-cage-pass.webp',
+    );
+    fireEvent.click(pill);
     expect(screen.getByText('Soldier 11')).toBeInTheDocument();
   });
 
@@ -332,7 +347,7 @@ describe('ZzzPage', () => {
       getFilteredRoster,
     });
     renderWithProviders(<ZzzPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
-    applyFilters('🐹 Gated');
+    applyFilters('Pass-gated');
     expect(screen.getByText('No Pass-gated agents found.')).toBeInTheDocument();
   });
 
@@ -364,7 +379,7 @@ describe('ZzzPage', () => {
     const { rerender, container } = renderWithProviders(
       <ZzzPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    applyFilters('🐹 Gated');
+    applyFilters('Pass-gated');
     expect(screen.getByText('Ellen')).toBeInTheDocument();
 
     // "Spend the Passes": live data stops matching mid-edit
@@ -375,7 +390,7 @@ describe('ZzzPage', () => {
 
     expect(screen.getByText('Ellen')).toBeInTheDocument();
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
-    expect(screen.getByText(/no longer matches 🐹 Gated/)).toBeInTheDocument();
+    expect(screen.getByText(/no longer matches Pass-gated$/)).toBeInTheDocument();
 
     // ✓ commit releases via the exit animation (fallback timer in jsdom)
     vi.useFakeTimers();

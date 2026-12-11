@@ -1,5 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { getItemIconUrl } from '@/lib/imagekit';
+
+// Gate item icon led before a filter chip's text (decorative; see gate-item-icons).
+const PASS_ICON = getItemIconUrl('/assets/zenless-zone-zero/items/hamster-cage-pass.webp');
 
 const meta = {
   title: 'Design System/Control Patterns',
@@ -165,10 +169,12 @@ export const FilterChips: Story = {
         <div className="filter-facet is-unlabelled">
           <div className="filter-facet-chips mode-any">
             <button className="filter-chip" aria-pressed="false">
-              🐹 Gated
+              <img className="filter-chip-icon" src={PASS_ICON} alt="" />
+              Pass-gated
             </button>
             <button className="filter-chip active" aria-pressed="true">
-              🐹 Gated (active)
+              <img className="filter-chip-icon" src={PASS_ICON} alt="" />
+              Pass-gated (active)
             </button>
           </div>
         </div>

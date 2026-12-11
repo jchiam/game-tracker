@@ -12,7 +12,8 @@ import {
   type RevelationSlot,
 } from '@/data/persona-5-phantom-x/revelations';
 import { hasRevelationPreferences } from '@/utils/revelationScoring';
-import { GATE_ITEMS, gateItemIconUrl } from '@/pages/persona-5-phantom-x/gateItems';
+import { gateItemIconUrl } from '@/lib/gateItems';
+import { GATE_ITEMS } from '@/pages/persona-5-phantom-x/gateItems';
 import type { P5xTrackedThief } from '@/types';
 import type { Session } from '@supabase/supabase-js';
 

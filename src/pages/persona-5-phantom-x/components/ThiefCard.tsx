@@ -19,11 +19,8 @@ import { getProgressStyle } from '@/utils/progressGradient';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
 import { p5xLevelCap } from '@/utils/p5xLevelCap';
 import { ScoreBadge } from '@/components/ScoreBadge';
-import {
-  GATE_ITEMS,
-  decorativeGateIcon,
-  namedGateIcon,
-} from '@/pages/persona-5-phantom-x/gateItems';
+import { decorativeGateIcon, namedGateIcon } from '@/lib/gateItems';
+import { GATE_ITEMS } from '@/pages/persona-5-phantom-x/gateItems';
 import './ThiefCard.css';
 
 const AWARENESS_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((a) => ({ value: String(a), label: `A${a}` }));

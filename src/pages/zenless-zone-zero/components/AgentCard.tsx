@@ -10,6 +10,8 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
+import { decorativeGateIcon, namedGateIcon } from '@/lib/gateItems';
+import { GATE_ITEMS } from '@/pages/zenless-zone-zero/gateItems';
 import { getProgressStyle } from '@/utils/progressGradient';
 import { calculateZzzBuildScore } from '@/utils/zzzBuildScore';
 import { ALL_ZZZ_DISC_SUITS } from '@/data/zenless-zone-zero/disc_suits';
@@ -52,8 +54,16 @@ const CORE_SKILL_OPTIONS = [1, 2, 3, 4, 5, 6].map((c) => ({
 // active milestone returns to 0.
 const SKILL_OPTIONS = [
   { value: '1', label: 'Lv11' },
-  { value: '2', label: 'Pass Lv12' },
+  {
+    value: '2',
+    label: 'Pass Lv12',
+    title: 'Pass Lv12 — Hamster Cage Pass',
+    icon: decorativeGateIcon(GATE_ITEMS.hamsterCagePass),
+  },
 ];
+
+// The Pass-gated summary chip reads "Gated", so its icon names the item.
+const PASS_CHIP_ICON = namedGateIcon(GATE_ITEMS.hamsterCagePass);
 
 interface AgentCardProps {
   agent: ZzzTrackedAgent;
@@ -197,7 +207,8 @@ export function AgentCard({
           />
           {agent.skillProgress > 0 && (
             <StatChip
-              label={agent.skillProgress === 2 ? 'Skills ✓' : '🐹 Gated'}
+              label={agent.skillProgress === 2 ? 'Skills ✓' : 'Gated'}
+              icon={passGated ? PASS_CHIP_ICON : undefined}
               style={{ color: skillsPs.color, borderColor: skillsPs.borderColor }}
             />
           )}

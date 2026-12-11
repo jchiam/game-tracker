@@ -8,6 +8,8 @@ import { DiscEditorModal } from './components/DiscEditorModal';
 import { WEngineEditorModal } from './components/WEngineEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { gateItemIconUrl } from '@/lib/gateItems';
+import { GATE_ITEMS } from '@/pages/zenless-zone-zero/gateItems';
 import { calculateZzzBuildScore } from '@/utils/zzzBuildScore';
 import type { ZzzDiscSlot } from '@/data/zenless-zone-zero/discs';
 import type { ZzzTrackedAgent } from '@/types';
@@ -18,9 +20,10 @@ import './ZzzPage.css';
 const FILTER_CHIPS: RosterFilterChip<ZzzTrackedAgent>[] = [
   {
     key: 'pass',
-    label: '🐹 Gated',
+    label: 'Pass-gated',
+    icon: gateItemIconUrl(GATE_ITEMS.hamsterCagePass),
     predicate: (a) => a.skillProgress === 1,
-    onTitle: 'Show only Pass-gated agents',
+    onTitle: 'Show only agents waiting on Hamster Cage Passes',
     noMatch: 'No Pass-gated agents found.',
   },
 ];
