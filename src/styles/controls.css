@@ -548,35 +548,31 @@
   gap: var(--spacing-sm);
 }
 
-/* Roster predicate-filter block (used by every game gate). Accent comes from
-   the `--filter-chip-accent` custom property set per game on `.filter-block`.
-   A multi-row block gets a disclosure header (`.filter-header`: the Filters
-   toggle plus, while collapsed, removable summary pills for the active chips);
-   the matrix itself is `.filter-row` — label column + chips column — with one
-   `.filter-facet` per declared facet or run of bare chips (Chip Facet in
-   CONTEXT.md). */
-.filter-block {
+/* Roster predicate filters (used by every game gate). Accent comes from the
+   `--filter-chip-accent` custom property set per game on `.filter-bar` and on
+   the editor's `.filter-row`. The page shows only the summary bar
+   (`.filter-bar`: the Filters button, one removable pill per applied chip,
+   Clear); the matrix lives in the filter editor dialog — `.filter-row`, a
+   label column + chips column, with one `.filter-facet` per declared facet or
+   run of bare chips (Chip Facet in CONTEXT.md). Chip toggles there edit a
+   draft until Apply. */
+.filter-bar {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: var(--spacing-xs);
   width: 100%;
 }
 
-.filter-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-
-.filter-toggle,
+.filter-open-btn,
 .filter-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
 }
 
-.filter-toggle-count {
+.filter-open-count {
   padding: 0 var(--spacing-xs);
   border-radius: var(--border-radius-full);
   background: color-mix(in srgb, var(--filter-chip-accent) 25%, transparent);
@@ -585,17 +581,57 @@
   line-height: 1.6;
 }
 
-.filter-toggle-chevron {
-  display: inline-block;
-  transition: transform var(--transition-fast);
-}
-
-.filter-toggle[aria-expanded='true'] .filter-toggle-chevron {
-  transform: rotate(180deg);
-}
-
 .filter-summary-x {
   opacity: 0.7;
+}
+
+/* Text-style action (bar Clear, editor Reset) — quieter than a chip. */
+.filter-clear-btn {
+  height: 32px;
+  padding: 0 var(--spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: var(--typography-font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: color var(--transition-fast);
+}
+
+.filter-clear-btn:hover {
+  color: var(--color-text-primary);
+}
+
+/* Filter editor dialog: the matrix scrolls inside `.modal-body`; the footer
+   reads the draft's match count, then Reset · Cancel · Apply. */
+.modal-content.filter-editor {
+  max-width: 560px;
+}
+
+.filter-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+}
+
+.filter-editor-count {
+  margin-inline-end: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--typography-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow dialogs: the count takes its own line so Reset · Cancel · Apply
+   stay together, right-aligned, instead of Apply wrapping alone. */
+@media (max-width: 600px) {
+  .filter-editor-footer {
+    justify-content: flex-end;
+  }
+
+  .filter-editor-count {
+    flex-basis: 100%;
+  }
 }
 
 .filter-row {

@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ZzzPage } from './ZzzPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import type { ZzzTrackedAgent, Party } from '@/types';
+import {
+  applyFilters,
+  cancelEditor,
+  editorChip,
+  filterEditor,
+  filtersButton,
+  openFilters,
+} from '@/test/filters';
 
 vi.mock('@/hooks/zenless-zone-zero/useAgents', () => ({
   useAgents: vi.fn(),
@@ -281,23 +289,28 @@ describe('ZzzPage', () => {
     });
     renderWithProviders(<ZzzPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
 
-    // Chip present, both agents shown while inactive
-    const chip = screen.getByRole('button', { name: '🐹 Gated' });
-    // One row → no collapsible disclosure, and a bare-chip row carries no label or group role
-    expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
-    expect(screen.queryByRole('group')).toBeNull();
-    expect(chip.closest('.filter-facet')).toHaveClass('is-unlabelled');
-    expect(chip.closest('.filter-facet')!.querySelector('.filter-facet-label')).toBeNull();
+    // Summary bar shows the Filters button; the chip matrix lives only in the editor
+    expect(filtersButton()).toBeInTheDocument();
+    expect(document.querySelector('.filter-row')).toBeNull();
     expect(screen.getByText('Ellen')).toBeInTheDocument();
     expect(screen.getByText('Soldier 11')).toBeInTheDocument();
 
-    // Activating narrows to the Pass-gated agent
-    fireEvent.click(chip);
+    // In the editor the chip sits in a bare-chip row with no label or group role
+    openFilters();
+    const chip = editorChip('🐹 Gated');
+    expect(chip).toHaveAttribute('aria-pressed', 'false');
+    expect(within(filterEditor()).queryByRole('group')).toBeNull();
+    expect(chip.closest('.filter-facet')).toHaveClass('is-unlabelled');
+    expect(chip.closest('.filter-facet')!.querySelector('.filter-facet-label')).toBeNull();
+    cancelEditor();
+
+    // Applying narrows to the Pass-gated agent
+    applyFilters('🐹 Gated');
     expect(screen.getByText('Ellen')).toBeInTheDocument();
     expect(screen.queryByText('Soldier 11')).not.toBeInTheDocument();
 
-    // Deactivating restores the full roster
-    fireEvent.click(chip);
+    // Removing the applied pill restores the full roster
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter 🐹 Gated' }));
     expect(screen.getByText('Soldier 11')).toBeInTheDocument();
   });
 
@@ -319,7 +332,7 @@ describe('ZzzPage', () => {
       getFilteredRoster,
     });
     renderWithProviders(<ZzzPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: '🐹 Gated' }));
+    applyFilters('🐹 Gated');
     expect(screen.getByText('No Pass-gated agents found.')).toBeInTheDocument();
   });
 
@@ -351,7 +364,7 @@ describe('ZzzPage', () => {
     const { rerender, container } = renderWithProviders(
       <ZzzPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '🐹 Gated' }));
+    applyFilters('🐹 Gated');
     expect(screen.getByText('Ellen')).toBeInTheDocument();
 
     // "Spend the Passes": live data stops matching mid-edit

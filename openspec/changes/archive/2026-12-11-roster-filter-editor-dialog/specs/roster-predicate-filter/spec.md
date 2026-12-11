@@ -1,0 +1,310 @@
+## ADDED Requirements
+
+### Requirement: Filter row within the filter editor
+
+When a game declares predicate filter chips, the shared layout SHALL render the
+filter row (the facet matrix, see "Chip facets") inside a filter editor dialog
+built on the shared modal, from the row descriptors it is given — games SHALL
+NOT render the row or the dialog themselves. The editor SHALL be opened only by
+the summary bar's `Filters` button and SHALL NOT render inline in the page.
+Chips SHALL wrap within a row's chips cell when they exceed the dialog width; a
+joined `one` facet never wraps internally. The chip accent colour is set per
+game and applies to every chip in the editor and every summary pill.
+
+#### Scenario: Matrix renders inside the dialog
+
+- **WHEN** the user activates the `Filters` button
+- **THEN** a dialog titled `Filters` opens containing the facet matrix, and no matrix exists in the page outside it
+
+#### Scenario: Opening the editor does not move the grid
+
+- **WHEN** the filter editor opens or closes
+- **THEN** the card grid's vertical position is unchanged
+
+#### Scenario: Filter row wraps on narrow viewports
+
+- **WHEN** an `any` facet's chips exceed the width of the chips cell
+- **THEN** they wrap onto a further line inside that cell; the label column and the other rows are unaffected
+
+#### Scenario: Facet chips take the row accent
+
+- **WHEN** a chip in any row is hovered or active
+- **THEN** it uses the same `--filter-chip-accent` colour treatment as every other chip
+
+### Requirement: Filter editor edits a draft
+
+On open, the filter editor SHALL copy the applied chip selection into a draft.
+Chip toggles in the editor, including facet exclusivity, SHALL change only the
+draft; the roster SHALL NOT re-project while the editor is open. **Apply**
+SHALL make the draft the applied selection and close the editor. **Cancel**,
+Esc, and the backdrop SHALL discard the draft and close. **Reset** SHALL clear
+every chip in the draft without closing. Reopening SHALL start from the
+applied selection.
+
+#### Scenario: Draft toggle leaves the roster unchanged
+
+- **WHEN** the editor is open and the user activates an inactive chip
+- **THEN** the chip shows as active in the editor and the roster behind the dialog is unchanged
+
+#### Scenario: Apply commits the draft
+
+- **WHEN** the user activates chips A and B in the editor and selects Apply
+- **THEN** the editor closes and the roster shows only entities satisfying A AND B
+
+#### Scenario: Apply can turn chips off
+
+- **WHEN** chip A is applied, the user deactivates A in the editor, and selects Apply
+- **THEN** A's predicate leaves the composed predicate and the roster widens
+
+#### Scenario: Cancel discards the draft
+
+- **WHEN** the user toggles chips in the editor and then selects Cancel, presses Esc, or clicks the backdrop
+- **THEN** the editor closes and the applied selection and roster are unchanged
+
+#### Scenario: Reset clears the draft only
+
+- **WHEN** chips are active in the draft and the user selects Reset
+- **THEN** every chip in the editor is inactive, the editor stays open, and the roster is unchanged until Apply
+
+#### Scenario: Reopening starts from the applied selection
+
+- **WHEN** the user cancels a draft and reopens the editor
+- **THEN** the editor shows the applied selection, not the discarded draft
+
+### Requirement: Filter editor previews the draft match count
+
+The editor footer SHALL show how many tracked entities the draft would match
+as `{n} of {total} match`, where `total` is the tracked count and `n` counts
+tracked entities whose live data satisfies the draft's composed predicate and
+the current search term. The count SHALL update on every draft toggle. Apply
+SHALL stay enabled when `n` is 0.
+
+#### Scenario: Count follows draft toggles
+
+- **WHEN** 40 entities are tracked, no search is active, and the user activates a chip matching 12 of them in the editor
+- **THEN** the footer reads `12 of 40 match`
+
+#### Scenario: Count respects the search term
+
+- **WHEN** a search term matches 10 entities and the draft chip matches 4 of those 10
+- **THEN** the footer reads `4 of 40 match`
+
+#### Scenario: Empty draft counts everything searchable
+
+- **WHEN** no chip is active in the draft and no search term is set
+- **THEN** the footer reads `{total} of {total} match`
+
+### Requirement: Filter summary bar
+
+When tracked entities exist and the game declares at least one chip, the layout
+SHALL render a summary bar below the roster controls: a `Filters` button that
+opens the editor and shows the active chip count when non-zero, one removable
+pill per applied chip in declaration order, and a `Clear` button while any chip
+is applied. Its height SHALL NOT change when the editor opens or closes.
+
+#### Scenario: Bar renders for every chip-declaring game
+
+- **WHEN** a game declares chips — in facets or as bare chips, one row or many — and has tracked entities
+- **THEN** the summary bar with a `Filters` button renders and no chip renders inline in the page
+
+#### Scenario: Bar hidden without tracked entities or chips
+
+- **WHEN** the roster has no tracked entities, or the game declares no chips
+- **THEN** no summary bar is rendered
+
+#### Scenario: Filters button shows the applied count
+
+- **WHEN** two chips are applied
+- **THEN** the `Filters` button shows `2`; with none applied it shows no count
+
+#### Scenario: Draft toggles do not change the bar
+
+- **WHEN** the editor is open and the user toggles chips in it
+- **THEN** the bar's count and pills still show the applied selection
+
+### Requirement: Summary pills name each applied chip
+
+Each summary pill SHALL be labelled `{facet label} · {chip label}` for a chip
+in a labelled facet and with the chip label alone otherwise, with an accessible
+name of `Remove filter {that label}`. Two chips applied in one facet SHALL show
+as two pills. Removing a pill, or selecting `Clear`, SHALL change the applied
+selection immediately without opening the editor.
+
+#### Scenario: Pills use facet-composed labels
+
+- **WHEN** "No Outer" (facet "Mindscape") and bare chip "🐹 Gated" are applied
+- **THEN** the bar shows pills `Mindscape · No Outer` and `🐹 Gated`, in declaration order
+
+#### Scenario: One pill per chip in a shared facet
+
+- **WHEN** "Sub-5★" and "Under Lv 80" are both applied in the `any` facet "Weapon"
+- **THEN** the bar shows two pills, `Weapon · Sub-5★` and `Weapon · Under Lv 80`
+
+#### Scenario: Removing a pill applies immediately
+
+- **WHEN** the user activates the pill `Mindscape · No Outer`
+- **THEN** the "No Outer" chip is no longer applied, the pill disappears, and the roster re-projects
+
+#### Scenario: Clear removes every applied chip
+
+- **WHEN** two chips are applied and the user selects `Clear`
+- **THEN** no chip is applied, no pill or `Clear` button renders, and the roster shows all entities matching the search
+
+## MODIFIED Requirements
+
+### Requirement: Predicate filter signature
+
+A per-game `getFilteredRoster` function SHALL accept an optional filter predicate
+`(entity: T) => boolean` that is applied before search and sort. When the
+predicate is provided and returns `false` for an entity, that entity SHALL be
+excluded from results regardless of search term or sort order.
+
+Predicate membership SHALL be evaluated against each entity's basis snapshot
+(see `roster-projection-stability`), not its live state — so an in-progress edit
+that stops an entity matching does not evict its card until a release point.
+Applying the filter editor, removing a summary pill, or clearing the filters
+refreshes all bases, so those changes narrow or widen the grid immediately
+against current entity data; toggling chips in the editor draft does not.
+
+#### Scenario: Predicate narrows roster
+
+- **WHEN** a filter predicate is active that matches 3 of 10 tracked entities (by their basis snapshots)
+- **THEN** `getFilteredRoster` returns only those 3 entities (sorted normally)
+
+#### Scenario: No predicate passes all
+
+- **WHEN** no filter predicate is provided (undefined)
+- **THEN** `getFilteredRoster` returns all entities matching the search term
+
+#### Scenario: Edit under active predicate defers eviction
+
+- **WHEN** a predicate filter is active and the user edits a rendered card so its live data no longer matches
+- **THEN** the entity remains in results (its basis still matches) until a release point refreshes its basis
+
+### Requirement: Chip facets
+
+A game MAY nest chips under a facet — a declared dimension with a stable key, a
+label, a mode, and an ordered chip list. Mode `any` chips SHALL toggle
+independently, except that a chip MAY be declared `exclusive`: activating an
+exclusive chip SHALL deactivate every other active member of its facet, and
+activating any member SHALL deactivate every active exclusive member, while
+the non-exclusive members continue to intersect. The `exclusive` flag SHALL
+have no effect on a bare chip or inside a `one` facet. Mode `one` chips SHALL
+be radio-exclusive: activating one member SHALL deactivate every other active
+member of that facet in the same toggle, and activating the already-active
+member SHALL deactivate it, leaving the facet with no active member. A chip toggle that changes facet membership SHALL produce one fresh draft
+selection in the filter editor; applying the draft SHALL be a single projection
+change. Chips in different facets, non-exclusive chips in
+an `any` facet, and bare chips SHALL continue to compose as a logical AND.
+
+The layout SHALL render the filter row as a matrix of rows with an aligned
+label column: one row per facet, and one unlabelled row per run of
+consecutive bare chips. A facet row SHALL carry `role="group"` with an
+accessible name equal to the facet label. The facet label SHALL be rendered
+only when the facet holds two or more chips; a facet with one chip renders as
+an unlabelled row. A `one` facet's chips SHALL render as a joined segmented
+pill — members touch, share one border between them, and only the outer ends
+carry the pill radius. An `any` facet's chips and bare chips SHALL render as
+spaced pills that wrap within the row's chips cell; in an `any` facet a
+vertical divider SHALL stand between the exclusive chips and the non-exclusive
+chips. Every filter chip SHALL
+expose `aria-pressed` reflecting its active state. The held-card ghost tag for
+a chip in a labelled facet SHALL read `no longer matches {facet label} · {chip
+label}`.
+
+#### Scenario: Activating a sibling in a one facet swaps the active member
+
+- **WHEN** chips A and B share a `one` facet, A is active, and the user clicks B
+- **THEN** in the draft B becomes active and A inactive; on Apply the roster narrows to B's predicate in one projection change
+
+#### Scenario: Clicking the active member of a one facet clears it
+
+- **WHEN** chips A and B share a `one` facet, A is active, and the user clicks A
+- **THEN** neither A nor B is active and the facet contributes no predicate
+
+#### Scenario: Chips in an any facet toggle independently
+
+- **WHEN** chips C and D share an `any` facet and the user clicks C then D
+- **THEN** both are active and the composed predicate ANDs C and D
+
+#### Scenario: Exclusive chip clears its any-facet siblings
+
+- **WHEN** chips N (exclusive), C, and D share an `any` facet, C and D are active, and the user clicks N
+- **THEN** N is active, C and D are inactive, and the draft's composed predicate contains N alone
+
+#### Scenario: Any sibling clears the exclusive chip
+
+- **WHEN** chips N (exclusive), C, and D share an `any` facet, N is active, and the user clicks C
+- **THEN** C is active and N is inactive; clicking D then leaves C and D both active and ANDed
+
+#### Scenario: Exclusive flag is inert outside any facets
+
+- **WHEN** a bare chip or a `one`-facet member is declared `exclusive`
+- **THEN** its toggle behaviour and rendering are those of an ordinary bare chip or `one` member
+
+#### Scenario: Facets compose as AND with other chips
+
+- **WHEN** `one`-facet member A is active and bare chip E is active
+- **THEN** an entity appears only if it satisfies both A and E
+
+#### Scenario: A one facet is at most one predicate
+
+- **WHEN** chips A and B share a `one` facet and the user clicks A then B
+- **THEN** the composed predicate contains B alone; A's predicate is never ANDed with B's
+
+#### Scenario: Facet renders as a labelled group row
+
+- **WHEN** a facet labelled "Mindscape" holds chips A and B
+- **THEN** the filter row contains one `role="group"` element named "Mindscape" holding a visible "Mindscape" label and exactly the A and B buttons
+
+#### Scenario: One facet renders as a joined segment
+
+- **WHEN** a `one` facet holds chips A and B
+- **THEN** A's leading edge and B's trailing edge are rounded, the shared edge is square, and the two buttons touch
+
+#### Scenario: Exclusive chip is divided from its siblings
+
+- **WHEN** an `any` facet holds exclusive chip N followed by chips C and D
+- **THEN** the row renders N, a vertical divider, then C and D as spaced pills; the divider is not a button
+
+#### Scenario: Single-chip facet renders without a label
+
+- **WHEN** a facet declares exactly one chip
+- **THEN** its row shows the chip with no label text and no group role
+
+#### Scenario: Consecutive bare chips share one unlabelled row
+
+- **WHEN** a game declares bare chips X and Y with no facet
+- **THEN** the filter row contains one unlabelled row holding X and Y, matching the pre-facet rendering
+
+#### Scenario: Label column aligns across rows
+
+- **WHEN** two labelled facets render
+- **THEN** both labels occupy the same column and both chip cells start at the same horizontal offset
+
+#### Scenario: Chips expose pressed state
+
+- **WHEN** a chip is active
+- **THEN** its button has `aria-pressed="true"`; an inactive chip has `aria-pressed="false"`
+
+#### Scenario: Ghost tag composes the facet label
+
+- **WHEN** chip "No Inner" in the labelled facet "Mindscape" is active and a rendered entity's live data stops matching it
+- **THEN** the held card's ghost tag reads `no longer matches Mindscape · No Inner`
+
+#### Scenario: Ghost tag for a bare chip is unchanged
+
+- **WHEN** bare chip "🐹 Gated" is active and a rendered entity's live data stops matching it
+- **THEN** the held card's ghost tag reads `no longer matches 🐹 Gated`
+
+## REMOVED Requirements
+
+### Requirement: Filter row within toolbar container
+
+**Reason**: The facet matrix no longer renders inline in the toolbar, where opening it pushed the card grid down.
+**Migration**: Replaced by "Filter row within the filter editor" (matrix in a dialog) and "Filter summary bar" (inline readout below the roster controls).
+
+### Requirement: Collapsible filter block
+
+**Reason**: The inline disclosure, its 600px viewport default, and collapsed-only summary pills are replaced by an always-visible summary bar and a batched editor dialog, uniformly for every game.
+**Migration**: Use "Filter summary bar", "Summary pills name each applied chip", and "Filter editor edits a draft". There is no `aria-expanded` disclosure and no viewport-dependent open state.

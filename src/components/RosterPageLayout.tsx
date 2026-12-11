@@ -1,14 +1,22 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { RosterViewFilters } from '@/hooks/useRosterView';
+import type {
+  RosterViewFilterChip,
+  RosterViewFilterRow,
+  RosterViewFilters,
+} from '@/hooks/useRosterView';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
+import { Modal } from '@/components/Modal';
 import { SavingToast } from '@/components/SavingToast';
 import './RosterPageLayout.css';
 
-type RenderableChip = RosterViewFilters['rows'][number]['chips'][number];
-type RenderableRow = RosterViewFilters['rows'][number];
+type RenderableChip = RosterViewFilterChip;
+type RenderableRow = RosterViewFilterRow;
+
+/** Per-game chip accent for the summary bar and the editor matrix. */
+const accentStyle = (accent: string) => ({ '--filter-chip-accent': accent }) as CSSProperties;
 
 function renderChip(chip: RenderableChip) {
   return (
@@ -25,7 +33,7 @@ function renderChip(chip: RenderableChip) {
 }
 
 /**
- * One matrix row of the filter block (Chip Facet in CONTEXT.md): a labelled
+ * One matrix row of the filter editor (Chip Facet in CONTEXT.md): a labelled
  * facet (`role="group"`) or an unlabelled run of bare chips. `one` rows join
  * their chips into a single segmented pill; in an `any` row a divider stands
  * between the exclusive chips and the siblings they cannot combine with.
@@ -90,9 +98,9 @@ interface RosterPageLayoutProps {
   add: { title: string; onClick: () => void; disabled: boolean };
 
   /**
-   * Predicate-filter chips from `useRosterView`; the layout renders the
-   * `.filter-row` between the controls and the card grid. Omit for games
-   * without chips.
+   * Predicate-filter descriptor from `useRosterView`; the layout renders the
+   * `.filter-bar` summary below the controls and the `.filter-row` matrix in
+   * the filter editor dialog. Omit for games without chips.
    */
   filters?: RosterViewFilters;
   /** The mapped roster cards (rendered only when there are matches). */
@@ -136,8 +144,7 @@ export function RosterPageLayout({
   pendingSaveCount,
   children,
 }: RosterPageLayoutProps) {
-  // Disclosure target for the collapsible filter matrix (aria-controls).
-  const filterMatrixId = useId();
+  const editor = filters?.editor;
   return (
     <main className="main-content">
       <header className="hero">
@@ -205,46 +212,34 @@ export function RosterPageLayout({
               </button>
             </div>
             {hasTracked && filters && (
-              <div
-                className="filter-block"
-                style={{ '--filter-chip-accent': filters.accent } as CSSProperties}
-              >
-                {filters.collapsible && (
-                  <div className="filter-header">
-                    <button
-                      className="filter-chip filter-toggle"
-                      aria-expanded={filters.open}
-                      aria-controls={filterMatrixId}
-                      onClick={filters.toggleOpen}
-                    >
-                      Filters
-                      {filters.activeCount > 0 && (
-                        <span className="filter-toggle-count">{filters.activeCount}</span>
-                      )}
-                      <span className="filter-toggle-chevron" aria-hidden="true">
-                        ▾
-                      </span>
-                    </button>
-                    {!filters.open &&
-                      filters.active.map((chip) => (
-                        <button
-                          key={chip.key}
-                          className="filter-chip active filter-summary"
-                          aria-label={`Remove filter ${chip.label}`}
-                          onClick={chip.remove}
-                        >
-                          {chip.label}
-                          <span className="filter-summary-x" aria-hidden="true">
-                            ×
-                          </span>
-                        </button>
-                      ))}
-                  </div>
-                )}
-                {(!filters.collapsible || filters.open) && (
-                  <div id={filterMatrixId} className="filter-row">
-                    {filters.rows.map(renderRow)}
-                  </div>
+              <div className="filter-bar" style={accentStyle(filters.accent)}>
+                <button
+                  className="filter-chip filter-open-btn"
+                  aria-haspopup="dialog"
+                  onClick={filters.open}
+                >
+                  Filters
+                  {filters.activeCount > 0 && (
+                    <span className="filter-open-count">{filters.activeCount}</span>
+                  )}
+                </button>
+                {filters.active.map((chip) => (
+                  <button
+                    key={chip.key}
+                    className="filter-chip active filter-summary"
+                    aria-label={`Remove filter ${chip.label}`}
+                    onClick={chip.remove}
+                  >
+                    {chip.label}
+                    <span className="filter-summary-x" aria-hidden="true">
+                      ×
+                    </span>
+                  </button>
+                ))}
+                {filters.activeCount > 0 && (
+                  <button className="filter-clear-btn" onClick={filters.clear}>
+                    Clear
+                  </button>
                 )}
               </div>
             )}
@@ -279,6 +274,34 @@ export function RosterPageLayout({
       )}
 
       <SavingToast visible={pendingSaveCount > 0} />
+      {filters && editor && (
+        <Modal
+          title="Filters"
+          className="filter-editor"
+          bodyClassName="modal-body filter-editor-body"
+          onClose={editor.cancel}
+          footer={
+            <div className="filter-editor-footer">
+              <span className="filter-editor-count" aria-live="polite">
+                {editor.matchCount} of {editor.total} match
+              </span>
+              <button className="filter-clear-btn" onClick={editor.reset}>
+                Reset
+              </button>
+              <button className="btn secondary-action" onClick={editor.cancel}>
+                Cancel
+              </button>
+              <button className="btn primary-action" onClick={editor.apply}>
+                Apply
+              </button>
+            </div>
+          }
+        >
+          <div className="filter-row" style={accentStyle(filters.accent)}>
+            {editor.rows.map(renderRow)}
+          </div>
+        </Modal>
+      )}
       {children}
     </main>
   );

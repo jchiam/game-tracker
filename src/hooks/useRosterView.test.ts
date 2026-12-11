@@ -20,17 +20,29 @@ type Predicate = ((e: Ent) => boolean) | undefined;
 
 const ent = (id: string, name: string, level: number): Ent => ({ id, name, level });
 
-/** Flat chip list across every descriptor row — what the old `filters.chips` was. */
-const chipsOf = (filters: { rows: { chips: unknown[] }[] } | undefined) =>
-  (filters?.rows ?? []).flatMap((r) => r.chips) as {
-    key: string;
-    label: string;
-    fullLabel: string;
-    active: boolean;
-    exclusive: boolean;
-    title: string;
-    toggle: () => void;
-  }[];
+type ViewResult = { current: ReturnType<typeof useRosterView<SortKey, Ent>> };
+
+/** Flat chip list across the open editor's rows (bound to the draft). */
+const draftChips = (r: ViewResult) =>
+  (r.current.filters?.editor?.rows ?? []).flatMap((row) => row.chips);
+
+/** Open the editor, toggle the chips at these flat indices in the draft, Apply. */
+function applyAt(r: ViewResult, ...indices: number[]) {
+  act(() => r.current.filters!.open());
+  for (const i of indices) act(() => draftChips(r)[i].toggle());
+  act(() => r.current.filters!.editor!.apply());
+}
+
+/** Editor rows as they open from the applied selection; the editor is cancelled after. */
+function peekRows(r: ViewResult) {
+  act(() => r.current.filters!.open());
+  const rows = r.current.filters!.editor!.rows;
+  act(() => r.current.filters!.editor!.cancel());
+  return rows;
+}
+
+/** Flat chips as the editor opens from the applied selection. */
+const peek = (r: ViewResult) => peekRows(r).flatMap((row) => row.chips);
 
 /**
  * Mirrors the real page-level filter adapter: project over `entities` when
@@ -130,12 +142,16 @@ function setupProjection(opts: {
     const nextFilter = makeFilter(liveRef, predicate);
     utils.rerender({ tracked: liveRef.current, filterRoster: nextFilter });
   };
-  const toggle = (key: string) =>
+  /** Apply a single chip toggle through the editor (open → toggle → Apply). */
+  const toggle = (key: string) => {
+    act(() => utils.result.current.filters!.open());
     act(() =>
-      chipsOf(utils.result.current.filters)
+      draftChips(utils.result)
         .find((c) => c.key === key)!
         .toggle(),
     );
+    act(() => utils.result.current.filters!.editor!.apply());
+  };
   return { ...utils, setLive, swapFilter, toggle };
 }
 
@@ -259,21 +275,21 @@ describe('useRosterView', () => {
       expect(result.current.noMatchMessage).toBe('No phantom things match your search.');
     });
 
-    it('renders chips in declaration order, inactive, with the accent and on-titles', () => {
+    it('renders editor chips in declaration order, inactive, with the accent and on-titles', () => {
       const { result } = setup({
         filterChips: [inProgressChip, lowLevelChip],
         filterAccent: 'var(--color-r1999-accent)',
       });
-      const filters = result.current.filters!;
-      expect(filters.accent).toBe('var(--color-r1999-accent)');
-      const chips = chipsOf(filters);
+      expect(result.current.filters!.accent).toBe('var(--color-r1999-accent)');
+      const rows = peekRows(result);
+      const chips = rows.flatMap((r) => r.chips);
       expect(chips.map((c) => c.label)).toEqual(['💠 Resonating', '⚔ <5']);
       expect(chips.every((c) => !c.active)).toBe(true);
       expect(chips[0].title).toBe('Show only things in progress');
       // Bare chips coalesce into one unlabelled `any` row
-      expect(filters.rows).toHaveLength(1);
-      expect(filters.rows[0].label).toBeUndefined();
-      expect(filters.rows[0].mode).toBe('any');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].label).toBeUndefined();
+      expect(rows[0].mode).toBe('any');
     });
 
     it('defaults the accent to the brand colour', () => {
@@ -281,28 +297,27 @@ describe('useRosterView', () => {
       expect(result.current.filters!.accent).toBe('var(--color-brand-primary)');
     });
 
-    it('passes no predicate while no chip is active, the chip predicate when one is on', () => {
+    it('passes no predicate while no chip is applied, the chip predicate once one is', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [inProgressChip] });
       expect(filterRoster).toHaveBeenLastCalledWith('', 'ALPHA', undefined, expect.any(Array));
 
-      act(() => chipsOf(result.current.filters)[0].toggle());
+      applyAt(result, 0);
       const predicate = filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
       expect(typeof predicate).toBe('function');
       expect(predicate(ent('a', 'A', 3))).toBe(true);
       expect(predicate(ent('b', 'B', 12))).toBe(false);
-      expect(chipsOf(result.current.filters)[0].active).toBe(true);
+      expect(peek(result)[0].active).toBe(true);
 
-      act(() => chipsOf(result.current.filters)[0].toggle());
+      applyAt(result, 0);
       expect(filterRoster).toHaveBeenLastCalledWith('', 'ALPHA', undefined, expect.any(Array));
-      expect(chipsOf(result.current.filters)[0].active).toBe(false);
+      expect(peek(result)[0].active).toBe(false);
     });
 
-    it('composes two active chips as a logical AND', () => {
+    it('composes two applied chips as a logical AND', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [inProgressChip, lowLevelChip] });
-      act(() => chipsOf(result.current.filters)[0].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
+      applyAt(result, 0, 1);
       const predicate = filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
       expect(predicate(ent('a', 'A', 3))).toBe(true); // <10 and <5
       expect(predicate(ent('b', 'B', 7))).toBe(false); // <10 but not <5
@@ -313,30 +328,28 @@ describe('useRosterView', () => {
       const { result } = setup({
         filterChips: [inProgressChip, { ...lowLevelChip, offTitle: 'Everything, please' }],
       });
-      act(() => chipsOf(result.current.filters)[0].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
-      expect(chipsOf(result.current.filters)[0].title).toBe('Show all things');
-      expect(chipsOf(result.current.filters)[1].title).toBe('Everything, please');
+      applyAt(result, 0, 1);
+      const chips = peek(result);
+      expect(chips[0].title).toBe('Show all things');
+      expect(chips[1].title).toBe('Everything, please');
     });
 
-    it('single active chip uses its own no-match copy, or the generic copy without one', () => {
+    it('single applied chip uses its own no-match copy, or the generic copy without one', () => {
       const { result } = setup({ filterChips: [inProgressChip, lowLevelChip] });
-      act(() => chipsOf(result.current.filters)[0].toggle());
+      applyAt(result, 0);
       expect(result.current.noMatchMessage).toBe('No things in progress.');
 
-      act(() => chipsOf(result.current.filters)[0].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
+      applyAt(result, 0, 1);
       expect(result.current.noMatchMessage).toBe('No things match the active filters.');
     });
 
-    it('two or more active chips use the generic no-match copy', () => {
+    it('two or more applied chips use the generic no-match copy', () => {
       const { result } = setup({ filterChips: [inProgressChip, lowLevelChip] });
-      act(() => chipsOf(result.current.filters)[0].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
+      applyAt(result, 0, 1);
       expect(result.current.noMatchMessage).toBe('No things match the active filters.');
     });
 
-    it('a chip toggle refreshes all bases and narrows immediately', () => {
+    it('applying refreshes all bases and narrows immediately', () => {
       const { result, setLive, toggle } = setupProjection({
         initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 12)],
         chips: [inProgressChip],
@@ -375,7 +388,7 @@ describe('useRosterView', () => {
           }),
         { initialProps: { tracked: liveRef.current } },
       );
-      act(() => chipsOf(result.current.filters)[0].toggle());
+      applyAt(result, 0);
       liveRef.current = [ent('a', 'Alpha', 15)];
       rerender({ tracked: liveRef.current });
       // Still held — the rerender with a new chip array did not refresh bases
@@ -417,7 +430,7 @@ describe('useRosterView', () => {
 
     it('emits one row per facet with its label and mode, chips in order', () => {
       const { result } = setup({ filterChips: [weapon, mindscape] });
-      const rows = result.current.filters!.rows;
+      const rows = peekRows(result);
       expect(rows.map((r) => [r.key, r.label, r.mode])).toEqual([
         ['weapon', 'Weapon', 'any'],
         ['mindscape', 'Mindscape', 'one'],
@@ -436,7 +449,7 @@ describe('useRosterView', () => {
           { ...inProgressChip, key: 'p2' },
         ],
       });
-      const rows = result.current.filters!.rows;
+      const rows = peekRows(result);
       expect(rows.map((r) => [r.label, r.mode, r.chips.map((c) => c.key)])).toEqual([
         [undefined, 'any', ['progress', 'low']],
         [undefined, 'one', ['ms0']],
@@ -445,16 +458,16 @@ describe('useRosterView', () => {
       ]);
     });
 
-    it('activating a sibling in a one facet swaps the active member in one projection change', () => {
+    it('activating a sibling in a one facet swaps the draft member; Apply is one projection change', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [mindscape] });
-      const chips = () => chipsOf(result.current.filters);
-      act(() => chips()[0].toggle());
+      applyAt(result, 0);
+      act(() => result.current.filters!.open());
       const callsBefore = filterRoster.mock.calls.length;
-      act(() => chips()[1].toggle());
-      expect(chips()[0].active).toBe(false);
-      expect(chips()[1].active).toBe(true);
-      // Every projection pass during the swap already sees the sibling alone
+      act(() => draftChips(result)[1].toggle());
+      expect(draftChips(result).map((c) => c.active)).toEqual([false, true]);
+      act(() => result.current.filters!.editor!.apply());
+      // Every pass after the swap — draft count and projection — sees the sibling alone
       const swapCalls = filterRoster.mock.calls.slice(callsBefore);
       expect(swapCalls.length).toBeGreaterThan(0);
       for (const call of swapCalls) {
@@ -468,22 +481,21 @@ describe('useRosterView', () => {
     it('clicking the active member of a one facet clears it', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [mindscape] });
-      act(() => chipsOf(result.current.filters)[1].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
-      expect(chipsOf(result.current.filters).every((c) => !c.active)).toBe(true);
+      applyAt(result, 1);
+      applyAt(result, 1);
+      expect(peek(result).every((c) => !c.active)).toBe(true);
       expect(filterRoster).toHaveBeenLastCalledWith('', 'ALPHA', undefined, expect.any(Array));
     });
 
     it('chips in an any facet toggle independently and AND together', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [weapon] });
-      act(() => chipsOf(result.current.filters)[0].toggle());
-      act(() => chipsOf(result.current.filters)[1].toggle());
-      expect(chipsOf(result.current.filters).map((c) => c.active)).toEqual([true, true]);
+      applyAt(result, 0, 1);
       const predicate = filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
       expect(predicate(ent('a', 'A', 3))).toBe(true); // <5 and odd
       expect(predicate(ent('b', 'B', 4))).toBe(false); // <5 but even
       expect(predicate(ent('c', 'C', 7))).toBe(false);
+      expect(peek(result).map((c) => c.active)).toEqual([true, true]);
     });
 
     const psychube: RosterFilterFacet<Ent> = {
@@ -503,25 +515,25 @@ describe('useRosterView', () => {
       ],
     };
 
-    it('an exclusive any-facet chip clears its siblings, and any sibling clears it', () => {
+    it('an exclusive any-facet chip clears its draft siblings, and any sibling clears it', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [psychube] });
-      const chips = () => chipsOf(result.current.filters);
-      const predicate = () => filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
-      act(() => chips()[1].toggle()); // low
-      act(() => chips()[2].toggle()); // odd
-      act(() => chips()[0].toggle()); // none — drops both
-      expect(chips().map((c) => c.active)).toEqual([true, false, false]);
-      expect(predicate()(ent('a', 'A', 0))).toBe(true);
-      expect(predicate()(ent('b', 'B', 3))).toBe(false);
-      act(() => chips()[2].toggle()); // odd — drops none
-      expect(chips().map((c) => c.active)).toEqual([false, false, true]);
-      act(() => chips()[1].toggle()); // low — intersects with odd
-      expect(chips().map((c) => c.active)).toEqual([false, true, true]);
-      expect(predicate()(ent('a', 'A', 3))).toBe(true);
-      expect(predicate()(ent('b', 'B', 4))).toBe(false);
-      act(() => chips()[0].toggle()); // none again — drops both
-      expect(chips().map((c) => c.active)).toEqual([true, false, false]);
+      const active = () => draftChips(result).map((c) => c.active);
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[1].toggle()); // low
+      act(() => draftChips(result)[2].toggle()); // odd
+      act(() => draftChips(result)[0].toggle()); // none — drops both
+      expect(active()).toEqual([true, false, false]);
+      act(() => draftChips(result)[2].toggle()); // odd — drops none
+      expect(active()).toEqual([false, false, true]);
+      act(() => draftChips(result)[1].toggle()); // low — intersects with odd
+      expect(active()).toEqual([false, true, true]);
+      act(() => result.current.filters!.editor!.apply());
+      const predicate = filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
+      expect(predicate(ent('a', 'A', 3))).toBe(true);
+      expect(predicate(ent('b', 'B', 4))).toBe(false);
+      applyAt(result, 0); // none again — drops both
+      expect(peek(result).map((c) => c.active)).toEqual([true, false, false]);
       expect(result.current.noMatchMessage).toBe('No things match the active filters.');
     });
 
@@ -533,8 +545,7 @@ describe('useRosterView', () => {
           { ...inProgressChip, exclusive: true },
         ],
       });
-      const rows = result.current.filters!.rows;
-      expect(rows.map((r) => r.chips.map((c) => c.exclusive))).toEqual([
+      expect(peekRows(result).map((r) => r.chips.map((c) => c.exclusive))).toEqual([
         [true, false, false],
         [false, false],
         [false],
@@ -544,10 +555,7 @@ describe('useRosterView', () => {
     it('a one-facet member ANDs with a bare chip and never with its sibling', () => {
       const filterRoster = vi.fn().mockReturnValue([]);
       const { result } = setup({ filterRoster, filterChips: [lowLevelChip, mindscape] });
-      const chips = () => chipsOf(result.current.filters);
-      act(() => chips()[1].toggle()); // ms0
-      act(() => chips()[2].toggle()); // ms1 replaces ms0
-      act(() => chips()[0].toggle()); // low (<5)
+      applyAt(result, 1, 2, 0); // ms0, ms1 replaces ms0, low (<5)
       const predicate = filterRoster.mock.calls.at(-1)![2] as (e: Ent) => boolean;
       expect(predicate(ent('a', 'A', 1))).toBe(true); // ms1 and <5
       expect(predicate(ent('b', 'B', 0))).toBe(false); // ms0 is no longer active
@@ -587,7 +595,7 @@ describe('useRosterView', () => {
     });
   });
 
-  describe('collapsible filter block', () => {
+  describe('filter editor and summary', () => {
     const mindscape: RosterFilterFacet<Ent> = {
       key: 'mindscape',
       label: 'Mindscape',
@@ -597,84 +605,180 @@ describe('useRosterView', () => {
         { key: 'ms1', label: 'No Inner', predicate: (e) => e.level === 1, onTitle: 'Inner' },
       ],
     };
-
-    it('is collapsible only with two or more rows', () => {
-      expect(
-        setup({ filterChips: [inProgressChip, lowLevelChip] }).result.current.filters!.collapsible,
-      ).toBe(false);
-      expect(
-        setup({ filterChips: [mindscape, inProgressChip] }).result.current.filters!.collapsible,
-      ).toBe(true);
-    });
-
-    it('starts open without matchMedia, and follows matchMedia when present', () => {
-      expect(setup({ filterChips: [mindscape, inProgressChip] }).result.current.filters!.open).toBe(
-        true,
-      );
-      const matchMedia = vi.fn().mockReturnValue({ matches: false });
-      vi.stubGlobal('matchMedia', matchMedia);
-      try {
-        expect(
-          setup({ filterChips: [mindscape, inProgressChip] }).result.current.filters!.open,
-        ).toBe(false);
-        expect(matchMedia).toHaveBeenCalledWith('(min-width: 600px)');
-        matchMedia.mockReturnValue({ matches: true });
-        expect(
-          setup({ filterChips: [mindscape, inProgressChip] }).result.current.filters!.open,
-        ).toBe(true);
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    });
-
-    it('toggleOpen flips open without re-projecting or releasing a held card', () => {
-      const { result, setLive, toggle } = setupProjection({
+    /** `a` matches the chip until edited; held from then on. */
+    const heldSetup = () => {
+      const utils = setupProjection({
         initial: [ent('a', 'Alpha', 0), ent('b', 'Beta', 5)],
         chips: [mindscape, inProgressChip],
       });
-      toggle('ms0');
-      act(() => setLive([ent('a', 'Alpha', 1), ent('b', 'Beta', 5)]));
-      expect(result.current.projection.heldReason('a')).toBe(
+      utils.toggle('ms0');
+      act(() => utils.setLive([ent('a', 'Alpha', 1), ent('b', 'Beta', 5)]));
+      expect(utils.result.current.projection.heldReason('a')).toBe(
         'no longer matches Mindscape · No Outer',
       );
-      act(() => result.current.filters!.toggleOpen());
-      expect(result.current.filters!.open).toBe(false);
+      return utils;
+    };
+
+    it('starts closed, and open copies the applied selection into the draft', () => {
+      const { result, toggle } = setupProjection({
+        initial: [ent('a', 'Alpha', 0)],
+        chips: [mindscape],
+      });
+      expect(result.current.filters!.editor).toBeNull();
+      toggle('ms1');
+      act(() => result.current.filters!.open());
+      expect(draftChips(result).map((c) => c.active)).toEqual([false, true]);
+    });
+
+    it('draft toggles neither re-project nor change the summary', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[2].toggle()); // progress
+      act(() => draftChips(result)[0].toggle()); // ms0 off
       expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a']);
       expect(result.current.projection.heldReason('a')).toBe(
         'no longer matches Mindscape · No Outer',
       );
-      act(() => result.current.filters!.toggleOpen());
-      expect(result.current.filters!.open).toBe(true);
+      expect(result.current.filters!.active.map((a) => a.key)).toEqual(['ms0']);
     });
 
-    it('toggleOpen does not call the filter function again', () => {
-      const filterRoster = vi.fn().mockReturnValue([]);
-      const { result } = setup({ filterRoster, filterChips: [mindscape, inProgressChip] });
-      const calls = filterRoster.mock.calls.length;
-      act(() => result.current.filters!.toggleOpen());
-      expect(filterRoster.mock.calls.length).toBe(calls);
+    it('apply commits the draft in one projection change and closes', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[0].toggle()); // ms0 off
+      act(() => draftChips(result)[2].toggle()); // progress on
+      act(() => result.current.filters!.editor!.apply());
+      expect(result.current.filters!.editor).toBeNull();
+      expect(result.current.filters!.active.map((a) => a.key)).toEqual(['progress']);
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+      expect(result.current.projection.heldReason('a')).toBeNull();
     });
 
-    it('summarises active chips in declaration order with facet-composed labels, and remove clears one', () => {
+    it('applying a multi-chip draft re-projects in exactly one pass, never via an intermediate set', () => {
+      const odd: RosterFilterChip<Ent> = {
+        key: 'odd',
+        label: 'Odd',
+        predicate: (e) => e.level % 2 === 1,
+        onTitle: 'Odd only',
+      };
+      const filterRoster = vi.fn(
+        (_t: string, _s: SortKey, _p: Predicate, entities?: Ent[]) => entities ?? [],
+      );
+      const tracked = [ent('a', 'A', 3), ent('b', 'B', 4), ent('c', 'C', 7)];
+      const { result } = setup({
+        filterRoster,
+        trackedEntities: tracked,
+        filterChips: [inProgressChip, lowLevelChip, odd],
+      });
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[0].toggle());
+      act(() => draftChips(result)[1].toggle());
+      act(() => draftChips(result)[2].toggle());
+      const before = filterRoster.mock.calls.length;
+      act(() => result.current.filters!.editor!.apply());
+      const after = filterRoster.mock.calls.slice(before);
+      // One render: one basis pass (entities given) + one live held-detection pass.
+      expect(after.filter((c) => c[3] !== undefined)).toHaveLength(1);
+      for (const call of after) {
+        const predicate = call[2]!;
+        expect(predicate(ent('x', 'X', 3))).toBe(true); // <10, <5, odd
+        expect(predicate(ent('y', 'Y', 4))).toBe(false); // even — fails odd
+        expect(predicate(ent('z', 'Z', 7))).toBe(false); // ≥5 — fails low
+      }
+    });
+
+    it('an unchanged apply is not a release point', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[2].toggle());
+      act(() => draftChips(result)[2].toggle()); // back to the applied selection
+      act(() => result.current.filters!.editor!.apply());
+      expect(result.current.filters!.editor).toBeNull();
+      expect(result.current.projection.heldReason('a')).toBe(
+        'no longer matches Mindscape · No Outer',
+      );
+    });
+
+    it('cancel discards the draft, releases nothing, and reopening starts from the applied set', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.open());
+      act(() => draftChips(result)[1].toggle()); // ms1 replaces ms0
+      act(() => result.current.filters!.editor!.cancel());
+      expect(result.current.filters!.editor).toBeNull();
+      expect(result.current.filters!.active.map((a) => a.key)).toEqual(['ms0']);
+      expect(result.current.projection.heldReason('a')).toBe(
+        'no longer matches Mindscape · No Outer',
+      );
+      act(() => result.current.filters!.open());
+      expect(draftChips(result).map((c) => c.active)).toEqual([true, false, false]);
+    });
+
+    it('reset clears the draft only and keeps the editor open', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.open());
+      act(() => result.current.filters!.editor!.reset());
+      expect(draftChips(result).every((c) => !c.active)).toBe(true);
+      expect(result.current.filters!.editor).not.toBeNull();
+      expect(result.current.filters!.active.map((a) => a.key)).toEqual(['ms0']);
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a']);
+    });
+
+    it('matchCount follows the draft over live data, respects search, and totals the tracked count', () => {
+      const { result } = setupProjection({
+        initial: [ent('a', 'Alpha', 0), ent('b', 'Beta', 1), ent('c', 'Gamma', 12)],
+        chips: [mindscape, inProgressChip],
+      });
+      act(() => result.current.filters!.open());
+      const editor = () => result.current.filters!.editor!;
+      expect([editor().matchCount, editor().total]).toEqual([3, 3]);
+      act(() => draftChips(result)[2].toggle()); // progress: a, b
+      expect(editor().matchCount).toBe(2);
+      act(() => draftChips(result)[1].toggle()); // ms1 AND progress: b
+      expect(editor().matchCount).toBe(1);
+      act(() => result.current.search.onChange('alp'));
+      expect([editor().matchCount, editor().total]).toEqual([0, 3]);
+    });
+
+    it('summarises applied chips in declaration order with facet-composed labels, and remove clears one', () => {
       const { result } = setup({ filterChips: [inProgressChip, mindscape] });
-      const chips = () => chipsOf(result.current.filters);
       expect(result.current.filters!.activeCount).toBe(0);
       expect(result.current.filters!.active).toEqual([]);
-      act(() => chips()[2].toggle()); // ms1
-      act(() => chips()[0].toggle()); // progress
+      applyAt(result, 2, 0); // ms1, progress
       expect(result.current.filters!.activeCount).toBe(2);
       expect(result.current.filters!.active.map((a) => a.label)).toEqual([
         '💠 Resonating',
         'Mindscape · No Inner',
       ]);
-      expect(chips().map((c) => c.fullLabel)).toEqual([
+      expect(peek(result).map((c) => c.fullLabel)).toEqual([
         '💠 Resonating',
         'Mindscape · No Outer',
         'Mindscape · No Inner',
       ]);
       act(() => result.current.filters!.active[1].remove());
       expect(result.current.filters!.active.map((a) => a.label)).toEqual(['💠 Resonating']);
-      expect(chips()[2].active).toBe(false);
+      expect(peek(result)[2].active).toBe(false);
+    });
+
+    it('a pill removal re-projects immediately', () => {
+      const { result } = heldSetup();
+      act(() => result.current.filters!.active[0].remove());
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+      expect(result.current.projection.heldReason('a')).toBeNull();
+    });
+
+    it('clear removes every applied chip in one projection change; empty clear releases nothing', () => {
+      const { result, setLive, toggle } = heldSetup();
+      toggle('progress');
+      act(() => result.current.filters!.clear());
+      expect(result.current.filters!.active).toEqual([]);
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+
+      // With nothing applied, clear keeps the Set identity: a search-held card stays
+      act(() => result.current.search.onChange('a'));
+      act(() => setLive([ent('a', 'Zed', 1), ent('b', 'Beta', 5)]));
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+      act(() => result.current.filters!.clear());
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
     });
   });
 

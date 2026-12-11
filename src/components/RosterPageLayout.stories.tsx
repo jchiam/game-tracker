@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { RosterPageLayout } from './RosterPageLayout';
-import type { RosterViewFilters } from '@/hooks/useRosterView';
+import type { RosterViewFilterRow, RosterViewFilters } from '@/hooks/useRosterView';
 import type { Session } from '@supabase/supabase-js';
 
 const meta = {
@@ -188,114 +188,117 @@ export const RosterActive: Story = {
   },
 };
 
-const p5xFilters: Omit<RosterViewFilters, 'open'> = {
+/** P5X editor matrix, as the draft holds it while the dialog is open. */
+const p5xRows: RosterViewFilterRow[] = [
+  {
+    key: 'weapon',
+    label: 'Weapon',
+    mode: 'any',
+    chips: [
+      {
+        key: 'weapon',
+        label: 'Sub-5★',
+        fullLabel: 'Weapon · Sub-5★',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves with a sub-5★ weapon',
+        toggle: fn(),
+      },
+      {
+        key: 'weaponLevel',
+        label: 'Under Lv 80',
+        fullLabel: 'Weapon · Under Lv 80',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves with a weapon below Lv 80',
+        toggle: fn(),
+      },
+    ],
+  },
+  {
+    key: 'mindscape',
+    label: 'Mindscape',
+    mode: 'one',
+    chips: [
+      {
+        key: 'mindscapeOuter',
+        label: 'No Outer',
+        fullLabel: 'Mindscape · No Outer',
+        exclusive: false,
+        active: true,
+        title: 'Show all thieves',
+        toggle: fn(),
+      },
+      {
+        key: 'mindscapeInner',
+        label: 'No Inner',
+        fullLabel: 'Mindscape · No Inner',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves with Outer Mindscape done but Inner not',
+        toggle: fn(),
+      },
+    ],
+  },
+  {
+    key: 'revelations',
+    label: 'Revelations',
+    mode: 'any',
+    chips: [
+      {
+        key: 'revelations',
+        label: 'Open slots',
+        fullLabel: 'Revelations · Open slots',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves with open revelation slots',
+        toggle: fn(),
+      },
+      {
+        key: 'revelationPrefs',
+        label: 'No build',
+        fullLabel: 'Revelations · No build',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves with no revelation Target Build set',
+        toggle: fn(),
+      },
+    ],
+  },
+  {
+    key: 'skills',
+    label: 'Skills',
+    mode: 'one',
+    chips: [
+      {
+        key: 'skillsBase',
+        label: 'Under Lv 8',
+        fullLabel: 'Skills · Under Lv 8',
+        exclusive: false,
+        active: false,
+        title: 'Show only thieves whose skills are below the Lv8 incense cap',
+        toggle: fn(),
+      },
+      {
+        key: 'rose',
+        label: '🌹 Rose-gated',
+        fullLabel: 'Skills · 🌹 Rose-gated',
+        exclusive: false,
+        active: false,
+        title: 'Show only rose-gated thieves',
+        toggle: fn(),
+      },
+    ],
+  },
+];
+
+const p5xFilters: RosterViewFilters = {
   accent: 'var(--color-p5x-element-fire)',
-  rows: [
-    {
-      key: 'weapon',
-      label: 'Weapon',
-      mode: 'any',
-      chips: [
-        {
-          key: 'weapon',
-          label: 'Sub-5★',
-          fullLabel: 'Weapon · Sub-5★',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves with a sub-5★ weapon',
-          toggle: fn(),
-        },
-        {
-          key: 'weaponLevel',
-          label: 'Under Lv 80',
-          fullLabel: 'Weapon · Under Lv 80',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves with a weapon below Lv 80',
-          toggle: fn(),
-        },
-      ],
-    },
-    {
-      key: 'mindscape',
-      label: 'Mindscape',
-      mode: 'one',
-      chips: [
-        {
-          key: 'mindscapeOuter',
-          label: 'No Outer',
-          fullLabel: 'Mindscape · No Outer',
-          exclusive: false,
-          active: true,
-          title: 'Show all thieves',
-          toggle: fn(),
-        },
-        {
-          key: 'mindscapeInner',
-          label: 'No Inner',
-          fullLabel: 'Mindscape · No Inner',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves with Outer Mindscape done but Inner not',
-          toggle: fn(),
-        },
-      ],
-    },
-    {
-      key: 'revelations',
-      label: 'Revelations',
-      mode: 'any',
-      chips: [
-        {
-          key: 'revelations',
-          label: 'Open slots',
-          fullLabel: 'Revelations · Open slots',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves with open revelation slots',
-          toggle: fn(),
-        },
-        {
-          key: 'revelationPrefs',
-          label: 'No build',
-          fullLabel: 'Revelations · No build',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves with no revelation Target Build set',
-          toggle: fn(),
-        },
-      ],
-    },
-    {
-      key: 'skills',
-      label: 'Skills',
-      mode: 'one',
-      chips: [
-        {
-          key: 'skillsBase',
-          label: 'Under Lv 8',
-          fullLabel: 'Skills · Under Lv 8',
-          exclusive: false,
-          active: false,
-          title: 'Show only thieves whose skills are below the Lv8 incense cap',
-          toggle: fn(),
-        },
-        {
-          key: 'rose',
-          label: '🌹 Rose-gated',
-          fullLabel: 'Skills · 🌹 Rose-gated',
-          exclusive: false,
-          active: false,
-          title: 'Show only rose-gated thieves',
-          toggle: fn(),
-        },
-      ],
-    },
-  ],
-  collapsible: true,
-  toggleOpen: fn(),
   activeCount: 1,
   active: [{ key: 'mindscapeOuter', label: 'Mindscape · No Outer', remove: fn() }],
+  clear: fn(),
+  open: fn(),
+  editor: null,
 };
 
 export const FilterChips: Story = {
@@ -303,16 +306,27 @@ export const FilterChips: Story = {
     ...baseArgs,
     title: 'Persona 5: The Phantom X',
     subtitle: 'Track your phantom thieves and build parties.',
-    filters: { ...p5xFilters, open: true },
+    filters: p5xFilters,
   },
 };
 
-export const FilterChipsCollapsed: Story = {
+/** The Filters dialog open over the roster: draft matrix + match count footer. */
+export const FilterEditorOpen: Story = {
   args: {
     ...baseArgs,
     title: 'Persona 5: The Phantom X',
     subtitle: 'Track your phantom thieves and build parties.',
-    filters: { ...p5xFilters, open: false },
+    filters: {
+      ...p5xFilters,
+      editor: {
+        rows: p5xRows,
+        matchCount: 12,
+        total: 40,
+        reset: fn(),
+        apply: fn(),
+        cancel: fn(),
+      },
+    },
   },
 };
 

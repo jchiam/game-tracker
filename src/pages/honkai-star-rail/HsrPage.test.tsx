@@ -377,7 +377,9 @@ describe('HsrPage', () => {
     );
     expect(screen.getByPlaceholderText(/search by name/i)).toBeInTheDocument();
     expect(screen.getByTitle(/sorted by build score/i)).toBeInTheDocument();
-    // HSR declares no filter chips — the shared layout renders no filter row
+    // HSR declares no filter chips — the shared layout renders no filter bar or Filters button
+    expect(container.querySelector('.filter-bar')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
     expect(container.querySelector('.filter-row')).toBeNull();
   });
 
