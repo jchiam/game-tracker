@@ -4,6 +4,17 @@ import { P5xPage } from './P5xPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import type { P5xTrackedThief, Party } from '@/types';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
+import {
+  applyEditor,
+  applyFilters,
+  cancelEditor,
+  editorChip,
+  filterEditor,
+  filtersButton,
+  isFilterEditorOpen,
+  openFilters,
+  toggleDraft,
+} from '@/test/filters';
 
 vi.mock('@/hooks/persona-5-phantom-x/useThieves', () => ({
   useThieves: vi.fn(),
@@ -183,7 +194,8 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: '🌹 Rose-gated' })).toBeInTheDocument();
+    openFilters();
+    expect(editorChip('🌹 Rose-gated')).toBeInTheDocument();
   });
 
   it('chip composes with search and LEVEL sort, and deactivating restores the roster', () => {
@@ -197,7 +209,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('Sub-5★');
     fireEvent.click(screen.getByTitle(/sorted alphabetically/i)); // → LEVEL
     fireEvent.change(screen.getByPlaceholderText(/search by name/i), { target: { value: 'fire' } });
     const [term, sortBy, predicate] = mockGetFiltered.mock.calls.at(-1)!;
@@ -211,9 +223,10 @@ describe('P5xPage', () => {
     ).toBe(false);
 
     // Deactivate: search and sort survive, predicate is gone
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('Sub-5★');
     expect(mockGetFiltered).toHaveBeenLastCalledWith('fire', 'LEVEL', undefined, expect.any(Array));
-    expect(screen.getByRole('button', { name: 'Sub-5★' })).toHaveAttribute('aria-pressed', 'false');
+    openFilters();
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('activating filter chip calls getFilteredRoster with predicate', () => {
@@ -227,7 +240,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '🌹 Rose-gated' }));
+    applyFilters('🌹 Rose-gated');
     const lastCall = mockGetFiltered.mock.calls[mockGetFiltered.mock.calls.length - 1];
     expect(lastCall[2]).toBeInstanceOf(Function);
   });
@@ -243,7 +256,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '🌹 Rose-gated' }));
+    applyFilters('🌹 Rose-gated');
     expect(screen.getByText(/no rose-gated thieves found/i)).toBeInTheDocument();
   });
 
@@ -257,7 +270,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('Sub-5★');
     expect(screen.getByText(/no thieves with a sub-5★ weapon/i)).toBeInTheDocument();
   });
 
@@ -271,7 +284,8 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: 'Sub-5★' })).toBeInTheDocument();
+    openFilters();
+    expect(editorChip('Sub-5★')).toBeInTheDocument();
   });
 
   it('weapon filter predicate keeps sub-5★ weapons and drops 5★', () => {
@@ -285,7 +299,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('Sub-5★');
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     expect(predicate({ ...makeThief('a', 'A'), weaponRarity: 4 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), weaponRarity: 2 })).toBe(true);
@@ -303,8 +317,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '🌹 Rose-gated' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('🌹 Rose-gated', 'Sub-5★');
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     // rose-gated (skillProgress === 1) AND weapon < 5
     expect(predicate({ ...makeThief('a', 'A'), skillProgress: 1, weaponRarity: 3 })).toBe(true);
@@ -348,10 +361,12 @@ describe('P5xPage', () => {
       trackedThieves: thieves,
       getFilteredRoster: vi.fn().mockReturnValue(thieves),
     });
-    const { container } = renderWithProviders(
+    renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    const rows = [...container.querySelectorAll('.filter-facet')];
+    openFilters();
+    const editor = filterEditor();
+    const rows = [...editor.querySelectorAll('.filter-facet')];
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
       'Weapon',
       'Mindscape',
@@ -384,7 +399,7 @@ describe('P5xPage', () => {
       'filter-facet-chips mode-any',
       'filter-facet-chips mode-one',
     ]);
-    expect(container.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(10);
+    expect(editor.querySelectorAll('.filter-chip[aria-pressed="false"]')).toHaveLength(10);
   });
 
   it('No Outer predicate keeps thieves without Outer Mindscape and drops Outer/Inner', () => {
@@ -398,7 +413,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
+    applyFilters('No Outer');
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 0 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 1 })).toBe(false);
@@ -416,7 +431,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open slots' }));
+    applyFilters('Open slots');
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     expect(predicate(makeThief('a', 'A'))).toBe(true); // no cards
     expect(
@@ -447,10 +462,9 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
+    applyFilters('No Outer');
     expect(screen.getByText('No thieves without Outer Mindscape.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Open slots' }));
+    applyFilters('No Outer', 'Open slots');
     expect(screen.getByText('No thieves with open revelation slots.')).toBeInTheDocument();
   });
 
@@ -465,9 +479,7 @@ describe('P5xPage', () => {
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    for (const name of ['🌹 Rose-gated', 'Sub-5★', 'No Outer', 'Open slots']) {
-      fireEvent.click(screen.getByRole('button', { name }));
-    }
+    applyFilters('🌹 Rose-gated', 'Sub-5★', 'No Outer', 'Open slots');
     expect(screen.getByText('No thieves match the active filters.')).toBeInTheDocument();
     const predicate = mockGetFiltered.mock.calls.at(-1)![2] as (t: P5xTrackedThief) => boolean;
     const passing = { ...makeThief('a', 'A'), skillProgress: 1, weaponRarity: 3 };
@@ -495,7 +507,7 @@ describe('P5xPage', () => {
   it('Under Lv 80 predicate keeps weapons below Lv 80 regardless of rarity', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'Under Lv 80' }));
+    applyFilters('Under Lv 80');
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), weaponRarity: 5, weaponLevel: 79 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), weaponRarity: 2, weaponLevel: 80 })).toBe(false);
@@ -505,7 +517,7 @@ describe('P5xPage', () => {
   it('No Inner predicate keeps only thieves stuck at Outer', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'No Inner' }));
+    applyFilters('No Inner');
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 0 })).toBe(false);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 1 })).toBe(true);
@@ -516,7 +528,7 @@ describe('P5xPage', () => {
   it('Not activated keeps only eligible thieves at stage 0', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'Not activated' }));
+    applyFilters('Not activated');
     const predicate = lastPredicate(mock);
     const eligible = { ...makeThief('a', 'A'), hasMindscapeCore: true };
     expect(predicate({ ...eligible, mindscapeCoreProgress: 0 })).toBe(true);
@@ -530,7 +542,7 @@ describe('P5xPage', () => {
   it('Unfinished keeps eligible thieves at stages 1–4; ineligible thieves never match', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'Unfinished' }));
+    applyFilters('Unfinished');
     const predicate = lastPredicate(mock);
     const eligible = { ...makeThief('a', 'A'), hasMindscapeCore: true };
     expect(
@@ -545,12 +557,11 @@ describe('P5xPage', () => {
   it('Core chips are mutually exclusive', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    const none = screen.getByRole('button', { name: 'Not activated' });
-    const unfinished = screen.getByRole('button', { name: 'Unfinished' });
-    fireEvent.click(none);
-    fireEvent.click(unfinished);
-    expect(none).toHaveAttribute('aria-pressed', 'false');
-    expect(unfinished).toHaveAttribute('aria-pressed', 'true');
+    openFilters();
+    toggleDraft('Not activated', 'Unfinished');
+    expect(editorChip('Not activated')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('Unfinished')).toHaveAttribute('aria-pressed', 'true');
+    applyEditor();
     const predicate = lastPredicate(mock);
     expect(
       predicate({ ...makeThief('a', 'A'), hasMindscapeCore: true, mindscapeCoreProgress: 2 }),
@@ -560,7 +571,7 @@ describe('P5xPage', () => {
   it('No build predicate matches the scorer insufficient-data sentinel', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'No build' }));
+    applyFilters('No build');
     const predicate = lastPredicate(mock);
     const bare = makeThief('a', 'A');
     expect(predicate(bare)).toBe(true); // no prefs, no cards
@@ -586,7 +597,7 @@ describe('P5xPage', () => {
   it('Under Lv 8 predicate keeps only thieves who have not started skills', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'Under Lv 8' }));
+    applyFilters('Under Lv 8');
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), skillProgress: 0 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), skillProgress: 1 })).toBe(false);
@@ -597,31 +608,30 @@ describe('P5xPage', () => {
   it('Mindscape chips are mutually exclusive: a sibling click swaps, a repeat click clears', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    const outer = screen.getByRole('button', { name: 'No Outer' });
-    const inner = screen.getByRole('button', { name: 'No Inner' });
-    fireEvent.click(outer);
-    expect(outer).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(inner);
-    expect(outer).toHaveAttribute('aria-pressed', 'false');
-    expect(inner).toHaveAttribute('aria-pressed', 'true');
+    openFilters();
+    toggleDraft('No Outer');
+    expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'true');
+    toggleDraft('No Inner');
+    expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('No Inner')).toHaveAttribute('aria-pressed', 'true');
+    applyEditor();
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), mindscapeProgress: 1 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), mindscapeProgress: 0 })).toBe(false);
-    fireEvent.click(inner);
-    expect(inner).toHaveAttribute('aria-pressed', 'false');
+    openFilters();
+    toggleDraft('No Inner');
+    expect(editorChip('No Inner')).toHaveAttribute('aria-pressed', 'false');
+    applyEditor();
     expect(mock.mock.calls.at(-1)![2]).toBeUndefined();
   });
 
   it('Skills chips are mutually exclusive and compose with ungrouped chips', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: '🌹 Rose-gated' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Under Lv 8' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
-    expect(screen.getByRole('button', { name: '🌹 Rose-gated' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    openFilters();
+    toggleDraft('🌹 Rose-gated', 'Under Lv 8', 'Sub-5★');
+    expect(editorChip('🌹 Rose-gated')).toHaveAttribute('aria-pressed', 'false');
+    applyEditor();
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), skillProgress: 0, weaponRarity: 3 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), skillProgress: 1, weaponRarity: 3 })).toBe(false);
@@ -629,81 +639,173 @@ describe('P5xPage', () => {
     expect(screen.getByText('No thieves match the active filters.')).toBeInTheDocument();
   });
 
-  // --- Collapsible block ---
+  // --- Filter bar + editor dialog (reference page for the layout contract) ---
 
-  it('renders the Filters disclosure open by default (no matchMedia in jsdom)', () => {
+  it('renders the summary bar with the Filters button and no matrix until opened', () => {
     const { container } = renderChips();
-    const toggle = screen.getByRole('button', { name: /^Filters/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAttribute('aria-controls', container.querySelector('.filter-row')!.id);
-    expect(container.querySelectorAll('.filter-facet')).toHaveLength(5);
+    expect(container.querySelector('.filter-bar')).not.toBeNull();
+    const button = filtersButton();
+    expect(button).toHaveClass('filter-chip', 'filter-open-btn');
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveTextContent(/^Filters$/);
+    expect(document.querySelector('.filter-row')).toBeNull();
+    expect(document.querySelector('.filter-facet')).toBeNull();
+    expect(container.querySelector('.filter-open-count')).toBeNull();
     expect(container.querySelector('.filter-summary')).toBeNull();
-    // No active chip → no count badge
-    expect(container.querySelector('.filter-toggle-count')).toBeNull();
-    expect(toggle).toHaveTextContent(/^Filters▾$/);
+    expect(container.querySelector('.filter-clear-btn')).toBeNull();
+    expect(isFilterEditorOpen()).toBe(false);
   });
 
-  it('starts collapsed under a narrow viewport and open under a wide one', () => {
-    const matchMedia = vi.fn().mockReturnValue({ matches: false });
-    vi.stubGlobal('matchMedia', matchMedia);
-    try {
-      const { container, unmount } = renderChips();
-      expect(matchMedia).toHaveBeenCalledWith('(min-width: 600px)');
-      expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
-      expect(container.querySelector('.filter-facet')).toBeNull();
-      unmount();
-      matchMedia.mockReturnValue({ matches: true });
-      const wide = renderChips();
-      expect(wide.container.querySelectorAll('.filter-facet')).toHaveLength(5);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  it('opens the Filters dialog with the matrix and an N of N match footer', () => {
+    const thieves = [makeThief('ann-takamaki', 'Ann Takamaki'), makeThief('lufel', 'Lufel')];
+    vi.mocked(useThieves).mockReturnValue({
+      ...defaultThievesHook,
+      trackedThieves: thieves,
+      getFilteredRoster: vi.fn().mockReturnValue(thieves),
+    });
+    renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    openFilters();
+    expect(isFilterEditorOpen()).toBe(true);
+    const editor = filterEditor();
+    expect(editor).toHaveClass('filter-editor');
+    expect(editor.querySelector('.filter-row')).not.toBeNull();
+    expect(editor.querySelectorAll('.filter-facet')).toHaveLength(5);
+    expect(editor.querySelector('.filter-editor-count')).toHaveTextContent('2 of 2 match');
   });
 
-  it('collapsing shows active chips as removable facet-labelled pills; removing clears the chip', () => {
-    const mock = vi.fn().mockReturnValue([]);
-    const { container } = renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
-    const toggle = screen.getByRole('button', { name: /^Filters/ });
-    expect(toggle).toHaveTextContent('Filters2');
+  it('draft toggles leave the roster and bar alone; Cancel and Escape discard', () => {
+    const live = {
+      current: [
+        { ...makeThief('ann', 'Ann Takamaki'), weaponRarity: 3 },
+        { ...makeThief('ren', 'Ren Amamiya'), weaponRarity: 5 },
+      ],
+    };
+    mockRoster(live, projectionFilter(live));
+    const { container } = renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    const names = () =>
+      [...container.querySelectorAll('.game-card-name')].map((n) => n.textContent);
+    const barUnchanged = () => {
+      const bar = container.querySelector('.filter-bar')!;
+      expect(bar.querySelector('.filter-summary')).toBeNull();
+      expect(bar.querySelector('.filter-open-count')).toBeNull();
+      expect(bar.querySelector('.filter-clear-btn')).toBeNull();
+    };
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(container.querySelector('.filter-facet')).toBeNull();
-    const pills = [...container.querySelectorAll('.filter-summary')];
+    openFilters();
+    toggleDraft('Sub-5★');
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'true');
+    // The footer previews the draft; the roster behind the dialog does not move
+    expect(filterEditor().querySelector('.filter-editor-count')).toHaveTextContent('1 of 2 match');
+    expect(names()).toEqual(['Ann Takamaki', 'Ren Amamiya']);
+    barUnchanged();
+
+    cancelEditor();
+    expect(isFilterEditorOpen()).toBe(false);
+    expect(names()).toEqual(['Ann Takamaki', 'Ren Amamiya']);
+    barUnchanged();
+    openFilters();
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'false');
+
+    toggleDraft('Sub-5★');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(isFilterEditorOpen()).toBe(false);
+    expect(names()).toEqual(['Ann Takamaki', 'Ren Amamiya']);
+    barUnchanged();
+    openFilters();
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'false');
+
+    toggleDraft('Sub-5★');
+    fireEvent.mouseDown(document.querySelector('.modal-overlay')!);
+    expect(isFilterEditorOpen()).toBe(false);
+    expect(names()).toEqual(['Ann Takamaki', 'Ren Amamiya']);
+    barUnchanged();
+  });
+
+  it('Apply stays enabled for a draft that matches nothing and shows the no-match copy', () => {
+    const live = {
+      current: [
+        { ...makeThief('ann', 'Ann Takamaki'), weaponRarity: 5 },
+        { ...makeThief('ren', 'Ren Amamiya'), weaponRarity: 5 },
+      ],
+    };
+    mockRoster(live, projectionFilter(live));
+    const { container } = renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    openFilters();
+    toggleDraft('Sub-5★');
+    expect(filterEditor().querySelector('.filter-editor-count')).toHaveTextContent('0 of 2 match');
+    const apply = screen.getByRole('button', { name: 'Apply' });
+    expect(apply).toBeEnabled();
+
+    applyEditor();
+    expect(isFilterEditorOpen()).toBe(false);
+    expect(container.querySelectorAll('.game-card-name')).toHaveLength(0);
+    expect(screen.getByText('No thieves with a sub-5★ weapon.')).toBeInTheDocument();
+  });
+
+  it('two chips applied in the any-mode Weapon facet show two facet-labelled pills', () => {
+    const { container } = renderChips();
+    applyFilters(['Weapon', 'Sub-5★'], ['Weapon', 'Under Lv 80']);
+    expect(isFilterEditorOpen()).toBe(false);
+    const pills = [...container.querySelectorAll('.filter-chip.active.filter-summary')];
     expect(pills.map((b) => b.getAttribute('aria-label'))).toEqual([
       'Remove filter Weapon · Sub-5★',
-      'Remove filter Mindscape · No Outer',
+      'Remove filter Weapon · Under Lv 80',
     ]);
+    expect(container.querySelector('.filter-open-count')).toHaveTextContent('2');
+    expect(filtersButton()).toHaveTextContent('Filters2');
+  });
+
+  it('removing a pill clears only that chip and re-projects without opening the dialog', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    const { container } = renderChips(mock);
+    applyFilters('No Outer', 'Sub-5★');
+    expect(
+      [...container.querySelectorAll('.filter-summary')].map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Remove filter Weapon · Sub-5★', 'Remove filter Mindscape · No Outer']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Mindscape · No Outer' }));
+    expect(isFilterEditorOpen()).toBe(false);
     expect(container.querySelectorAll('.filter-summary')).toHaveLength(1);
-    expect(toggle).toHaveTextContent('Filters1');
+    expect(container.querySelector('.filter-open-count')).toHaveTextContent('1');
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), weaponRarity: 3, mindscapeProgress: 2 })).toBe(true);
-
-    fireEvent.click(toggle);
-    expect(screen.getByRole('button', { name: 'No Outer' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
+    expect(predicate({ ...makeThief('b', 'B'), weaponRarity: 5, mindscapeProgress: 0 })).toBe(
+      false,
     );
+
+    openFilters();
+    expect(editorChip('No Outer')).toHaveAttribute('aria-pressed', 'false');
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('Clear empties the bar: no pills, no Clear button, no count', () => {
+    const mock = vi.fn().mockReturnValue([]);
+    const { container } = renderChips(mock);
+    applyFilters('No Outer', 'Sub-5★');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(isFilterEditorOpen()).toBe(false);
     expect(container.querySelector('.filter-summary')).toBeNull();
+    expect(container.querySelector('.filter-clear-btn')).toBeNull();
+    expect(container.querySelector('.filter-open-count')).toBeNull();
+    expect(filtersButton()).toHaveTextContent(/^Filters$/);
+    expect(mock.mock.calls.at(-1)![2]).toBeUndefined();
   });
 
   it('Weapon chips toggle independently (any facet) and AND together', () => {
     const mock = vi.fn().mockReturnValue([]);
     renderChips(mock);
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Under Lv 80' }));
-    expect(screen.getByRole('button', { name: 'Sub-5★' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Under Lv 80' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    openFilters();
+    toggleDraft('Sub-5★', 'Under Lv 80');
+    expect(editorChip('Sub-5★')).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip('Under Lv 80')).toHaveAttribute('aria-pressed', 'true');
+    applyEditor();
     const predicate = lastPredicate(mock);
     expect(predicate({ ...makeThief('a', 'A'), weaponRarity: 4, weaponLevel: 50 })).toBe(true);
     expect(predicate({ ...makeThief('b', 'B'), weaponRarity: 5, weaponLevel: 50 })).toBe(false);
@@ -751,7 +853,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: '🌹 Rose-gated' }));
+    applyFilters('🌹 Rose-gated');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // "Complete the gated skill": live data stops matching mid-edit
@@ -817,7 +919,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sub-5★' }));
+    applyFilters('Sub-5★');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // "Upgrade to a 5★ weapon" mid-edit: live data stops matching
@@ -830,7 +932,7 @@ describe('P5xPage', () => {
     expect(screen.getByText(/no longer matches Weapon · Sub-5★/)).toBeInTheDocument();
   });
 
-  it('a held card survives a disclosure toggle', () => {
+  it('a held card survives opening and cancelling the filter editor', () => {
     const session = createMockSession();
     const live = { current: [makeThief('ann', 'Ann Takamaki')] };
     const filter = projectionFilter(live);
@@ -838,14 +940,16 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
+    applyFilters('No Outer');
     fireEvent.click(screen.getByTitle('Edit'));
     live.current = [{ ...makeThief('ann', 'Ann Takamaki'), mindscapeProgress: 1 }];
     mockRoster(live, filter);
     rerender(<P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    openFilters();
+    expect(container.querySelector('.game-card.is-held')).not.toBeNull();
+    cancelEditor();
     expect(container.querySelector('.game-card.is-held')).not.toBeNull();
     expect(screen.getByText(/no longer matches Mindscape · No Outer/)).toBeInTheDocument();
     expect(
@@ -861,7 +965,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No Outer' }));
+    applyFilters('No Outer');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // "Finish Outer" mid-edit: live data stops matching
@@ -898,7 +1002,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Open slots' }));
+    applyFilters('Open slots');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // Open the editor, then "equip the fifth card": live data stops matching
@@ -932,7 +1036,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No Inner' }));
+    applyFilters('No Inner');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTitle('Edit'));
@@ -964,7 +1068,7 @@ describe('P5xPage', () => {
     const { rerender, container } = renderWithProviders(
       <P5xPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'No build' }));
+    applyFilters('No build');
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
 
     // Open the editor, then "save a Heavens set": live data stops matching

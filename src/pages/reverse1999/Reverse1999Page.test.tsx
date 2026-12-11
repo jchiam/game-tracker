@@ -3,6 +3,16 @@ import { screen, fireEvent, act, within } from '@testing-library/react';
 import { Reverse1999Page } from '@/pages/reverse1999/Reverse1999Page';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import type { R1999TrackedArcanist } from '@/types';
+import {
+  applyEditor,
+  applyFilters,
+  editorChip,
+  filterEditor,
+  filtersButton,
+  isFilterEditorOpen,
+  openFilters,
+  toggleDraft,
+} from '@/test/filters';
 
 vi.mock('@/hooks/reverse1999/useArcanists', () => ({
   useArcanists: vi.fn(),
@@ -344,10 +354,6 @@ describe('Reverse1999Page', () => {
 
   // --- Filter facets (Resonance / Euphoria / Psychube) ---
 
-  /** Chip labels repeat across facets, so chips are always selected inside their group row. */
-  const chipIn = (facet: string, label: string) =>
-    within(screen.getByRole('group', { name: facet })).getByRole('button', { name: label });
-
   const lastPredicate = (mock: ReturnType<typeof vi.fn>) =>
     mock.mock.calls.at(-1)?.[2] as ((a: R1999TrackedArcanist) => boolean) | undefined;
 
@@ -374,7 +380,9 @@ describe('Reverse1999Page', () => {
 
   it('renders three facet rows in card order with their chips off', () => {
     renderFacets();
-    const groups = screen.getAllByRole('group');
+    openFilters();
+    const editor = filterEditor();
+    const groups = within(editor).getAllByRole('group');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'Resonance',
       'Euphoria',
@@ -387,17 +395,19 @@ describe('Reverse1999Page', () => {
     expect(labels(groups[0])).toEqual(['Not started', 'In progress']);
     expect(labels(groups[1])).toEqual(['Not started', 'In progress']);
     expect(labels(groups[2])).toEqual(['None equipped', 'Under Lv 60', 'Under A5']);
-    expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(7);
-    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    expect(within(editor).getAllByRole('button', { pressed: false })).toHaveLength(7);
+    expect(within(editor).queryByRole('button', { pressed: true })).toBeNull();
   });
 
   it('joins the Resonance and Euphoria pairs and spaces the Psychube chips', () => {
     renderFacets();
-    const joined = [...document.querySelectorAll('.filter-facet-chips.mode-one')].map((el) =>
+    openFilters();
+    const editor = filterEditor();
+    const joined = [...editor.querySelectorAll('.filter-facet-chips.mode-one')].map((el) =>
       el.closest('.filter-facet')!.getAttribute('aria-label'),
     );
     expect(joined).toEqual(['Resonance', 'Euphoria']);
-    const psychube = screen
+    const psychube = within(editor)
       .getByRole('group', { name: 'Psychube' })
       .querySelector('.filter-facet-chips')!;
     expect(psychube).toHaveClass('mode-any');
@@ -416,7 +426,7 @@ describe('Reverse1999Page', () => {
 
   it('Resonance · Not started keeps only resonance 0', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'Not started'));
+    applyFilters(['Resonance', 'Not started']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(makeArcanist('a', 'A'))).toBe(true);
     expect(predicate({ ...makeArcanist('b', 'B'), resonanceLevel: 1 })).toBe(false);
@@ -425,7 +435,7 @@ describe('Reverse1999Page', () => {
 
   it('Resonance · In progress keeps resonance 1–14', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(makeArcanist('a', 'A'))).toBe(false);
     expect(predicate({ ...makeArcanist('b', 'B'), resonanceLevel: 1 })).toBe(true);
@@ -435,7 +445,7 @@ describe('Reverse1999Page', () => {
 
   it('Euphoria · Not started keeps only Euphoria arcanists at stage 0', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Euphoria', 'Not started'));
+    applyFilters(['Euphoria', 'Not started']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...makeArcanist('a', 'A'), hasEuphoria: true })).toBe(true);
     expect(predicate({ ...makeArcanist('b', 'B'), hasEuphoria: true, euphoriaStage: 1 })).toBe(
@@ -446,7 +456,7 @@ describe('Reverse1999Page', () => {
 
   it('Euphoria · In progress keeps only Euphoria arcanists at stage 1–3', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Euphoria', 'In progress'));
+    applyFilters(['Euphoria', 'In progress']);
     const predicate = lastPredicate(getFilteredRoster)!;
     const eu = (euphoriaStage: number, hasEuphoria = true) => ({
       ...makeArcanist('x', 'X'),
@@ -462,7 +472,7 @@ describe('Reverse1999Page', () => {
 
   it('Psychube · None equipped keeps only arcanists without a psychube', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Psychube', 'None equipped'));
+    applyFilters(['Psychube', 'None equipped']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(makeArcanist('a', 'A'))).toBe(true);
     expect(predicate({ ...makeArcanist('b', 'B'), psychubeName: 'Gluttony' })).toBe(false);
@@ -470,7 +480,7 @@ describe('Reverse1999Page', () => {
 
   it('Psychube · Under Lv 60 keeps only equipped psychubes below Lv 60', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Psychube', 'Under Lv 60'));
+    applyFilters(['Psychube', 'Under Lv 60']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...makeArcanist('a', 'A'), psychubeLevel: 1 })).toBe(false); // none equipped
     expect(
@@ -483,7 +493,7 @@ describe('Reverse1999Page', () => {
 
   it('Psychube · Under A5 keeps only equipped psychubes below A5', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
+    applyFilters(['Psychube', 'Under A5']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(makeArcanist('a', 'A'))).toBe(false); // none equipped
     expect(
@@ -501,29 +511,37 @@ describe('Reverse1999Page', () => {
     '%s chips are exclusive: activating a sibling swaps, clicking the active one clears',
     (facet) => {
       const { getFilteredRoster } = renderFacets();
-      const notStarted = chipIn(facet, 'Not started');
-      const inProgress = chipIn(facet, 'In progress');
+      openFilters();
+      const notStarted = editorChip([facet, 'Not started']);
+      const inProgress = editorChip([facet, 'In progress']);
       fireEvent.click(notStarted);
       expect(notStarted).toHaveAttribute('aria-pressed', 'true');
       fireEvent.click(inProgress);
       expect(inProgress).toHaveAttribute('aria-pressed', 'true');
       expect(notStarted).toHaveAttribute('aria-pressed', 'false');
       expect(notStarted).not.toHaveClass('active');
+      applyEditor();
       // Only the in-progress predicate is applied: a stage-0 arcanist is excluded
       const predicate = lastPredicate(getFilteredRoster)!;
       expect(predicate({ ...makeArcanist('a', 'A'), hasEuphoria: true })).toBe(false);
-      fireEvent.click(inProgress);
-      expect(inProgress).toHaveAttribute('aria-pressed', 'false');
+
+      openFilters();
+      const reopened = editorChip([facet, 'In progress']);
+      expect(reopened).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(reopened);
+      expect(reopened).toHaveAttribute('aria-pressed', 'false');
+      applyEditor();
       expect(lastPredicate(getFilteredRoster)).toBeUndefined();
     },
   );
 
   it('Psychube chips toggle independently and AND together', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Psychube', 'Under Lv 60'));
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
-    expect(chipIn('Psychube', 'Under Lv 60')).toHaveAttribute('aria-pressed', 'true');
-    expect(chipIn('Psychube', 'Under A5')).toHaveAttribute('aria-pressed', 'true');
+    openFilters();
+    toggleDraft(['Psychube', 'Under Lv 60'], ['Psychube', 'Under A5']);
+    expect(editorChip(['Psychube', 'Under Lv 60'])).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip(['Psychube', 'Under A5'])).toHaveAttribute('aria-pressed', 'true');
+    applyEditor();
     const predicate = lastPredicate(getFilteredRoster)!;
     const psy = (psychubeLevel: number, psychubeAmplification: number) => ({
       ...makeArcanist('x', 'X'),
@@ -540,23 +558,28 @@ describe('Reverse1999Page', () => {
     const { getFilteredRoster } = renderFacets();
     const pressed = () =>
       ['None equipped', 'Under Lv 60', 'Under A5'].map((l) =>
-        chipIn('Psychube', l).getAttribute('aria-pressed'),
+        editorChip(['Psychube', l]).getAttribute('aria-pressed'),
       );
-    fireEvent.click(chipIn('Psychube', 'Under Lv 60'));
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
-    fireEvent.click(chipIn('Psychube', 'None equipped'));
+    openFilters();
+    toggleDraft(
+      ['Psychube', 'Under Lv 60'],
+      ['Psychube', 'Under A5'],
+      ['Psychube', 'None equipped'],
+    );
     expect(pressed()).toEqual(['true', 'false', 'false']);
+    applyEditor();
     expect(lastPredicate(getFilteredRoster)!(makeArcanist('a', 'A'))).toBe(true);
 
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
+    openFilters();
+    toggleDraft(['Psychube', 'Under A5']);
     expect(pressed()).toEqual(['false', 'false', 'true']);
+    applyEditor();
     expect(lastPredicate(getFilteredRoster)!(makeArcanist('a', 'A'))).toBe(false);
   });
 
   it('chips across facets intersect', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
+    applyFilters(['Resonance', 'In progress'], ['Psychube', 'Under A5']);
     const predicate = lastPredicate(getFilteredRoster)!;
     const arc = (resonanceLevel: number, psychubeAmplification: number) => ({
       ...makeArcanist('x', 'X'),
@@ -571,7 +594,7 @@ describe('Reverse1999Page', () => {
 
   it('a chip composes with search and LEVEL sort, and deactivating restores the roster', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     fireEvent.click(screen.getByTitle(/sorted alphabetically/i)); // → LEVEL
     fireEvent.change(screen.getByPlaceholderText(/search by name, afflatus/i), {
       target: { value: 'Vertin' },
@@ -581,7 +604,7 @@ describe('Reverse1999Page', () => {
     expect(sortBy).toBe('LEVEL');
     expect(typeof predicate).toBe('function');
 
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     expect(getFilteredRoster).toHaveBeenLastCalledWith(
       'Vertin',
       'LEVEL',
@@ -592,11 +615,12 @@ describe('Reverse1999Page', () => {
 
   it('chip state resets on navigation (remount)', () => {
     const { unmount } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
-    expect(chipIn('Resonance', 'In progress')).toHaveAttribute('aria-pressed', 'true');
+    applyFilters(['Resonance', 'In progress']);
+    expect(filtersButton()).toHaveTextContent('Filters1');
     unmount();
     const { getFilteredRoster } = renderFacets();
-    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    expect(filtersButton()).toHaveTextContent(/^Filters$/);
+    expect(document.querySelector('.filter-summary')).toBeNull();
     expect(getFilteredRoster).toHaveBeenLastCalledWith('', 'ALPHA', undefined, expect.any(Array));
   });
 
@@ -610,51 +634,70 @@ describe('Reverse1999Page', () => {
     ['Psychube', 'Under A5', /no arcanists with un-maxed psychube amplification/i],
   ])('%s · %s shows its own no-match copy when it matches nothing', (facet, label, copy) => {
     renderFacets();
-    fireEvent.click(chipIn(facet, label));
+    applyFilters([facet, label]);
     expect(screen.getByText(copy)).toBeInTheDocument();
   });
 
   it('shows the generic active-filters copy when two chips match nothing', () => {
     renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
+    applyFilters(['Resonance', 'In progress'], ['Psychube', 'Under A5']);
     expect(screen.getByText(/no arcanists match the active filters/i)).toBeInTheDocument();
   });
 
-  // --- Collapsible block (three rows) ---
+  // --- Summary bar + filter editor dialog ---
 
-  it('renders the Filters disclosure open with the matrix under it', () => {
+  it('renders the summary bar with a Filters button and no matrix until opened', () => {
     const { container } = renderFacets();
-    const toggle = screen.getByRole('button', { name: /^Filters/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAttribute('aria-controls', container.querySelector('.filter-row')!.id);
-    expect(container.querySelectorAll('.filter-facet')).toHaveLength(3);
-    expect(container.querySelector('.filter-toggle-count')).toBeNull();
+    const button = filtersButton();
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveTextContent(/^Filters$/);
+    expect(container.querySelector('.filter-bar')).not.toBeNull();
+    expect(document.querySelector('.filter-row')).toBeNull();
+    expect(document.querySelector('.filter-summary')).toBeNull();
+    expect(container.querySelector('.filter-bar .filter-clear-btn')).toBeNull();
+    expect(isFilterEditorOpen()).toBe(false);
+
+    openFilters();
+    expect(isFilterEditorOpen()).toBe(true);
+    expect(filterEditor().querySelectorAll('.filter-facet')).toHaveLength(3);
   });
 
-  it('collapsing shows facet-labelled removable pills; removing one clears only that chip', () => {
+  it('applied chips show facet-labelled removable pills; removing one clears only that chip', () => {
     const { container, getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Resonance', 'In progress'));
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
-    const toggle = screen.getByRole('button', { name: /^Filters/ });
-    expect(toggle).toHaveTextContent('Filters2');
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(container.querySelector('.filter-facet')).toBeNull();
+    applyFilters(['Resonance', 'In progress'], ['Psychube', 'Under A5']);
+    expect(isFilterEditorOpen()).toBe(false);
+    expect(filtersButton()).toHaveTextContent('Filters2');
     expect(
       [...container.querySelectorAll('.filter-summary')].map((b) => b.getAttribute('aria-label')),
     ).toEqual(['Remove filter Resonance · In progress', 'Remove filter Psychube · Under A5']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Psychube · Under A5' }));
     expect(container.querySelectorAll('.filter-summary')).toHaveLength(1);
-    expect(toggle).toHaveTextContent('Filters1');
+    expect(filtersButton()).toHaveTextContent('Filters1');
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...makeArcanist('a', 'A'), resonanceLevel: 5 })).toBe(true);
+    expect(
+      predicate({
+        ...makeArcanist('b', 'B'),
+        resonanceLevel: 5,
+        psychubeName: 'Gluttony',
+        psychubeAmplification: 5,
+      }),
+    ).toBe(true);
 
-    fireEvent.click(toggle);
-    expect(chipIn('Resonance', 'In progress')).toHaveAttribute('aria-pressed', 'true');
-    expect(chipIn('Psychube', 'Under A5')).toHaveAttribute('aria-pressed', 'false');
+    openFilters();
+    expect(editorChip(['Resonance', 'In progress'])).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip(['Psychube', 'Under A5'])).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('Clear empties the bar and drops the predicate', () => {
+    const { container, getFilteredRoster } = renderFacets();
+    applyFilters(['Resonance', 'In progress'], ['Psychube', 'Under A5']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(container.querySelector('.filter-summary')).toBeNull();
+    expect(container.querySelector('.filter-bar .filter-clear-btn')).toBeNull();
+    expect(filtersButton()).toHaveTextContent(/^Filters$/);
+    expect(lastPredicate(getFilteredRoster)).toBeUndefined();
   });
 
   // --- Projection stability (deferred eviction / reorder) ---
@@ -701,7 +744,7 @@ describe('Reverse1999Page', () => {
     const { rerender, container } = renderWithProviders(
       <Reverse1999Page session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     expect(screen.getByText('Regulus')).toBeInTheDocument();
 
     // Expand edit mode, then "max resonance": mutate live state and rerender
@@ -732,7 +775,7 @@ describe('Reverse1999Page', () => {
     }
   });
 
-  it('chip toggle evicts a held card immediately', () => {
+  it('applying via the filter editor evicts a held card immediately', () => {
     const session = createMockSession();
     const live = { current: [{ ...makeArcanist('r1', 'Regulus'), resonanceLevel: 5 }] };
     const filter = projectionFilter(live);
@@ -740,16 +783,16 @@ describe('Reverse1999Page', () => {
     const { rerender } = renderWithProviders(
       <Reverse1999Page session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     live.current = [{ ...makeArcanist('r1', 'Regulus'), resonanceLevel: 15 }];
     mockRoster(live, filter);
     rerender(<Reverse1999Page session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
     expect(screen.getByText('Regulus')).toBeInTheDocument(); // held
 
-    // Toggling the chip off and on refreshes all bases — instant eviction
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    // Applying the chip off and on refreshes all bases — instant eviction
+    applyFilters(['Resonance', 'In progress']);
     expect(screen.getByText('Regulus')).toBeInTheDocument(); // gate off: normal member
-    fireEvent.click(chipIn('Resonance', 'In progress'));
+    applyFilters(['Resonance', 'In progress']);
     expect(screen.queryByText('Regulus')).not.toBeInTheDocument();
   });
 
@@ -818,7 +861,7 @@ describe('Reverse1999Page', () => {
     const { rerender, container } = renderWithProviders(
       <Reverse1999Page session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
-    fireEvent.click(chipIn('Psychube', 'Under A5'));
+    applyFilters(['Psychube', 'Under A5']);
     expect(screen.getByText('Regulus')).toBeInTheDocument();
 
     // "Max amplification" mid-edit: live data stops matching

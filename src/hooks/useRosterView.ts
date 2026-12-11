@@ -84,12 +84,12 @@ export interface RosterViewFilterChip {
   toggle: () => void;
 }
 
-/** An active chip as the collapsed block summarises it. */
+/** An applied chip as the summary bar shows it — one removable pill per chip. */
 export interface RosterViewActiveChip {
   key: string;
-  /** Facet-composed label — the facet labels are hidden while collapsed. */
+  /** Facet-composed label — the bar shows no facet rows to carry the facet label. */
   label: string;
-  /** Deactivates the chip. */
+  /** Deactivates the chip immediately (a projection change). */
   remove: () => void;
 }
 
@@ -102,29 +102,68 @@ export interface RosterViewFilterRow {
   chips: RosterViewFilterChip[];
 }
 
-/** Filter-row descriptor rendered by `RosterPageLayout`. */
-export interface RosterViewFilters {
-  /** CSS value for `--filter-chip-accent` on the row. */
-  accent: string;
+/**
+ * The open filter editor: the matrix bound to a draft copy of the chip state.
+ * Draft toggles never re-project the roster; only `apply` does.
+ */
+export interface RosterViewFilterEditor {
+  /** Matrix rows whose chips' `active` / `toggle` act on the draft. */
   rows: RosterViewFilterRow[];
-  /** Two or more rows — the layout renders the disclosure header. */
-  collapsible: boolean;
-  /** Disclosure state; meaningful only when `collapsible`. */
-  open: boolean;
-  toggleOpen: () => void;
+  /** Tracked entities whose live data satisfies the draft and the search term. */
+  matchCount: number;
+  /** Tracked entity count. */
+  total: number;
+  /** Clears every chip in the draft; the editor stays open. */
+  reset: () => void;
+  /** Makes the draft the applied selection (one projection change) and closes. */
+  apply: () => void;
+  /** Discards the draft and closes. */
+  cancel: () => void;
+}
+
+/** Filter descriptor rendered by `RosterPageLayout`: summary bar + editor dialog. */
+export interface RosterViewFilters {
+  /** CSS value for `--filter-chip-accent` on the bar and the editor. */
+  accent: string;
+  /** Applied chip count, shown on the `Filters` button. */
   activeCount: number;
-  /** Active chips in declaration order, for the collapsed summary. */
+  /** Applied chips in declaration order, one summary pill each. */
   active: RosterViewActiveChip[];
+  /** Removes every applied chip immediately. */
+  clear: () => void;
+  /** Opens the editor with a draft copied from the applied selection. */
+  open: () => void;
+  /** The open editor, or null while closed. */
+  editor: RosterViewFilterEditor | null;
 }
 
-/** Toolbar cap — the block starts open at or above it, collapsed below. */
-const FILTER_BLOCK_OPEN_QUERY = '(min-width: 600px)';
-
-/** Mount-time default for the disclosure; environments without matchMedia start open. */
-function defaultFilterBlockOpen(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
-  return window.matchMedia(FILTER_BLOCK_OPEN_QUERY).matches;
+/**
+ * Facet exclusivity applied to one toggle, yielding a fresh Set: a `one`
+ * member or an exclusive `any` member drops every sibling; any other `any`
+ * member drops only the exclusive siblings. Shared by the applied selection
+ * (pill removal) and the editor draft.
+ */
+function toggleKey<T>(
+  prev: ReadonlySet<string>,
+  key: string,
+  facetOf: Map<string, RosterFilterFacet<T>>,
+): Set<string> {
+  const next = new Set(prev);
+  if (next.has(key)) {
+    next.delete(key);
+    return next;
+  }
+  const facet = facetOf.get(key);
+  if (facet) {
+    const clearAll = facet.mode === 'one' || facet.chips.some((c) => c.key === key && c.exclusive);
+    for (const c of facet.chips) if (clearAll || c.exclusive) next.delete(c.key);
+  }
+  next.add(key);
+  return next;
 }
+
+const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((k) => b.has(k));
 
 /** A facet's label is rendered (and composed into copy) only at two or more chips. */
 const facetLabelOf = <T>(facet: RosterFilterFacet<T> | undefined): string | undefined =>
@@ -245,11 +284,12 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>(defaultMode.key);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  // Filter-block disclosure. View state only — never part of the projection key.
-  const [isFilterBlockOpen, setIsFilterBlockOpen] = useState(defaultFilterBlockOpen);
-  // Active chip keys. A toggle always yields a new Set, so identity doubles
+  // Applied chip keys. A change always yields a new Set, so identity doubles
   // as the "projection changed" signal below.
   const [activeKeys, setActiveKeys] = useState<ReadonlySet<string>>(() => new Set());
+  // Filter editor draft; null while the editor is closed. Never part of the
+  // projection key — draft toggles do not re-project.
+  const [draftKeys, setDraftKeys] = useState<ReadonlySet<string> | null>(null);
   // Latest chip list, read inside the projection memo so an inline (per
   // render) chip array never counts as a projection change on its own.
   const chipsRef = useRef(chips);
@@ -457,27 +497,32 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
     };
   }, []);
 
-  // Facet exclusivity in the same update, so every toggle is still exactly
-  // one fresh Set (one projection change): a `one` member or an exclusive
-  // `any` member drops every sibling; any other `any` member drops only the
-  // exclusive siblings.
+  // Applied-selection toggle (summary-pill removal): one fresh Set, so one
+  // projection change.
   const toggleChip = useCallback((key: string) => {
-    setActiveKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-        return next;
-      }
-      const facet = facetOfRef.current.get(key);
-      if (facet) {
-        const clearAll =
-          facet.mode === 'one' || facet.chips.some((c) => c.key === key && c.exclusive);
-        for (const c of facet.chips) if (clearAll || c.exclusive) next.delete(c.key);
-      }
-      next.add(key);
-      return next;
-    });
+    setActiveKeys((prev) => toggleKey(prev, key, facetOfRef.current));
   }, []);
+  // Draft toggle: exclusivity identical to the applied path; no projection change.
+  const toggleDraft = useCallback((key: string) => {
+    setDraftKeys((prev) => (prev ? toggleKey(prev, key, facetOfRef.current) : prev));
+  }, []);
+  // Apply keeps the applied Set's identity when nothing changed, so an
+  // untouched Apply is not a spurious refresh-all release.
+  const applyDraft = useCallback(() => {
+    if (draftKeys) setActiveKeys((prev) => (sameKeys(prev, draftKeys) ? prev : draftKeys));
+    setDraftKeys(null);
+  }, [draftKeys]);
+
+  // Draft preview: what Apply would yield — live data (Apply refreshes every
+  // basis to live) through the same adapter, so search is included. Computed
+  // only while the editor is open; it re-renders only on draft/search changes.
+  const countDraftMatches = (draft: ReadonlySet<string>) => {
+    const draftChips = chips.filter((c) => draft.has(c.key));
+    const predicate = draftChips.length
+      ? (entity: TEntity) => draftChips.every((c) => c.predicate(entity))
+      : undefined;
+    return filterRoster(searchTerm, sortBy, predicate, trackedEntities).length;
+  };
 
   // No-match copy: no chip → the game's default; one chip → its own copy (or
   // generic); two or more → generic. Stops the 2ⁿ-branch page ternary.
@@ -490,54 +535,65 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
         ? (activeChipList[0].noMatch ?? genericNoMatch)
         : genericNoMatch;
 
-  const renderChip = (c: RosterFilterChip<TEntity>): RosterViewFilterChip => {
-    const active = activeKeys.has(c.key);
-    const facet = facetOf.get(c.key);
-    return {
-      key: c.key,
-      label: c.label,
-      fullLabel: heldLabel(c, facet),
-      active,
-      exclusive: facet?.mode === 'any' && c.exclusive === true,
-      title: active ? (c.offTitle ?? `Show all ${nounPlural}`) : c.onTitle,
-      toggle: () => toggleChip(c.key),
+  // Editor matrix rows over the draft: one per facet (label only at two or
+  // more chips), one per run of consecutive bare chips.
+  const buildRows = (draft: ReadonlySet<string>): RosterViewFilterRow[] => {
+    const renderChip = (c: RosterFilterChip<TEntity>): RosterViewFilterChip => {
+      const active = draft.has(c.key);
+      const facet = facetOf.get(c.key);
+      return {
+        key: c.key,
+        label: c.label,
+        fullLabel: heldLabel(c, facet),
+        active,
+        exclusive: facet?.mode === 'any' && c.exclusive === true,
+        title: active ? (c.offTitle ?? `Show all ${nounPlural}`) : c.onTitle,
+        toggle: () => toggleDraft(c.key),
+      };
     };
-  };
-  // Matrix rows: one per facet (label only at two or more chips), one per run
-  // of consecutive bare chips — so a game with only bare chips gets one row.
-  const rows: RosterViewFilterRow[] = [];
-  let bareRun: RosterViewFilterRow | null = null;
-  for (const entry of entries) {
-    if (isFacet(entry)) {
-      const label = facetLabelOf(entry);
-      rows.push({
-        key: entry.key,
-        ...(label !== undefined ? { label } : {}),
-        mode: entry.mode,
-        chips: entry.chips.map(renderChip),
-      });
-      bareRun = null;
-    } else {
-      if (!bareRun) {
-        bareRun = { key: `bare:${entry.key}`, mode: 'any', chips: [] };
-        rows.push(bareRun);
+    const rows: RosterViewFilterRow[] = [];
+    let bareRun: RosterViewFilterRow | null = null;
+    for (const entry of entries) {
+      if (isFacet(entry)) {
+        const label = facetLabelOf(entry);
+        rows.push({
+          key: entry.key,
+          ...(label !== undefined ? { label } : {}),
+          mode: entry.mode,
+          chips: entry.chips.map(renderChip),
+        });
+        bareRun = null;
+      } else {
+        if (!bareRun) {
+          bareRun = { key: `bare:${entry.key}`, mode: 'any', chips: [] };
+          rows.push(bareRun);
+        }
+        bareRun.chips.push(renderChip(entry));
       }
-      bareRun.chips.push(renderChip(entry));
     }
-  }
+    return rows;
+  };
   const filters: RosterViewFilters | undefined = chips.length
     ? {
         accent: filterAccent ?? 'var(--color-brand-primary)',
-        rows,
-        collapsible: rows.length >= 2,
-        open: isFilterBlockOpen,
-        toggleOpen: () => setIsFilterBlockOpen((o) => !o),
         activeCount: activeChipList.length,
         active: activeChipList.map((c) => ({
           key: c.key,
           label: heldLabel(c, facetOf.get(c.key)),
           remove: () => toggleChip(c.key),
         })),
+        clear: () => setActiveKeys((prev) => (prev.size ? new Set() : prev)),
+        open: () => setDraftKeys(new Set(activeKeys)),
+        editor: draftKeys
+          ? {
+              rows: buildRows(draftKeys),
+              matchCount: countDraftMatches(draftKeys),
+              total: trackedEntities.length,
+              reset: () => setDraftKeys(new Set()),
+              apply: applyDraft,
+              cancel: () => setDraftKeys(null),
+            }
+          : null,
       }
     : undefined;
 

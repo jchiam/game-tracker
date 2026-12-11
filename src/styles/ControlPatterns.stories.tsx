@@ -50,7 +50,7 @@ export const StatChips: Story = {
 export const FilterChips: Story = {
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-md)' }}>
-      {/* Roster predicate-filter block. `.filter-chip` base lives in
+      {/* Roster filter editor matrix (rendered inside the Filters dialog). `.filter-chip` base lives in
           controls.css; hover/active accent comes from the `--filter-chip-accent`
           custom property each page sets on its `.filter-row`. The row is a
           facet matrix: labelled `any` / `one` rows plus unlabelled bare rows;
@@ -86,38 +86,54 @@ export const FilterChips: Story = {
           </div>
         </div>
       </div>
-      {/* Collapsed multi-row block: the Filters toggle with its active count,
-          followed by removable facet-labelled summary pills. */}
+      {/* Summary bar — the only filter UI inline on a roster page: the
+          Filters button (applied count) opens the editor dialog; one removable
+          facet-labelled pill per applied chip; Clear. */}
       <div
-        className="filter-block"
+        className="filter-bar"
         style={{ '--filter-chip-accent': 'var(--color-p5x-element-fire)' } as CSSProperties}
       >
-        <div className="filter-header">
-          <button className="filter-chip filter-toggle" aria-expanded="false">
-            Filters
-            <span className="filter-toggle-count">2</span>
-            <span className="filter-toggle-chevron" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          <button
-            className="filter-chip active filter-summary"
-            aria-label="Remove filter Mindscape · No Outer"
-          >
-            Mindscape · No Outer
-            <span className="filter-summary-x" aria-hidden="true">
-              ×
-            </span>
-          </button>
-          <button
-            className="filter-chip active filter-summary"
-            aria-label="Remove filter Weapon · Sub-5★"
-          >
-            Weapon · Sub-5★
-            <span className="filter-summary-x" aria-hidden="true">
-              ×
-            </span>
-          </button>
+        <button className="filter-chip filter-open-btn" aria-haspopup="dialog">
+          Filters
+          <span className="filter-open-count">2</span>
+        </button>
+        <button
+          className="filter-chip active filter-summary"
+          aria-label="Remove filter Weapon · Sub-5★"
+        >
+          Weapon · Sub-5★
+          <span className="filter-summary-x" aria-hidden="true">
+            ×
+          </span>
+        </button>
+        <button
+          className="filter-chip active filter-summary"
+          aria-label="Remove filter Mindscape · No Outer"
+        >
+          Mindscape · No Outer
+          <span className="filter-summary-x" aria-hidden="true">
+            ×
+          </span>
+        </button>
+        <button className="filter-clear-btn">Clear</button>
+      </div>
+      {/* Summary bar with nothing applied: just the Filters button. */}
+      <div
+        className="filter-bar"
+        style={{ '--filter-chip-accent': 'var(--color-brand-primary)' } as CSSProperties}
+      >
+        <button className="filter-chip filter-open-btn" aria-haspopup="dialog">
+          Filters
+        </button>
+      </div>
+      {/* Filter editor footer (inside `.modal-footer`): the draft's match
+          count, then Reset · Cancel · Apply. */}
+      <div className="modal-footer">
+        <div className="filter-editor-footer">
+          <span className="filter-editor-count">12 of 40 match</span>
+          <button className="filter-clear-btn">Reset</button>
+          <button className="btn secondary-action">Cancel</button>
+          <button className="btn primary-action">Apply</button>
         </div>
       </div>
       <div

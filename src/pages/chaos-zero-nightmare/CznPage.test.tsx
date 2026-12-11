@@ -3,6 +3,15 @@ import { screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CznPage } from './CznPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
+import {
+  applyEditor,
+  applyFilters,
+  editorChip,
+  filterEditor,
+  filtersButton,
+  openFilters,
+  toggleDraft,
+} from '@/test/filters';
 import type { CznTrackedCombatant, Party } from '@/types';
 
 vi.mock('@/hooks/chaos-zero-nightmare/useCombatants', () => ({
@@ -355,10 +364,8 @@ describe('CznPage', () => {
 
   // --- Filter facets (Level / Potential / Partner / Fragments) ---
 
-  /** `Under Lv 60` repeats across facets, so facet chips are selected inside their group row. */
-  const chipIn = (facet: string, label: string) =>
-    within(screen.getByRole('group', { name: facet })).getByRole('button', { name: label });
-  const potentialChip = () => screen.getByRole('button', { name: 'Not attained' });
+  /** `Under Lv 60` repeats across facets, so facet chips are referenced as `[facet, label]`. */
+  const potentialChip = 'Not attained';
 
   // getFilteredRoster(term, sortBy, scorer, predicate, entities)
   const lastPredicate = (mock: ReturnType<typeof vi.fn>) =>
@@ -395,9 +402,18 @@ describe('CznPage', () => {
     expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
   });
 
-  it('renders the rows in card order with every chip off', () => {
+  it('shows a Filters button and no facet rows until the editor opens', () => {
     const { container } = renderFacets();
-    const groups = screen.getAllByRole('group');
+    expect(filtersButton()).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(container.querySelector('.filter-row')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
+  });
+
+  it('renders the rows in card order with every chip off', () => {
+    renderFacets();
+    openFilters();
+    const editor = filterEditor();
+    const groups = within(editor).getAllByRole('group');
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'Level',
       'Partner',
@@ -411,7 +427,7 @@ describe('CznPage', () => {
     expect(labels(groups[1])).toEqual(['None equipped', 'Under Lv 60', 'Off-build']);
     expect(labels(groups[2])).toEqual(['Open slots', 'No build']);
     // Potential is a bare chip: its own unlabelled row between Level and Partner
-    const rows = [...container.querySelectorAll('.filter-facet')];
+    const rows = [...editor.querySelectorAll('.filter-facet')];
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
       'Level',
       null,
@@ -419,17 +435,19 @@ describe('CznPage', () => {
       'Fragments',
     ]);
     expect(within(rows[1] as HTMLElement).getByRole('button')).toHaveTextContent('Not attained');
-    expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(8);
-    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    expect(within(editor).getAllByRole('button', { pressed: false })).toHaveLength(8);
+    expect(within(editor).queryByRole('button', { pressed: true })).toBeNull();
   });
 
   it('joins the Level pair and divides None equipped from the Partner thresholds', () => {
     renderFacets();
-    const joined = [...document.querySelectorAll('.filter-facet-chips.mode-one')].map((el) =>
+    openFilters();
+    const editor = filterEditor();
+    const joined = [...editor.querySelectorAll('.filter-facet-chips.mode-one')].map((el) =>
       el.closest('.filter-facet')!.getAttribute('aria-label'),
     );
     expect(joined).toEqual(['Level']);
-    const partner = screen
+    const partner = within(editor)
       .getByRole('group', { name: 'Partner' })
       .querySelector('.filter-facet-chips')!;
     expect(partner).toHaveClass('mode-any');
@@ -447,7 +465,7 @@ describe('CznPage', () => {
 
   it('Level · Under Lv 60 keeps only level below 60', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Level', 'Under Lv 60'));
+    applyFilters(['Level', 'Under Lv 60']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...base, level: 59 })).toBe(true);
     expect(predicate({ ...base, level: 60 })).toBe(false);
@@ -455,7 +473,7 @@ describe('CznPage', () => {
 
   it('Level · Awakening keeps only Lv 60–61', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Level', 'Awakening'));
+    applyFilters(['Level', 'Awakening']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...base, level: 59 })).toBe(false);
     expect(predicate({ ...base, level: 60 })).toBe(true);
@@ -465,20 +483,21 @@ describe('CznPage', () => {
 
   it('Level chips are exclusive: activating a sibling swaps, clicking the active one clears', () => {
     const { getFilteredRoster } = renderFacets();
-    const under = chipIn('Level', 'Under Lv 60');
-    const awakening = chipIn('Level', 'Awakening');
-    fireEvent.click(under);
-    fireEvent.click(awakening);
-    expect(awakening).toHaveAttribute('aria-pressed', 'true');
-    expect(under).toHaveAttribute('aria-pressed', 'false');
+    const under = ['Level', 'Under Lv 60'] as const;
+    const awakening = ['Level', 'Awakening'] as const;
+    openFilters();
+    toggleDraft(under, awakening);
+    expect(editorChip(awakening)).toHaveAttribute('aria-pressed', 'true');
+    expect(editorChip(under)).toHaveAttribute('aria-pressed', 'false');
+    applyEditor();
     expect(lastPredicate(getFilteredRoster)!({ ...base, level: 45 })).toBe(false);
-    fireEvent.click(awakening);
+    applyFilters(awakening);
     expect(lastPredicate(getFilteredRoster)).toBeUndefined();
   });
 
   it('Not attained keeps only combatants without Potential', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(potentialChip());
+    applyFilters(potentialChip);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(base)).toBe(true);
     expect(predicate({ ...base, potentialAttained: true })).toBe(false);
@@ -486,7 +505,7 @@ describe('CznPage', () => {
 
   it('Partner · None equipped keeps only combatants without a Partner', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Partner', 'None equipped'));
+    applyFilters(['Partner', 'None equipped']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(base)).toBe(true);
     expect(predicate({ ...base, partnerId: 'p1' })).toBe(false);
@@ -494,7 +513,7 @@ describe('CznPage', () => {
 
   it('Partner · Under Lv 60 keeps only equipped Partners below Lv 60', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Partner', 'Under Lv 60'));
+    applyFilters(['Partner', 'Under Lv 60']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(base)).toBe(false); // none equipped
     expect(predicate({ ...base, partnerId: 'p1', partnerLevel: 59 })).toBe(true);
@@ -503,7 +522,7 @@ describe('CznPage', () => {
 
   it('Partner · Off-build keeps only equipped Partners absent from a non-empty list', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Partner', 'Off-build'));
+    applyFilters(['Partner', 'Off-build']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate({ ...base, partnerId: 'p3', partnerPreferences: ['p1', 'p2'] })).toBe(true);
     // Any listed rank is on-build, not only #1
@@ -517,11 +536,12 @@ describe('CznPage', () => {
     const { getFilteredRoster } = renderFacets();
     const pressed = () =>
       ['None equipped', 'Under Lv 60', 'Off-build'].map((l) =>
-        chipIn('Partner', l).getAttribute('aria-pressed'),
+        editorChip(['Partner', l]).getAttribute('aria-pressed'),
       );
-    fireEvent.click(chipIn('Partner', 'Under Lv 60'));
-    fireEvent.click(chipIn('Partner', 'Off-build'));
+    openFilters();
+    toggleDraft(['Partner', 'Under Lv 60'], ['Partner', 'Off-build']);
     expect(pressed()).toEqual(['false', 'true', 'true']);
+    applyEditor();
     const both = lastPredicate(getFilteredRoster)!;
     const p = (partnerLevel: number, partnerId: string) => ({
       ...base,
@@ -533,15 +553,16 @@ describe('CznPage', () => {
     expect(both(p(60, 'p3'))).toBe(false);
     expect(both(p(59, 'p1'))).toBe(false);
 
-    fireEvent.click(chipIn('Partner', 'None equipped'));
+    openFilters();
+    toggleDraft(['Partner', 'None equipped']);
     expect(pressed()).toEqual(['true', 'false', 'false']);
-    fireEvent.click(chipIn('Partner', 'Off-build'));
+    toggleDraft(['Partner', 'Off-build']);
     expect(pressed()).toEqual(['false', 'false', 'true']);
   });
 
   it('Fragments · Open slots keeps combatants with fewer than six slots equipped', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Fragments', 'Open slots'));
+    applyFilters(['Fragments', 'Open slots']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(base)).toBe(true);
     expect(predicate({ ...base, fragments: { ...allSlots, 6: null } })).toBe(true);
@@ -550,7 +571,7 @@ describe('CznPage', () => {
 
   it('Fragments · No build keeps combatants with no fragment Target Build', () => {
     const { getFilteredRoster } = renderFacets();
-    fireEvent.click(chipIn('Fragments', 'No build'));
+    applyFilters(['Fragments', 'No build']);
     const predicate = lastPredicate(getFilteredRoster)!;
     expect(predicate(base)).toBe(true);
     expect(
@@ -571,20 +592,19 @@ describe('CznPage', () => {
     ['Fragments', 'No build', /no combatants without a fragment target build/i],
   ])('%s · %s shows its own no-match copy when it matches nothing', (facet, label, copy) => {
     renderFacets();
-    fireEvent.click(chipIn(facet, label));
+    applyFilters([facet, label]);
     expect(screen.getByText(copy)).toBeInTheDocument();
   });
 
   it('Not attained shows its own no-match copy when it matches nothing', () => {
     renderFacets();
-    fireEvent.click(potentialChip());
+    applyFilters(potentialChip);
     expect(screen.getByText(/no combatants with potential pending/i)).toBeInTheDocument();
   });
 
   it('shows the generic active-filters copy when two chips match nothing', () => {
     renderFacets();
-    fireEvent.click(chipIn('Level', 'Awakening'));
-    fireEvent.click(chipIn('Partner', 'None equipped'));
+    applyFilters(['Level', 'Awakening'], ['Partner', 'None equipped']);
     expect(screen.getByText(/no combatants match the active filters/i)).toBeInTheDocument();
   });
 });
