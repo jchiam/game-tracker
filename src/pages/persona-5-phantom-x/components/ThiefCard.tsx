@@ -34,13 +34,20 @@ const WEAPON_FORGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6].map((f) => ({
   label: `F${f}`,
 }));
 
-// Mindscape and Skills are both monotone two-milestone progressions (the second
-// milestone gates behind the first), so each is a single ordered value edited by
-// an identical segmented row; deselecting the active milestone returns to 0.
+// Mindscape and Skills are both monotone milestone progressions (each milestone
+// gates behind the one before), so each is a single ordered value edited by an
+// identical segmented row; deselecting the active milestone returns to 0. Each
+// ends on a rare-item gate: Skills on the Rose, Mindscape on the Venus Gem, which
+// finishes the Inner tree after its common-material nodes ("Inner").
 const MINDSCAPE_OPTIONS = [
   { value: '1', label: 'Outer' },
   { value: '2', label: 'Inner' },
+  { value: '3', label: '💎 Venus' },
 ];
+
+// Per-value Mindscape labels: edit-section readout and summary chip (null = no chip).
+const MINDSCAPE_READOUT = ['—', 'Outer', 'Venus-gated', 'Maxed'];
+const MINDSCAPE_CHIP = [null, 'MS O', '💎 Gated', 'MS ✓'];
 
 // Mindscape Core stages in game order; each needs the one before, so one
 // ordered value (1–5) covers every state, the row fills cumulatively, and
@@ -128,7 +135,8 @@ export function ThiefCard({
   // Lv8 (mid rust→teal). Untouched Thieves show no chip, keeping early cards clean.
   const roseGated = thief.skillProgress === 1;
   const skillsPs = getProgressStyle(thief.skillProgress, 0, 2);
-  const miPs = getProgressStyle(thief.mindscapeProgress, 0, 2);
+  const miPs = getProgressStyle(thief.mindscapeProgress, 0, 3);
+  const mindscapeChip = MINDSCAPE_CHIP[thief.mindscapeProgress] ?? null;
   const weaponForgePs = getProgressStyle(thief.weaponForge, 0, 6);
 
   // Consolidated revelation set summary — Space-first, every active set bonus (not just the
@@ -209,9 +217,9 @@ export function ThiefCard({
             label={`⚔ ${thief.weaponRarity}★ F${thief.weaponForge}`}
             style={{ color: weaponForgePs.color, borderColor: weaponForgePs.borderColor }}
           />
-          {thief.mindscapeProgress > 0 && (
+          {mindscapeChip && (
             <StatChip
-              label={thief.mindscapeProgress === 2 ? 'MS ✓' : 'MS O'}
+              label={mindscapeChip}
               style={{ color: miPs.color, borderColor: miPs.borderColor }}
             />
           )}
@@ -381,13 +389,7 @@ export function ThiefCard({
 
           <ProgressSection
             label="Mindscape"
-            value={
-              thief.mindscapeProgress === 2
-                ? 'Maxed'
-                : thief.mindscapeProgress === 1
-                  ? 'Outer'
-                  : '—'
-            }
+            value={MINDSCAPE_READOUT[thief.mindscapeProgress] ?? '—'}
           >
             <SegmentedButtons
               className="mindscape-row"

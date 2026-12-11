@@ -390,8 +390,16 @@ describe('ThiefCard', () => {
   // --- Mental Image ---
 
   it('shows MS ✓ chip when the whole tree is maxed', () => {
-    render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 2 })} />);
+    render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 3 })} />);
     expect(screen.getByText('MS ✓')).toBeInTheDocument();
+    expect(screen.queryByText('💎 Gated')).not.toBeInTheDocument();
+  });
+
+  it('shows the 💎 Gated chip when Inner waits on the Venus Gem', () => {
+    render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 2 })} />);
+    expect(screen.getByText('💎 Gated')).toBeInTheDocument();
+    expect(screen.queryByText('MS ✓')).not.toBeInTheDocument();
+    expect(screen.queryByText('MS O')).not.toBeInTheDocument();
   });
 
   it('shows MS O chip when only the Outer half is maxed', () => {
@@ -404,6 +412,7 @@ describe('ThiefCard', () => {
     render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 0 })} />);
     expect(screen.queryByText('MS ✓')).not.toBeInTheDocument();
     expect(screen.queryByText('MS O')).not.toBeInTheDocument();
+    expect(screen.queryByText('💎 Gated')).not.toBeInTheDocument();
   });
 
   it('selecting Outer reports progress 1 via onUpdateMindscapeProgress', async () => {
@@ -422,11 +431,19 @@ describe('ThiefCard', () => {
     expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 2);
   });
 
+  it('selecting 💎 Venus reports progress 3 via onUpdateMindscapeProgress', async () => {
+    const user = userEvent.setup();
+    render(<ThiefCard {...defaultProps} />);
+    await user.click(screen.getByTitle('Edit'));
+    await user.click(screen.getByText('💎 Venus'));
+    expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 3);
+  });
+
   it('deselecting the active milestone reports progress 0', async () => {
     const user = userEvent.setup();
-    render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 2 })} />);
+    render(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 3 })} />);
     await user.click(screen.getByTitle('Edit'));
-    await user.click(screen.getByText('Inner'));
+    await user.click(screen.getByText('💎 Venus'));
     expect(defaultProps.onUpdateMindscapeProgress).toHaveBeenCalledWith('ann-takamaki', 0);
   });
 
@@ -438,6 +455,8 @@ describe('ThiefCard', () => {
     await user.click(screen.getByTitle('Edit'));
     expect(screen.getByText('Outer', { selector: '.section-value' })).toBeInTheDocument();
     rerender(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 2 })} />);
+    expect(screen.getByText('Venus-gated', { selector: '.section-value' })).toBeInTheDocument();
+    rerender(<ThiefCard {...defaultProps} thief={makeThief({ mindscapeProgress: 3 })} />);
     expect(screen.getByText('Maxed', { selector: '.section-value' })).toBeInTheDocument();
   });
 
@@ -722,7 +741,7 @@ describe('ThiefCard', () => {
       hasMindscapeCore: true,
       weaponRarity: 5,
       weaponForge: 3,
-      mindscapeProgress: 2,
+      mindscapeProgress: 3,
       mindscapeCoreProgress: 2,
       skillProgress: 2,
       revelations: {

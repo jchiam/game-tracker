@@ -3,8 +3,8 @@
 Persona 5: The Phantom X (P5X) per-Thief tracked fields. Covers level (1–100, with a live cap of 80/90/100 derived from Mindscape Core
 progress), Mindscape Core progress (ordered 0–5, eligible Thieves only),
 Awareness (0–6 duplicate ranks, shown as A0–A6), weapon investment (rarity, level,
-forge), Mindscape progression (ordered 0–2: Outer maxed, then Inner = whole
-tree), aggregate skill progression (ordered 0–2: Lv8 incense cap, then
+forge), Mindscape progression (ordered 0–3: Outer maxed, then Inner common nodes
+done — with a Venus-gated derived state at 2 — then the whole tree), aggregate skill progression (ordered 0–2: Lv8 incense cap, then
 rose-maxed to Lv10 — with a rose-gated derived state at 1), favorite toggle,
 level-based sort, search keys (name,
 codename, personaName, role, element), revelation card summary chip, revelation
@@ -426,17 +426,21 @@ progress 1, and an em-dash placeholder at 0.
 ### Requirement: Thief Mindscape maxed field
 
 The system SHALL track a Thief's Mindscape completion as an ordered integer
-field `mindscapeProgress` in the range 0–2, defaulting to `0` on add: `0` means
+field `mindscapeProgress` in the range 0–3, defaulting to `0` on add: `0` means
 not started, `1` means the Outer half of the Mindscape node tree is fully
-unlocked, `2` means the Inner half is also fully unlocked — and therefore the
-entire tree, since Inner nodes are blocked until Outer is done. The single
-field encodes this monotone progression; no combination can express Inner
-without Outer. Updates SHALL be clamped to the 0–2 range before persisting, are
-optimistic, and are persisted via debounced save.
+unlocked (Inner pending), `2` means every Inner node reachable with common
+materials is unlocked and the tree is waiting on the Venus Gem (Venus-gated),
+and `3` means the entire tree is unlocked. Inner nodes are blocked until Outer
+is done, so the single field encodes a monotone progression; no value can
+express Inner without Outer. Updates SHALL be clamped to the 0–3 range before
+persisting, are optimistic, and are persisted via debounced save to the DB
+column `mindscape_progress` (`CHECK 0..3`).
 
 Existing rows migrated from the former `mindscapeMaxed` boolean SHALL be
 backfilled with `2` where the boolean was `true` (the old "maxed" meant the
-entire tree) and `0` otherwise.
+entire tree) and `0` otherwise. When the Venus gate is introduced, every stored
+`2` (then the whole tree) SHALL be remapped to `3`, and every stored `1` SHALL
+stay `1`.
 
 #### Scenario: Default mindscape state
 
@@ -445,12 +449,12 @@ entire tree) and `0` otherwise.
 
 #### Scenario: Progress updated within range
 
-- **WHEN** user sets a Thief's Mindscape progress to 0, 1, or 2
+- **WHEN** user sets a Thief's Mindscape progress to 0, 1, 2, or 3
 - **THEN** the value is updated in local state immediately and queued for DB write via debounced save
 
 #### Scenario: Progress clamped to range
 
-- **WHEN** an update would set `mindscapeProgress` outside 0–2
+- **WHEN** an update would set `mindscapeProgress` outside 0–3
 - **THEN** the value is clamped to the range before update
 
 #### Scenario: Legacy maxed value backfilled
@@ -458,18 +462,35 @@ entire tree) and `0` otherwise.
 - **WHEN** the migration runs against a row whose `mindscape_maxed` is `true`
 - **THEN** the row's `mindscape_progress` is `2`
 
+#### Scenario: Whole-tree rows remapped when the Venus gate is introduced
+
+- **WHEN** the Venus-gate migration runs against rows whose `mindscape_progress` is `2` and `1`
+- **THEN** the `2` row becomes `3` and the `1` row stays `1`
+
+#### Scenario: Value 3 persists
+
+- **WHEN** user sets a Thief's Mindscape to the whole tree
+- **THEN** `mindscape_progress` `3` is written and accepted by the column CHECK
+
 ### Requirement: Mindscape summary indicator
 
 The collapsed (read-only) state of the Thief card SHALL derive a graded visual
-indicator from `mindscapeProgress`. At `2`, an "MS ✓" chip SHALL appear among
-the summary chips. At `1`, the chip SHALL read "MS O". At `0`, no Mindscape
-indicator is shown, keeping the untouched card uncluttered. The chip's position
-in the summary ordering is unchanged.
+indicator from `mindscapeProgress`. At `3`, an "MS ✓" chip SHALL appear among
+the summary chips. At `2`, the chip SHALL read "💎 Gated", mirroring the Skills
+"🌹 Gated" chip. At `1`, the chip SHALL read "MS O". At `0`, no Mindscape
+indicator is shown, keeping the untouched card uncluttered. The chip's colour
+SHALL follow the investment gradient over 0–3. The chip's position in the
+summary ordering is unchanged.
 
 #### Scenario: Whole tree maxed shows check mark
 
-- **WHEN** a Thief card renders its collapsed summary with `mindscapeProgress` `2`
+- **WHEN** a Thief card renders its collapsed summary with `mindscapeProgress` `3`
 - **THEN** an "MS ✓" chip is shown among the summary chips
+
+#### Scenario: Venus-gated shows the gem chip
+
+- **WHEN** a Thief card renders its collapsed summary with `mindscapeProgress` `2`
+- **THEN** a "💎 Gated" chip is shown in the Mindscape position among the summary chips
 
 #### Scenario: Outer only shows O
 
@@ -485,23 +506,24 @@ in the summary ordering is unchanged.
 
 The Thief card's edit body SHALL provide a single segmented control for
 Mindscape progression, rendered in a "Mindscape" `ProgressSection` below the
-Weapon section. The control SHALL offer the two milestone options "Outer" and
-"Inner" (in that order), with deselection allowed to return to not started;
-selecting "Inner" represents the whole tree being done. The control SHALL be
-the shared segmented-buttons component with investment coloring (matching the
-Awareness, Weapon-forge, and Skills rows), not `.btn`. The section's value
-readout SHALL reflect the state: "Maxed" at progress 2, "Outer" at progress 1,
-and an em-dash placeholder at 0.
+Weapon section. The control SHALL offer the three milestone options "Outer",
+"Inner", and "💎 Venus" (in that order), with deselection allowed to return to
+not started. Selecting "Inner" means the common-material Inner nodes are done
+and the tree waits on the Venus Gem; selecting "💎 Venus" means the whole tree
+is done. The control SHALL be the shared segmented-buttons component with
+investment coloring (matching the Awareness, Weapon-forge, and Skills rows),
+not `.btn`. The section's value readout SHALL reflect the state: "Maxed" at
+progress 3, "Venus-gated" at 2, "Outer" at 1, and an em-dash placeholder at 0.
 
 #### Scenario: Mindscape section rendered below Weapon
 
 - **WHEN** a Thief card's edit body renders
-- **THEN** a "Mindscape" `ProgressSection` with the Outer/Inner segmented row appears below the Weapon section
+- **THEN** a "Mindscape" `ProgressSection` with the Outer/Inner/💎 Venus segmented row appears below the Weapon section
 
 #### Scenario: Selecting a milestone invokes the updater
 
-- **WHEN** user selects "Outer" or "Inner" in the Mindscape segmented row
-- **THEN** the card invokes the field update handler with `mindscapeProgress` `1` or `2` respectively
+- **WHEN** user selects "Outer", "Inner", or "💎 Venus" in the Mindscape segmented row
+- **THEN** the card invokes the field update handler with `mindscapeProgress` `1`, `2`, or `3` respectively
 
 #### Scenario: Deselecting returns to not started
 
@@ -511,7 +533,7 @@ and an em-dash placeholder at 0.
 #### Scenario: Section value reflects state
 
 - **WHEN** the Mindscape section renders
-- **THEN** its value readout is "Maxed" at `mindscapeProgress` `2`, "Outer" at `1`, otherwise the em-dash placeholder
+- **THEN** its value readout is "Maxed" at `mindscapeProgress` `3`, "Venus-gated" at `2`, "Outer" at `1`, otherwise the em-dash placeholder
 
 ### Requirement: Weapon rarity field
 
@@ -762,28 +784,31 @@ The Thief card's edit body SHALL render a read-only "Target Build" `ProgressSect
 
 ### Requirement: P5X roster filter facets
 
-The P5X roster toolbar SHALL declare five filter facets holding ten chips
+The P5X roster toolbar SHALL declare five filter facets holding eleven chips
 through the shared `roster-predicate-filter` pattern (off by default,
 page-local, composing with search and sort), rendered as a matrix in this
 order — the card summary's Weapon → Mindscape → Core → Revelations → Skills sequence:
 
-| facet       | mode  | chip            | keeps thieves where                                                                                                                                                                                     | single-chip no-match copy                               |
-| ----------- | ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Weapon      | `any` | `Sub-5★`        | `weaponRarity < 5`                                                                                                                                                                                      | `No thieves with a sub-5★ weapon.`                      |
-| Weapon      | `any` | `Under Lv 80`   | `weaponLevel < 80`                                                                                                                                                                                      | `No thieves with a weapon below Lv 80.`                 |
-| Mindscape   | `one` | `No Outer`      | `mindscapeProgress === 0`                                                                                                                                                                               | `No thieves without Outer Mindscape.`                   |
-| Mindscape   | `one` | `No Inner`      | `mindscapeProgress === 1`                                                                                                                                                                               | `No thieves with Outer done and Inner pending.`         |
-| Core        | `one` | `Not activated` | `hasMindscapeCore && mindscapeCoreProgress === 0`                                                                                                                                                       | `No eligible thieves without Mindscape Core activated.` |
-| Core        | `one` | `Unfinished`    | `hasMindscapeCore && mindscapeCoreProgress` is 1–4                                                                                                                                                      | `No thieves with Mindscape Core unfinished.`            |
-| Revelations | `any` | `Open slots`    | fewer than five equipped revelation cards (a card without a set does not count, the same test as the card's `Rev n/5` chip)                                                                             | `No thieves with open revelation slots.`                |
-| Revelations | `any` | `No build`      | no revelation Target Build is set — no Heavens set, no Space set, no sub-stat chain, and no Moon/Star/Sky main-stat chain (the same test the revelation scorer uses for its insufficient-data sentinel) | `No thieves without a revelation Target Build.`         |
-| Skills      | `one` | `Under Lv 8`    | `skillProgress === 0`                                                                                                                                                                                   | `No thieves with skills below Lv8.`                     |
-| Skills      | `one` | `🌹 Rose-gated` | `skillProgress === 1`                                                                                                                                                                                   | `No rose-gated thieves found.`                          |
+| facet       | mode  | chip             | keeps thieves where                                                                                                                                                                                     | single-chip no-match copy                               |
+| ----------- | ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Weapon      | `any` | `Sub-5★`         | `weaponRarity < 5`                                                                                                                                                                                      | `No thieves with a sub-5★ weapon.`                      |
+| Weapon      | `any` | `Under Lv 80`    | `weaponLevel < 80`                                                                                                                                                                                      | `No thieves with a weapon below Lv 80.`                 |
+| Mindscape   | `one` | `No Outer`       | `mindscapeProgress === 0`                                                                                                                                                                               | `No thieves without Outer Mindscape.`                   |
+| Mindscape   | `one` | `Inner pending`  | `mindscapeProgress === 1`                                                                                                                                                                               | `No thieves with Outer done and Inner pending.`         |
+| Mindscape   | `one` | `💎 Venus-gated` | `mindscapeProgress === 2`                                                                                                                                                                               | `No Venus-gated thieves found.`                         |
+| Core        | `one` | `Not activated`  | `hasMindscapeCore && mindscapeCoreProgress === 0`                                                                                                                                                       | `No eligible thieves without Mindscape Core activated.` |
+| Core        | `one` | `Unfinished`     | `hasMindscapeCore && mindscapeCoreProgress` is 1–4                                                                                                                                                      | `No thieves with Mindscape Core unfinished.`            |
+| Revelations | `any` | `Open slots`     | fewer than five equipped revelation cards (a card without a set does not count, the same test as the card's `Rev n/5` chip)                                                                             | `No thieves with open revelation slots.`                |
+| Revelations | `any` | `No build`       | no revelation Target Build is set — no Heavens set, no Space set, no sub-stat chain, and no Moon/Star/Sky main-stat chain (the same test the revelation scorer uses for its insufficient-data sentinel) | `No thieves without a revelation Target Build.`         |
+| Skills      | `one` | `Under Lv 8`     | `skillProgress === 0`                                                                                                                                                                                   | `No thieves with skills below Lv8.`                     |
+| Skills      | `one` | `🌹 Rose-gated`  | `skillProgress === 1`                                                                                                                                                                                   | `No rose-gated thieves found.`                          |
 
 Every chip label is a noun phrase naming the missing progression; no chip
 label carries a dimension prefix, a `<` threshold, or a `✗` glyph. The
 Mindscape, Core, and Skills facets are `one` mode: within each at most one chip is
-active and the pair renders as one joined segment. Both Core chips keep only
+active and the facet renders as one joined segment (three chips for Mindscape,
+two for Core and Skills). `💎 Venus-gated` mirrors `🌹 Rose-gated`: both keep
+thieves stalled on a rare item. Both Core chips keep only
 thieves whose catalog entry sets `hasMindscapeCore`; an ineligible thief never
 matches either, whatever its stored Core progress. Weapon and Revelations are
 `any` mode. Chips across facets compose as a logical AND; when two or more
@@ -795,12 +820,12 @@ and the score badge never disagree.
 #### Scenario: Facet rows render in card order
 
 - **WHEN** the P5X roster view renders with tracked thieves
-- **THEN** the filter row shows five labelled group rows, top to bottom "Weapon", "Mindscape", "Core", "Revelations", "Skills", holding in order `Sub-5★`, `Under Lv 80`; `No Outer`, `No Inner`; `Not activated`, `Unfinished`; `Open slots`, `No build`; `Under Lv 8`, `🌹 Rose-gated`
+- **THEN** the filter row shows five labelled group rows, top to bottom "Weapon", "Mindscape", "Core", "Revelations", "Skills", holding in order `Sub-5★`, `Under Lv 80`; `No Outer`, `Inner pending`, `💎 Venus-gated`; `Not activated`, `Unfinished`; `Open slots`, `No build`; `Under Lv 8`, `🌹 Rose-gated`
 
 #### Scenario: Mindscape and Skills render as joined segments
 
 - **WHEN** the filter row renders
-- **THEN** the Mindscape, Core, and Skills chip pairs each render as one joined segmented pill, while the Weapon and Revelations pairs render as spaced pills
+- **THEN** the Mindscape chip trio and the Core and Skills chip pairs each render as one joined segmented pill, while the Weapon and Revelations pairs render as spaced pills
 
 #### Scenario: Weapon-rarity chip narrows roster
 
@@ -820,22 +845,32 @@ and the score badge never disagree.
 #### Scenario: Outer-Mindscape chip narrows roster
 
 - **WHEN** user activates `No Outer`
-- **THEN** only thieves with `mindscapeProgress === 0` are shown; thieves at `1` or `2` are excluded
+- **THEN** only thieves with `mindscapeProgress === 0` are shown; thieves at `1`, `2`, or `3` are excluded
 
 #### Scenario: Inner-Mindscape chip narrows roster
 
-- **WHEN** user activates `No Inner`
-- **THEN** only thieves with `mindscapeProgress === 1` are shown; thieves at `0` or `2` are excluded
+- **WHEN** user activates `Inner pending`
+- **THEN** only thieves with `mindscapeProgress === 1` are shown; thieves at `0`, `2`, or `3` are excluded
+
+#### Scenario: Venus-gated chip narrows roster
+
+- **WHEN** user activates `💎 Venus-gated`
+- **THEN** only thieves with `mindscapeProgress === 2` are shown; thieves at `0`, `1`, or `3` are excluded
+
+#### Scenario: Card held after the Venus Gem is spent mid-edit
+
+- **WHEN** `💎 Venus-gated` is active and the user sets a rendered thief's Mindscape to 💎 Venus
+- **THEN** the card stays in the grid dimmed with the ghost tag `no longer matches Mindscape · 💎 Venus-gated` until the edit commits, then plays its exit animation
 
 #### Scenario: Mindscape chips are mutually exclusive
 
-- **WHEN** `No Outer` is active and the user clicks `No Inner`
-- **THEN** `No Inner` becomes active, `No Outer` becomes inactive, and the roster shows thieves at `mindscapeProgress === 1`
+- **WHEN** `No Outer` is active and the user clicks `💎 Venus-gated`
+- **THEN** `💎 Venus-gated` becomes active, `No Outer` becomes inactive, and the roster shows thieves at `mindscapeProgress === 2`
 
 #### Scenario: Clicking the active Mindscape chip clears the facet
 
-- **WHEN** `No Inner` is active and the user clicks it
-- **THEN** neither Mindscape chip is active and the roster widens accordingly
+- **WHEN** `Inner pending` is active and the user clicks it
+- **THEN** no Mindscape chip is active and the roster widens accordingly
 
 #### Scenario: Not-activated Core chip narrows roster
 
@@ -914,8 +949,8 @@ and the score badge never disagree.
 
 #### Scenario: Card held after Inner is set mid-edit
 
-- **WHEN** `No Inner` is active and the user sets a rendered thief's Mindscape to Inner
-- **THEN** the card stays in the grid dimmed with the ghost tag `no longer matches Mindscape · No Inner` until the edit commits, then plays its exit animation
+- **WHEN** `Inner pending` is active and the user sets a rendered thief's Mindscape to Inner
+- **THEN** the card stays in the grid dimmed with the ghost tag `no longer matches Mindscape · Inner pending` until the edit commits, then plays its exit animation
 
 #### Scenario: Card held until the revelation editor closes
 

@@ -151,6 +151,10 @@ describe('useThieves', () => {
     act(() => result.current.updateMindscapeProgress(firstThief.id, 2));
     expect(result.current.trackedThieves[0].mindscapeProgress).toBe(2);
 
+    act(() => result.current.updateMindscapeProgress(firstThief.id, 3));
+    expect(result.current.trackedThieves[0].mindscapeProgress).toBe(3);
+    expect(mockUpdateThief).toHaveBeenCalledWith('new-db-id', { mindscapeProgress: 3 });
+
     act(() => result.current.updateMindscapeProgress(firstThief.id, 0));
     expect(result.current.trackedThieves[0].mindscapeProgress).toBe(0);
   });
@@ -181,7 +185,7 @@ describe('useThieves', () => {
   it('updateMindscapeProgress clamps out-of-range values', async () => {
     const { result } = await setupWithThief();
     act(() => result.current.updateMindscapeProgress(firstThief.id, 5));
-    expect(result.current.trackedThieves[0].mindscapeProgress).toBe(2);
+    expect(result.current.trackedThieves[0].mindscapeProgress).toBe(3);
 
     act(() => result.current.updateMindscapeProgress(firstThief.id, -1));
     expect(result.current.trackedThieves[0].mindscapeProgress).toBe(0);
