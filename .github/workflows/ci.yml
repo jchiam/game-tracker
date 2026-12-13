@@ -79,15 +79,8 @@ jobs:
         env:
           VITE_IMAGEKIT_URL_ENDPOINT: https://ik.imagekit.io/dummy
 
-      # Gates shipped dependencies only. braces (GHSA-vfj7-8cjw-p6xm) has no patched
-      # release and reaches us only through the dev-only openspec CLI — revert to a
-      # plain `npm audit` gate once braces ships a fix.
       - name: Security audit
-        run: npm audit --omit=dev
-
-      - name: Security audit (dev dependencies, non-blocking)
         run: npm audit
-        continue-on-error: true
 
   # Deliberately not `needs: build_and_test` — the job checks out and installs
   # on its own, so running both in parallel halves the wall time of a green run.
