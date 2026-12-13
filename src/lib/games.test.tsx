@@ -58,6 +58,13 @@ describe('GAMES registry', () => {
 
   // Renders each lazy Page so the dynamic import() and its module mapper
   // actually execute — a typo in either would otherwise only surface at runtime.
+  //
+  // The import loads the page's whole module graph cold (the first page also
+  // pays for the shared graph). With the machine under load that took up to
+  // ~1.3s, past findBy's default 1s, and the test failed on the Suspense
+  // fallback. Nothing in the app is timed here, so there is no state to wait
+  // on instead: give the import room, and the test timeout more.
+  const LAZY_IMPORT_TIMEOUT = 10_000;
   describe('lazy pages', () => {
     afterEach(() => cleanup());
 
@@ -70,9 +77,14 @@ describe('GAMES registry', () => {
           </Suspense>,
         );
         expect(
-          await screen.findByRole('button', { name: /sign in with google/i }),
+          await screen.findByRole(
+            'button',
+            { name: /sign in with google/i },
+            { timeout: LAZY_IMPORT_TIMEOUT },
+          ),
         ).toBeInTheDocument();
       },
+      LAZY_IMPORT_TIMEOUT + 5_000,
     );
   });
 });

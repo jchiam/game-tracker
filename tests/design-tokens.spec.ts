@@ -54,7 +54,11 @@ test.describe('Temper typography roles', () => {
     });
 
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    // Once the app has rendered text and every pending font load has settled,
+    // any font the page would fetch has been requested. networkidle waited on
+    // unrelated traffic (Vite modules, HMR) and timed out under load.
+    await expect(page.locator('h1').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
 
     expect(externalFontRequests).toEqual([]);
   });
