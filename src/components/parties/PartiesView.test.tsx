@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { PartiesView, type PartyViewConfig } from '@/components/parties/PartiesView';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import type { Party } from '@/types';
@@ -42,6 +42,15 @@ const fullConfig: PartyViewConfig<TestEntity> = {
   supportsTier: true,
   supportsFavorite: true,
 };
+
+// Fills a field in one input event. Typing key by key re-renders the whole
+// editor per character; under CPU load that ran past the 5s test timeout, and
+// the timed-out test's pending keystrokes then landed in the next test's field
+// ("nTiered"). No test here checks per-key behaviour.
+async function fillIn(user: UserEvent, field: HTMLElement, text: string) {
+  await user.click(field);
+  await user.paste(text);
+}
 
 function makeParty(overrides: Partial<Party> = {}): Party {
   return {
@@ -262,7 +271,7 @@ describe('PartiesView', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Create New Party' }));
       expect(screen.getByRole('heading', { name: 'Create New Party' })).toBeInTheDocument();
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'My Party');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'My Party');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() => {
         expect(screen.queryByRole('heading', { name: 'Create New Party' })).not.toBeInTheDocument();
@@ -285,7 +294,7 @@ describe('PartiesView', () => {
         />,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Create New Party' }));
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'Doomed Party');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'Doomed Party');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
 
       await waitFor(() => expect(onSaveParty).toHaveBeenCalledTimes(1));
@@ -327,8 +336,8 @@ describe('PartiesView', () => {
         />,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Create New Party' }));
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'Notes Party');
-      await user.type(screen.getByPlaceholderText(/strategy/i), 'burst rotation');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'Notes Party');
+      await fillIn(user, screen.getByPlaceholderText(/strategy/i), 'burst rotation');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() =>
         expect(onSaveParty).toHaveBeenCalledWith(
@@ -363,7 +372,7 @@ describe('PartiesView', () => {
         />,
       );
       fireEvent.click(screen.getByRole('button', { name: 'Create New Lineup' }));
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'Tiered');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'Tiered');
       fireEvent.click(screen.getByRole('button', { name: 'S+' }));
       fireEvent.click(screen.getByRole('button', { name: 'Save Lineup' }));
       await waitFor(() =>
@@ -555,7 +564,7 @@ describe('PartiesView', () => {
         .getByPlaceholderText('Search character...')
         .closest('.character-picker') as HTMLElement;
       fireEvent.click(within(picker).getByText('Alice'));
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'With Members');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'With Members');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() =>
         expect(onSaveParty).toHaveBeenCalledWith(
@@ -797,7 +806,7 @@ describe('PartiesView', () => {
       fireEvent.click(within(picker).getByText('Amboo'));
       expect(screen.getByAltText('Amboo')).toBeInTheDocument();
 
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'With Bangboo');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'With Bangboo');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() =>
         expect(onSaveParty).toHaveBeenCalledWith(
@@ -848,7 +857,7 @@ describe('PartiesView', () => {
       expect(screen.queryByAltText('Amboo')).not.toBeInTheDocument();
       expect(screen.getByText('Bangboo')).toBeInTheDocument();
 
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'No Bangboo');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'No Bangboo');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() =>
         expect(onSaveParty).toHaveBeenCalledWith(expect.objectContaining({ companionId: null })),
@@ -906,7 +915,7 @@ describe('PartiesView', () => {
       expect(document.querySelector('.companion-panel')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Create New Party' }));
       expect(screen.queryByText('Bangboo')).not.toBeInTheDocument();
-      await user.type(screen.getByPlaceholderText(/test stage/i), 'Plain');
+      await fillIn(user, screen.getByPlaceholderText(/test stage/i), 'Plain');
       fireEvent.click(screen.getByRole('button', { name: 'Save Party' }));
       await waitFor(() => expect(onSaveParty).toHaveBeenCalled());
       expect(onSaveParty.mock.calls[0][0]).not.toHaveProperty('companionId');
