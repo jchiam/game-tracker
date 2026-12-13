@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw/http';
 
 /**
  * MSW handlers for Supabase Auth API endpoints.
