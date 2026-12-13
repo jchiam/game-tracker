@@ -4,7 +4,7 @@ Multi-game roster and party tracker. React 19 + Vite + Supabase + Vercel. Curren
 
 ## Tech Stack
 
-- **Frontend:** React 19 + TypeScript (strict) + Vite 8 + React Router 7
+- **Frontend:** React 19 + TypeScript (strict) + Vite 8 + React Router 8
 - **Backend:** Supabase (PostgreSQL + Google OAuth + RLS)
 - **Images:** ImageKit CDN with on-the-fly transforms; local paths as fallback
 - **Styling:** CSS per component + Style Dictionary design tokens (`src/styles/design-tokens.json` → `tokens.css`)
