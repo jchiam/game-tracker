@@ -43,4 +43,5 @@ storybook-static
 .qwen
 .agent
 !.agent/settings.json
+.agents
 
