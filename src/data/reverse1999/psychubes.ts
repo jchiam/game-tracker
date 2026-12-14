@@ -65,6 +65,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     imageUrl: '/assets/reverse-1999/psychubes/approaching_rain.webp',
   },
   {
+    name: 'Arrow of Verdict',
+    rarity: 6,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/arrow_of_verdict.webp',
+  },
+  {
     name: 'As the Bell Tolls',
     rarity: 6,
     tag: 'None',
@@ -305,12 +311,6 @@ export const ALL_PSYCHUBES: Psychube[] = [
     imageUrl: '/assets/reverse-1999/psychubes/stray_off_the_path.webp',
   },
   {
-    name: 'Template:Psychube',
-    rarity: 6,
-    tag: 'None',
-    imageUrl: '/assets/reverse-1999/psychubes/template_psychube.webp',
-  },
-  {
     name: 'That Inquisitive Dear',
     rarity: 6,
     tag: 'None',
@@ -401,6 +401,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     imageUrl: '/assets/reverse-1999/psychubes/thunderous_applause.webp',
   },
   {
+    name: 'Tides Held Within',
+    rarity: 6,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/tides_held_within.webp',
+  },
+  {
     name: 'Tiny Wish',
     rarity: 6,
     tag: 'None',
@@ -472,6 +478,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     rarity: 5,
     tag: 'None',
     imageUrl: '/assets/reverse-1999/psychubes/decode.webp',
+  },
+  {
+    name: 'Dressing Up the Truth',
+    rarity: 5,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/dressing_up_the_truth.webp',
   },
   {
     name: 'Dust on the Roadside',
