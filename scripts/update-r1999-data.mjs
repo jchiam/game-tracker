@@ -313,22 +313,52 @@ function generatePsychubesTs(psychubes) {
   return lines.join('\n');
 }
 
-// Fetch all psychube page titles from the Fandom wiki category.
+// Fetch all psychube page titles from the Fandom wiki category (articles only — the category
+// also holds the Psychube template page and sub-categories).
 async function fetchAllPsychubeNames() {
-  const url = `${FANDOM_API}?action=query&list=categorymembers&cmtitle=Category:Psychubes&cmlimit=500&format=json`;
+  const url = `${FANDOM_API}?action=query&list=categorymembers&cmtitle=Category:Psychubes&cmnamespace=0&cmlimit=500&format=json`;
   const data = await fetchJSON(url);
-  return (data.query?.categorymembers ?? [])
-    .map((m) => m.title)
-    .filter((t) => !t.startsWith('Category:'));
+  return (data.query?.categorymembers ?? []).map((m) => m.title);
 }
 
-// Batch-fetch psychube rarities from Fandom wiki wikitext (same pattern as fetchDamageTypes).
+// Read rarities from Module:Psychube/Data, the Lua table {{Psychube}} renders from. Scanned as
+// text, never evaluated: each top-level entry is `\t["Name"] = {` … `\t},` with `\t\trare = N`.
+async function fetchModulePsychubeRarities() {
+  const url = `${FANDOM_API}?action=query&prop=revisions&titles=Module:Psychube/Data&rvprop=content&rvslots=main&format=json`;
+  const data = await fetchJSON(url);
+  const page = Object.values(data.query?.pages ?? {})[0];
+  const lua = page?.revisions?.[0]?.slots?.main?.['*'] ?? '';
+  const rarityMap = new Map();
+  const entryRe = /^\t\["((?:[^"\\]|\\.)+)"\] = \{\n([\s\S]*?)^\t\},?$/gm;
+  for (const [, rawName, body] of lua.matchAll(entryRe)) {
+    const rare = body.match(/^\t\trare = (\d)/m);
+    if (rare) rarityMap.set(rawName.replace(/\\(.)/g, '$1'), parseInt(rare[1]));
+  }
+  return rarityMap;
+}
+
+// Psychube rarities. Module:Psychube/Data is authoritative — newer pages are a bare
+// `{{Psychube|Name=…}}` with no inline rarity, and the template prefers the module's value over
+// any `| Rarity =` argument. Pages the module lacks fall back to their wikitext (same pattern as
+// fetchDamageTypes). Never use the `N-Star Psychube` categories: they are hand-tagged and wrong
+// for some units (Arrow of Verdict is tagged 5-Star but is 6★).
 async function fetchPsychubeRarities(names) {
   const rarityMap = new Map();
+  try {
+    const moduleRarities = await fetchModulePsychubeRarities();
+    for (const name of names) {
+      if (moduleRarities.has(name)) rarityMap.set(name, moduleRarities.get(name));
+    }
+    console.log(`  Module:Psychube/Data supplied rarities for ${rarityMap.size} psychubes`);
+  } catch (e) {
+    console.warn(`  Warning: Could not fetch Module:Psychube/Data: ${e.message}`);
+  }
+
+  const remaining = names.filter((n) => !rarityMap.has(n));
   const BATCH_SIZE = 50;
 
-  for (let i = 0; i < names.length; i += BATCH_SIZE) {
-    const batch = names.slice(i, i + BATCH_SIZE);
+  for (let i = 0; i < remaining.length; i += BATCH_SIZE) {
+    const batch = remaining.slice(i, i + BATCH_SIZE);
     const titlesParam = batch.map((n) => encodeURIComponent(n)).join('|');
     const url = `${FANDOM_API}?action=query&prop=revisions&titles=${titlesParam}&rvprop=content&rvslots=main&format=json&redirects`;
 
