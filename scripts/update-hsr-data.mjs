@@ -14,7 +14,7 @@
 //   node scripts/update-hsr-data.mjs --reupload-relics       # force reupload relic icons only
 //   node scripts/update-hsr-data.mjs --reupload-light-cones  # force reupload light cone icons only
 
-import { readFile, writeFile, mkdir } from 'fs/promises';
+import { readFile, writeFile } from 'fs/promises';
 import { resolve } from 'path';
 import {
   ROOT,
@@ -95,13 +95,6 @@ async function loadExistingRelicSets() {
   } catch {
     return [];
   }
-}
-
-// Download a binary asset, write it to the local assets dir, and return the buffer.
-async function downloadBinary(url, destPath) {
-  const buffer = await downloadImage(url);
-  await writeFile(destPath, buffer);
-  return buffer;
 }
 
 function generateCharactersTs(characters) {
@@ -241,13 +234,11 @@ async function main() {
   // Load existing character IDs to preserve backwards compatibility with Supabase records
   const { entries: existingCharEntries, idMap: existingIds } = existingCharsResult;
 
-  // Ensure output directories exist
+  // Asset paths only: each maps to an ImageKit location. Images live on
+  // ImageKit and are never written into public/assets.
   const charImgDir = resolve(ROOT, 'public/assets/honkai-star-rail/characters');
   const relicImgDir = resolve(ROOT, 'public/assets/honkai-star-rail/relics');
   const lightConeImgDir = resolve(ROOT, 'public/assets/honkai-star-rail/light-cones');
-  await mkdir(charImgDir, { recursive: true });
-  await mkdir(relicImgDir, { recursive: true });
-  await mkdir(lightConeImgDir, { recursive: true });
 
   // Process characters — two passes to handle duplicate names (e.g. alternate versions)
   const characters = [];
@@ -328,7 +319,7 @@ async function main() {
       label: `Image for ${c.name}`,
       reupload: reuploadAll,
       mimeType: 'image/webp',
-      fetchBuffer: () => downloadBinary(`${STAR_RAIL_RES_BASE}/${c.icon}`, imageLocalPath),
+      fetchBuffer: () => downloadImage(`${STAR_RAIL_RES_BASE}/${c.icon}`),
     });
     if (charResult === 'uploaded') charImgCount++;
 
@@ -342,7 +333,7 @@ async function main() {
         label: `Alt image for ${c.name}`,
         reupload: reuploadAll,
         mimeType: 'image/webp',
-        fetchBuffer: () => downloadBinary(`${STAR_RAIL_RES_BASE}/${c.altIcon}`, altLocalPath),
+        fetchBuffer: () => downloadImage(`${STAR_RAIL_RES_BASE}/${c.altIcon}`),
       });
       if (altResult === 'uploaded') charImgCount++;
     }
@@ -381,7 +372,7 @@ async function main() {
       label: `Relic icon ${id}`,
       reupload: reuploadRelics,
       mimeType: ext === 'png' ? 'image/png' : 'image/webp',
-      fetchBuffer: () => downloadBinary(`${STAR_RAIL_RES_BASE}/${i.icon}`, iconLocalPath),
+      fetchBuffer: () => downloadImage(`${STAR_RAIL_RES_BASE}/${i.icon}`),
     });
     if (relicResult === 'uploaded') relicImgCount++;
 
@@ -409,7 +400,7 @@ async function main() {
       label: `Light cone icon ${i.name}`,
       reupload: reuploadLightCones,
       mimeType: 'image/webp',
-      fetchBuffer: () => downloadBinary(`${STAR_RAIL_RES_BASE}/${i.icon}`, imageLocalPath),
+      fetchBuffer: () => downloadImage(`${STAR_RAIL_RES_BASE}/${i.icon}`),
     });
     if (lightConeResult === 'uploaded') lightConeImgCount++;
 
