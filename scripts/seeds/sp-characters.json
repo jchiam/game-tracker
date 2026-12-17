@@ -1,0 +1,346 @@
+[
+  {
+    "id": "detective",
+    "name": "Detective",
+    "rarity": 5,
+    "attribute": "Gravitas",
+    "identity": "Hero",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1002-illustration.webp",
+    "crop": {
+      "left": 130,
+      "top": 100,
+      "width": 360,
+      "height": 490
+    },
+    "variants": [
+      {
+        "id": "male",
+        "label": "Male",
+        "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1002-illustration.webp",
+        "crop": {
+          "left": 130,
+          "top": 100,
+          "width": 360,
+          "height": 490
+        }
+      },
+      {
+        "id": "female",
+        "label": "Female",
+        "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1001-illustration.webp",
+        "crop": {
+          "left": 120,
+          "top": 180,
+          "width": 360,
+          "height": 490
+        }
+      }
+    ],
+    "note": "Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14). One roster entry with two forms: male is Hugin, the younger brother (game id 1002); female is Munin, the elder sister (game id 1001), per silverpalacegame.wiki/guides/detective-choice-hugin-or-munin and confirmed by eye against the art. The fan wiki lists the two forms as separate characters. The entry's own image is the male variant's."
+  },
+  {
+    "id": "cinderella",
+    "name": "Cinderella",
+    "rarity": 5,
+    "attribute": "Ignis",
+    "identity": "Outlaw",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1501-illustration.webp",
+    "crop": {
+      "left": 120,
+      "top": 70,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1501. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14). Name differs by source: Fandom titles the page \"Cinderella\", the fan wiki \"Cinderella (Ashley)\", and Prydwen lists her as Ashley."
+  },
+  {
+    "id": "red-rose",
+    "name": "Red Rose",
+    "rarity": 5,
+    "attribute": "Ignis",
+    "identity": "Saviour",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1504-illustration.webp",
+    "crop": {
+      "left": 104,
+      "top": 90,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1504. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "rex",
+    "name": "Rex",
+    "rarity": 5,
+    "attribute": "Fulmen",
+    "identity": "Hero",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1503-illustration.webp",
+    "crop": {
+      "left": 68,
+      "top": 90,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1503. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "gratia",
+    "name": "Gratia",
+    "rarity": 5,
+    "attribute": "Glacies",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1502-illustration.webp",
+    "crop": {
+      "left": 110,
+      "top": 100,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1502. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "cynthia-ii",
+    "name": "Cynthia II",
+    "rarity": 5,
+    "attribute": "Alba",
+    "identity": "Witness",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1505-illustration.webp",
+    "crop": {
+      "left": 156,
+      "top": 270,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1505. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "tinsley",
+    "name": "Tinsley",
+    "rarity": 5,
+    "attribute": "Alba",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1509-illustration.webp",
+    "crop": {
+      "left": 17,
+      "top": 10,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1509. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "morgane",
+    "name": "Morgane",
+    "rarity": 5,
+    "attribute": "Ferrugo",
+    "identity": "Victim",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1507-illustration.webp",
+    "crop": {
+      "left": 43,
+      "top": 40,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1507. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "alf",
+    "name": "Alf",
+    "rarity": 4,
+    "attribute": "Ignis",
+    "identity": "Hero",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1004-illustration.webp",
+    "crop": {
+      "left": 178,
+      "top": 190,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1004. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "argos",
+    "name": "Argos",
+    "rarity": 4,
+    "attribute": "Glacies",
+    "identity": "Witness",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1007-illustration.webp",
+    "crop": {
+      "left": 102,
+      "top": 80,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1007. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "bentham",
+    "name": "Bentham",
+    "rarity": 4,
+    "attribute": "Glacies",
+    "identity": "Outlaw",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1008-illustration.webp",
+    "crop": {
+      "left": 120,
+      "top": 150,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1008. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "captain-kaboom",
+    "name": "Captain Kaboom",
+    "rarity": 4,
+    "attribute": "Radiatio",
+    "identity": "Saviour",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1009-illustration.webp",
+    "crop": {
+      "left": 190,
+      "top": 270,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1009. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "cordelia",
+    "name": "Cordelia",
+    "rarity": 4,
+    "attribute": "Ignis",
+    "identity": "Victim",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1011-illustration.webp",
+    "crop": {
+      "left": 0,
+      "top": 130,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1011. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "feys",
+    "name": "Feys",
+    "rarity": 4,
+    "attribute": "Gravitas",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1014-illustration.webp",
+    "crop": {
+      "left": 70,
+      "top": 120,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1014. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "firtho",
+    "name": "Firtho",
+    "rarity": 4,
+    "attribute": "Radiatio",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1003-illustration.webp",
+    "crop": {
+      "left": 144,
+      "top": 110,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1003. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "grimm",
+    "name": "Grimm",
+    "rarity": 4,
+    "attribute": "Fulmen",
+    "identity": "Witness",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1005-illustration.webp",
+    "crop": {
+      "left": 120,
+      "top": 130,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1005. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "gucia",
+    "name": "Gucia",
+    "rarity": 4,
+    "attribute": "Alba",
+    "identity": "Saviour",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1016-illustration.webp",
+    "crop": {
+      "left": 132,
+      "top": 240,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1016. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "lorin",
+    "name": "Lorin",
+    "rarity": 4,
+    "attribute": "Fulmen",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1006-illustration.webp",
+    "crop": {
+      "left": 146,
+      "top": 130,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1006. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "skink",
+    "name": "Skink",
+    "rarity": 4,
+    "attribute": "Radiatio",
+    "identity": "Outlaw",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1010-illustration.webp",
+    "crop": {
+      "left": 78,
+      "top": 0,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1010. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  },
+  {
+    "id": "susan",
+    "name": "Susan",
+    "rarity": 4,
+    "attribute": "Gravitas",
+    "identity": "Guardian",
+    "combatStyle": null,
+    "imageSource": "https://img.silverpalacegame.wiki/silverpalace/entries/characters/1013-illustration.webp",
+    "crop": {
+      "left": 17,
+      "top": 140,
+      "width": 360,
+      "height": 490
+    },
+    "note": "Game id 1013. Rarity, Reactor Attribute and Identity agree across Prydwen, the Fandom infobox and silverpalacegame.wiki (checked 2026-12-14)."
+  }
+]

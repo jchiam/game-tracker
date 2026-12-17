@@ -235,6 +235,15 @@ button {
   );
 }
 
+.selection-card-header.bg-sp-sel {
+  background: linear-gradient(
+    135deg,
+    var(--color-sp-sel-start) 0%,
+    var(--color-sp-sel-mid) 50%,
+    var(--color-bg-selection-fade) 100%
+  );
+}
+
 .selection-card-header.bg-dgm-sel {
   background: linear-gradient(
     135deg,
@@ -281,6 +290,11 @@ button {
 .selection-card-header.bg-czn-sel .game-character-image {
   object-fit: cover;
   object-position: center 70%;
+}
+
+.selection-card-header.bg-sp-sel .game-character-image {
+  object-fit: cover;
+  object-position: center 25%;
 }
 
 .selection-card:hover .game-character-image {

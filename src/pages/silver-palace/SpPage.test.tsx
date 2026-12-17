@@ -1,0 +1,422 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { SpPage } from '@/pages/silver-palace/SpPage';
+import { renderWithProviders, createMockSession } from '@/test/utils';
+import type { Party, SpTrackedCharacter } from '@/types';
+
+vi.mock('@/hooks/silver-palace/useCharacters', () => ({
+  useCharacters: vi.fn(),
+}));
+
+vi.mock('@/hooks/silver-palace/useParties', () => ({
+  useParties: vi.fn(),
+}));
+
+vi.mock('@/lib/imagekit', () => ({
+  getMugshotUrl: (path: string) => path,
+  getAvatarUrl: (path: string) => path,
+  getSpCharacterAvatarUrl: (path: string) => path,
+}));
+
+// A fixed Motive catalog: the generated one is free to change under the tests.
+vi.mock('@/data/silver-palace/motives', () => ({
+  ALL_SP_MOTIVES: [
+    {
+      id: 'aurora',
+      name: 'Aurora',
+      rarity: 5,
+      identity: 'Hero',
+      imageUrl: '/assets/silver-palace/motives/aurora.webp',
+    },
+    {
+      id: 'bulwark',
+      name: 'Bulwark',
+      rarity: 5,
+      identity: 'Guardian',
+      imageUrl: '/assets/silver-palace/motives/bulwark.webp',
+    },
+  ],
+}));
+
+import { useCharacters } from '@/hooks/silver-palace/useCharacters';
+import { useParties } from '@/hooks/silver-palace/useParties';
+
+function makeCharacter(id: string, name: string): SpTrackedCharacter {
+  return {
+    id,
+    name,
+    rarity: 5,
+    attribute: 'Fulmen',
+    identity: 'Hero',
+    combatStyle: null,
+    imageUrl: `/assets/silver-palace/characters/${id}.webp`,
+    variants: null,
+    dbId: `db-${id}`,
+    isFavorited: false,
+    level: 45,
+    psyche: 2,
+    avatarVariant: null,
+    motiveId: null,
+    motiveLevel: 1,
+    motiveRank: 1,
+    motivePreferences: [],
+  };
+}
+
+function makeDetective(avatarVariant: string | null): SpTrackedCharacter {
+  return {
+    ...makeCharacter('detective', 'Detective'),
+    avatarVariant,
+    variants: [
+      {
+        id: 'male',
+        label: 'Male',
+        imageUrl: '/assets/silver-palace/characters/detective--male.webp',
+      },
+      {
+        id: 'female',
+        label: 'Female',
+        imageUrl: '/assets/silver-palace/characters/detective--female.webp',
+      },
+    ],
+  };
+}
+
+function makeParty(id: string, name: string): Party {
+  return {
+    id,
+    profileId: 'user-1',
+    name,
+    notes: null,
+    members: [],
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+}
+
+const defaultCharactersHook = {
+  availableCharacters: [],
+  trackedCharacters: [] as SpTrackedCharacter[],
+  isInitialLoad: false,
+  isLoadError: false,
+  retryLoad: vi.fn(),
+  pendingSaveCount: 0,
+  addCharacter: vi.fn(),
+  removeCharacter: vi.fn(),
+  updateLevel: vi.fn(),
+  updatePsyche: vi.fn(),
+  updateAvatarVariant: vi.fn(),
+  toggleFavorite: vi.fn(),
+  updateMotive: vi.fn(),
+  updateMotivePreferences: vi.fn(),
+  getFilteredRoster: vi.fn().mockReturnValue([]),
+};
+
+const defaultPartiesHook = {
+  parties: [] as Party[],
+  isInitialLoad: false,
+  isLoadError: false,
+  retryLoad: vi.fn(),
+  saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+  deleteParty: vi.fn().mockResolvedValue(true),
+  toggleFavoriteParty: vi.fn(),
+  refreshParties: vi.fn(),
+};
+
+const renderPage = (session = createMockSession()) =>
+  renderWithProviders(<SpPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+
+function mockRoster(characters: SpTrackedCharacter[], overrides = {}) {
+  vi.mocked(useCharacters).mockReturnValue({
+    ...defaultCharactersHook,
+    trackedCharacters: characters,
+    getFilteredRoster: vi.fn().mockReturnValue(characters),
+    ...overrides,
+  });
+}
+
+describe('SpPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useCharacters).mockReturnValue(defaultCharactersHook);
+    vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
+  });
+
+  it('renders the page title', () => {
+    renderWithProviders(<SpPage session={null} isAuthLoading={false} onSignIn={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: /silver palace/i })).toBeInTheDocument();
+  });
+
+  it('shows sign-in check while auth is loading', () => {
+    renderWithProviders(<SpPage session={null} isAuthLoading={true} onSignIn={vi.fn()} />);
+    expect(screen.getByText(/checking sign-in/i)).toBeInTheDocument();
+  });
+
+  it('shows AuthGate when there is no session', () => {
+    renderWithProviders(<SpPage session={null} isAuthLoading={false} onSignIn={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /sign in with google/i })).toBeInTheDocument();
+  });
+
+  it('shows roster loading state during initial load with session', () => {
+    vi.mocked(useCharacters).mockReturnValue({ ...defaultCharactersHook, isInitialLoad: true });
+    renderPage();
+    expect(screen.getByText(/loading your roster/i)).toBeInTheDocument();
+  });
+
+  it('shows load error state and retries both data sets', () => {
+    const retryLoad = vi.fn();
+    const retryParties = vi.fn();
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      isLoadError: true,
+      retryLoad,
+    });
+    vi.mocked(useParties).mockReturnValue({ ...defaultPartiesHook, retryLoad: retryParties });
+    renderPage();
+    expect(screen.getByText(/couldn.t load your roster/i)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveClass('error-state');
+    expect(screen.getByTitle('Add Character')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(retryLoad).toHaveBeenCalledTimes(1);
+    expect(retryParties).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows empty state when no characters are tracked', () => {
+    renderPage();
+    expect(screen.getByText(/no characters tracked yet/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/search by name/i)).not.toBeInTheDocument();
+  });
+
+  it('renders character cards when characters are tracked', () => {
+    mockRoster([makeCharacter('rex', 'Rex'), makeCharacter('mira', 'Mira')]);
+    renderPage();
+    expect(screen.getByText('Rex')).toBeInTheDocument();
+    expect(screen.getByText('Mira')).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('Search by name, attribute, or identity...'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows "no characters match" when search filters all out', () => {
+    mockRoster([makeCharacter('rex', 'Rex')], {
+      getFilteredRoster: vi.fn().mockReturnValue([]),
+    });
+    renderPage();
+    expect(screen.getByText(/no characters match your search/i)).toBeInTheDocument();
+  });
+
+  it('renders no filter block: the page declares no facets', () => {
+    mockRoster([makeCharacter('rex', 'Rex')]);
+    renderPage();
+    expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
+  });
+
+  it('sort button toggles between AZ and Lv and back', () => {
+    mockRoster([makeCharacter('rex', 'Rex')]);
+    renderPage();
+    const sortBtn = screen.getByTitle(/sorted alphabetically/i);
+    expect(sortBtn).toHaveTextContent('AZ');
+    fireEvent.click(sortBtn);
+    expect(screen.getByTitle(/sorted by level/i)).toHaveTextContent('Lv');
+    fireEvent.click(screen.getByTitle(/sorted by level/i));
+    expect(screen.getByTitle(/sorted alphabetically/i)).toHaveTextContent('AZ');
+  });
+
+  it('calls getFilteredRoster with the three-argument shape', () => {
+    const getFilteredRoster = vi.fn().mockReturnValue([]);
+    mockRoster([makeCharacter('rex', 'Rex')], { getFilteredRoster });
+    renderPage();
+    expect(getFilteredRoster).toHaveBeenCalledWith('', 'ALPHA', expect.any(Array));
+    fireEvent.click(screen.getByTitle(/sorted alphabetically/i));
+    expect(getFilteredRoster).toHaveBeenLastCalledWith('', 'LEVEL', expect.any(Array));
+  });
+
+  it('wires card callbacks to the hook updaters', async () => {
+    const user = userEvent.setup();
+    mockRoster([makeCharacter('rex', 'Rex')]);
+    renderPage();
+    await user.click(document.querySelector('.favorite-btn') as HTMLButtonElement);
+    expect(defaultCharactersHook.toggleFavorite).toHaveBeenCalledWith('rex', true);
+    await user.click(screen.getByTitle('Edit'));
+    fireEvent.change(document.querySelector('input[name="level-rex"]')!, {
+      target: { value: '80' },
+    });
+    expect(defaultCharactersHook.updateLevel).toHaveBeenCalledWith('rex', 80);
+    await user.click(screen.getByRole('button', { name: 'P6' }));
+    expect(defaultCharactersHook.updatePsyche).toHaveBeenCalledWith('rex', 6);
+    await user.selectOptions(
+      document.querySelector('select[name="motive-rex"]') as HTMLSelectElement,
+      'aurora',
+    );
+    expect(defaultCharactersHook.updateMotive).toHaveBeenCalledWith('rex', { motiveId: 'aurora' });
+    await user.click(screen.getByRole('button', { name: 'R5' }));
+    expect(defaultCharactersHook.updateMotive).toHaveBeenCalledWith('rex', { motiveRank: 5 });
+    await user.click(screen.getByRole('button', { name: '+ Add Motive' }));
+    expect(defaultCharactersHook.updateMotivePreferences).toHaveBeenCalledWith('rex', ['aurora']);
+    await user.click(screen.getByTitle('Done editing'));
+    await user.click(screen.getByTitle('Remove Character'));
+    expect(defaultCharactersHook.removeCharacter).toHaveBeenCalledWith('rex', expect.any(Object));
+  });
+
+  it('wires the Avatar control to updateAvatarVariant', async () => {
+    const user = userEvent.setup();
+    mockRoster([makeDetective(null)]);
+    renderPage();
+    await user.click(screen.getByTitle('Edit'));
+    await user.click(screen.getByRole('button', { name: 'Female' }));
+    expect(defaultCharactersHook.updateAvatarVariant).toHaveBeenCalledWith('detective', 'female');
+  });
+
+  it('opens the Add Character modal, adds the picked character, and closes', async () => {
+    const user = userEvent.setup();
+    const available = [makeCharacter('rex', 'Rex')];
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      availableCharacters: available,
+    });
+    renderPage();
+    await user.click(screen.getByTitle('Add Character'));
+    expect(screen.getByRole('heading', { name: /add character/i })).toBeInTheDocument();
+    await user.click(screen.getByText('Rex'));
+    expect(defaultCharactersHook.addCharacter).toHaveBeenCalledWith(available[0]);
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: /add character/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows SavingToast when pendingSaveCount > 0', () => {
+    vi.mocked(useCharacters).mockReturnValue({ ...defaultCharactersHook, pendingSaveCount: 2 });
+    renderPage();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  // --- Projection stability: order holds mid-edit, re-sorts on ✓ commit ---
+  it('LEVEL sort does not reorder mid-edit, reorders on commit', () => {
+    const session = createMockSession();
+    const live = {
+      current: [
+        { ...makeCharacter('rex', 'Rex'), level: 10 },
+        { ...makeCharacter('mira', 'Mira'), level: 20 },
+      ],
+    };
+    // Identity must stay stable across rerenders (new identity = refresh-all)
+    const filter = vi.fn((term: string, sortBy: string, entities?: SpTrackedCharacter[]) => {
+      let list = entities ?? live.current;
+      if (term.trim()) list = list.filter((c) => c.name.includes(term));
+      return [...list].sort(
+        sortBy === 'LEVEL' ? (a, b) => b.level - a.level : (a, b) => a.name.localeCompare(b.name),
+      );
+    });
+    const mock = () =>
+      vi.mocked(useCharacters).mockReturnValue({
+        ...defaultCharactersHook,
+        trackedCharacters: live.current,
+        getFilteredRoster: filter,
+      });
+    mock();
+    const { rerender, container } = renderWithProviders(
+      <SpPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByTitle(/sorted alphabetically/i)); // LEVEL sort
+    const names = () =>
+      [...container.querySelectorAll('.game-card-name')].map((n) => n.textContent);
+    expect(names()).toEqual(['Mira', 'Rex']);
+
+    fireEvent.click(screen.getAllByTitle('Edit')[1]); // Rex's card
+    live.current = [
+      { ...makeCharacter('rex', 'Rex'), level: 80 },
+      { ...makeCharacter('mira', 'Mira'), level: 20 },
+    ];
+    mock();
+    rerender(<SpPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+    expect(names()).toEqual(['Mira', 'Rex']); // order held mid-edit
+
+    fireEvent.click(screen.getByTitle('Done editing'));
+    expect(names()).toEqual(['Rex', 'Mira']); // released: re-sorted
+  });
+
+  it('favorite toggle releases immediately (completed intent)', () => {
+    const toggleFavorite = vi.fn();
+    mockRoster([makeCharacter('rex', 'Rex')], { toggleFavorite });
+    renderPage();
+    fireEvent.click(screen.getByTitle('Favorite Character'));
+    expect(toggleFavorite).toHaveBeenCalledWith('rex', true);
+  });
+
+  describe('Parties view', () => {
+    const openParties = () => fireEvent.click(screen.getByRole('button', { name: /parties/i }));
+
+    it('is the second view and renders parties', () => {
+      vi.mocked(useParties).mockReturnValue({
+        ...defaultPartiesHook,
+        parties: [makeParty('p1', 'Case Closed')],
+      });
+      renderPage();
+      expect(screen.getByRole('button', { name: /roster/i })).toHaveClass('active');
+      openParties();
+      expect(screen.getByRole('button', { name: /parties/i })).toHaveClass('active');
+      expect(screen.getByText('Case Closed')).toBeInTheDocument();
+    });
+
+    it('shows the empty state when no parties exist', () => {
+      renderPage();
+      openParties();
+      expect(screen.getByText(/no parties configured/i)).toBeInTheDocument();
+    });
+
+    it('switches back to the roster', () => {
+      mockRoster([makeCharacter('rex', 'Rex')]);
+      renderPage();
+      openParties();
+      fireEvent.click(screen.getByRole('button', { name: /roster/i }));
+      expect(screen.getByText('Rex')).toBeInTheDocument();
+    });
+
+    it('reflects the party hook load state, not the roster load state', () => {
+      vi.mocked(useParties).mockReturnValue({ ...defaultPartiesHook, isInitialLoad: true });
+      renderPage();
+      openParties();
+      expect(screen.getByRole('status')).toHaveTextContent('Loading your parties…');
+    });
+
+    it('its Retry retries only the parties load', () => {
+      const retryLoad = vi.fn();
+      const retryParties = vi.fn();
+      vi.mocked(useCharacters).mockReturnValue({ ...defaultCharactersHook, retryLoad });
+      vi.mocked(useParties).mockReturnValue({
+        ...defaultPartiesHook,
+        isLoadError: true,
+        retryLoad: retryParties,
+      });
+      renderPage();
+      openParties();
+      expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your parties.");
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(retryParties).toHaveBeenCalledTimes(1);
+      expect(retryLoad).not.toHaveBeenCalled();
+    });
+
+    it('shows a member with the Avatar Variant chosen on the roster', () => {
+      const detective = makeDetective('female');
+      vi.mocked(useCharacters).mockReturnValue({
+        ...defaultCharactersHook,
+        availableCharacters: [detective],
+        trackedCharacters: [detective],
+        getFilteredRoster: vi.fn().mockReturnValue([detective]),
+      });
+      vi.mocked(useParties).mockReturnValue({
+        ...defaultPartiesHook,
+        parties: [
+          { ...makeParty('p1', 'Case Closed'), members: [{ entityId: 'detective', slotIndex: 0 }] },
+        ],
+      });
+      renderPage();
+      openParties();
+      expect(screen.getByAltText('Detective')).toHaveAttribute(
+        'src',
+        '/assets/silver-palace/characters/detective--female.webp',
+      );
+      expect(document.querySelectorAll('.party-card .slot-avatar')).toHaveLength(4);
+    });
+  });
+});

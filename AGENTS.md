@@ -1,6 +1,6 @@
 # Game Tracker
 
-Multi-game roster and party tracker. React 19 + Vite + Supabase + Vercel. Currently tracks **Honkai Star Rail**, **Zenless Zone Zero**, **Reverse: 1999**, **Persona 5: The Phantom X**, **Arknights: Endfield**, **Neverness to Everness**, **Chaos Zero Nightmare**, and the **Digimon Virtual Pets** collection.
+Multi-game roster and party tracker. React 19 + Vite + Supabase + Vercel. Currently tracks **Honkai Star Rail**, **Zenless Zone Zero**, **Reverse: 1999**, **Persona 5: The Phantom X**, **Arknights: Endfield**, **Neverness to Everness**, **Chaos Zero Nightmare**, **Silver Palace**, and the **Digimon Virtual Pets** collection.
 
 ## Tech Stack
 
@@ -33,7 +33,7 @@ Pre-push hook (Husky) runs: `format:check`, `lint`, `test`, `build`, `test:e2e`.
 
 - Always use `git -c commit.gpgsign=false` — GPG signing is not configured in this environment.
 - Conventional Commits style: `feat(r1999):`, `fix(hsr):`, `chore(n2e):`, `test:`, `refactor:`, `style:`.
-- Game-scoped commits use the short game ID: `hsr`, `r1999`, `n2e`.
+- Game-scoped commits use the short game ID: `hsr`, `r1999`, `n2e`, `ae`, `p5x`, `zzz`, `czn`, `sp`, `dgm`.
 
 ## Code Conventions
 
@@ -154,14 +154,8 @@ src/
 │       ├── {Entity}Card.test.tsx
 │       ├── Add{Entity}Modal.tsx   # Modal to pick entity from catalog
 │       ├── Add{Entity}Modal.test.tsx
-│       ├── PartyCard.tsx          # Card for a saved party
-│       ├── PartyCard.css
-│       ├── PartyCard.test.tsx
-│       ├── PartyEditorModal.tsx   # Modal to create/edit party
-│       ├── PartyEditorModal.test.tsx
-│       ├── PartiesTab.tsx         # Lineups tab container
-│       ├── PartiesTab.css
-│       └── PartiesTab.test.tsx
+│       ├── PartiesTab.tsx         # Config adapter over shared PartiesView (Lineups tab)
+│       └── PartiesTab.test.tsx    # Config-wiring tests only
 scripts/
 │   └── update-{game}-data.mjs    # Fetches latest entity/equipment data from external sources
 .github/workflows/
@@ -182,15 +176,17 @@ scripts/
 
 ### Wiring a New Game Into the App
 
-After creating the per-game module, connect it in these files:
+After creating the per-game module, connect it in these places:
 
-1. **`src/types.ts`** — Add `{Game}Tracked{Entity}` and `{Game}Party`/`{Game}PartyMember` interfaces.
-2. **`src/App.tsx`** — Add lazy-loaded route: `const {Game}Page = lazy(() => import(...))` + `<Route path="/{game-slug}" .../>`.
-3. **`src/components/GameSwitcher.tsx`** — Add entry to `GAMES` array (id, name, path, icon, color).
-4. **`src/pages/SelectionPage.tsx`** — Add entry to `GAMES` array (id, name, path, bgClass, imageUrl, description, tag).
-5. **`src/index.css`** — Add `.game-card-header.bg-{game}-sel` background style.
-6. **`vercel.json`** — If new external image domain needed, add to CSP `img-src`.
-7. **`.env.template`** — Add any new env vars.
+1. **`src/types.ts`** — Add `{Game}Tracked{Entity}` and its `{Game}{Entity}Patch` type. Parties need no per-game type: every game uses the shared `Party` / `PartyMember`.
+2. **`src/lib/games.ts`** — Add one `GAMES` registry entry (id, name, path, developer, description, icon, color, coverImage, bgClass, `modality`, lazy `Page`). This alone wires the route, the GameSwitcher group, and the SelectionPage section (`modality` — `roster` or `collection` from `src/lib/modalities.ts` — picks which). Array order is display order. Never edit `App.tsx`, `GameSwitcher.tsx`, or `SelectionPage.tsx` to add a game.
+3. **`src/lib/games.test.tsx`** and **`tests/selection-page.spec.ts`** — Both hardcode the registry: the ordered id list in the unit test, and the card counts and `nth()` image positions in the e2e spec.
+4. **`src/styles/design-tokens.json`** — Add `color.{id}` (`selStart` / `selMid` plus the game's badge hues), run `npm run build:tokens` and commit the regenerated `tokens.css`, then list the new variables in `DesignTokens.stories.tsx` (a `Game: {Name}` group and the selection-gradient group).
+5. **`src/index.css`** — Add the `.selection-card-header.bg-{game}-sel` gradient over those tokens.
+6. **`public/assets/`** — Commit only the two app-shell images; all catalog art (portraits, icons) lives on ImageKit and is never written into the repo: the switcher icon (`icons/{id}-icon.webp`) and the selection cover (`{game}/selection-cover.webp`).
+7. **`jonzone-supabase`** — Add the tables in one migration there (Database Conventions below). The same migration must replace `assert_game_table` with the new prefix added to its allowlist regex, or `save_party` and the other RPCs reject the game's tables. Apply it before the app change merges.
+8. **`vercel.json`** — If a new external image domain is needed, add it to CSP `img-src`.
+9. **`.env.template`** — Add any new env vars.
 
 Reference implementation: Reverse: 1999 (`src/hooks/reverse1999/useArcanists.ts`, `src/services/reverse1999/arcanistService.ts`, `src/pages/reverse1999/Reverse1999Page.tsx`).
 
@@ -201,7 +197,7 @@ Reference implementation: Reverse: 1999 (`src/hooks/reverse1999/useArcanists.ts`
 - `profile_id TEXT NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE`.
 - Unique constraint on `(profile_id, {entity}_id)` for tracked entity tables.
 - Party members: `slot_index INTEGER NOT NULL` with game-appropriate CHECK constraint + `UNIQUE(party_id, slot_index)`.
-- Enable RLS on all tables. Use user-scoped policies (`profile_id = auth.uid()::text`).
+- Enable RLS on all tables. Use user-scoped policies in the cached form `profile_id = (select auth.uid())::text`, never a bare `auth.uid()`.
 - Index `profile_id` on main tables, `party_id` on member tables.
 - Migrations live in the separate [`jonzone-supabase`](https://github.com/jchiam/jonzone-supabase) repo, which owns the Supabase project shared with tcg-tracker and toy-tracker. Never add a `supabase/` directory or migrations here.
 - Migration filename (in `jonzone-supabase`): `YYYYMMDD000000_game_{change}.sql`, e.g. `YYYYMMDD000000_game_add_{game}_tables.sql`. Incremental schema changes get separate timestamped migrations. game-tracker tables stay in the `public` schema.

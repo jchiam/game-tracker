@@ -1,6 +1,6 @@
 # Game Tracker
 
-Multi-game roster and party tracker. React 19 + Vite + Supabase + Vercel. Currently tracks **Honkai Star Rail**, **Zenless Zone Zero**, **Reverse: 1999**, **Persona 5: The Phantom X**, **Arknights: Endfield**, **Neverness to Everness**, **Chaos Zero Nightmare**, and the **Digimon Virtual Pets** collection (the first collection-modality tracker — see Tracker Modality in `CONTEXT.md`) tracked per product with its variants, copies per condition, and game progress (Product / Variant / Copy / Ownership / Playable / Game Progress in `CONTEXT.md`).
+Multi-game roster and party tracker. React 19 + Vite + Supabase + Vercel. Currently tracks **Honkai Star Rail**, **Zenless Zone Zero**, **Reverse: 1999**, **Persona 5: The Phantom X**, **Arknights: Endfield**, **Neverness to Everness**, **Chaos Zero Nightmare**, **Silver Palace**, and the **Digimon Virtual Pets** collection (the first collection-modality tracker — see Tracker Modality in `CONTEXT.md`) tracked per product with its variants, copies per condition, and game progress (Product / Variant / Copy / Ownership / Playable / Game Progress in `CONTEXT.md`).
 
 ## Domain Language
 
@@ -38,7 +38,7 @@ Pre-push hook (Husky) runs: `format:check`, `lint`, `test`, `build`, `test:e2e`.
 
 - Always use `git -c commit.gpgsign=false` — GPG signing is not configured in this environment.
 - Conventional Commits style: `feat(r1999):`, `fix(hsr):`, `chore(n2e):`, `test:`, `refactor:`, `style:`.
-- Game-scoped commits use the short game ID: `hsr`, `r1999`, `n2e`, `ae`, `p5x`, `zzz`, `czn`, `dgm`.
+- Game-scoped commits use the short game ID: `hsr`, `r1999`, `n2e`, `ae`, `p5x`, `zzz`, `czn`, `sp`, `dgm`.
 - **Always run `npx openspec validate --all` before committing** when openspec specs or changes were modified. The pre-commit hook enforces this, but verify manually if unsure.
 
 ## Code Conventions
@@ -214,13 +214,17 @@ scripts/
 
 ### Wiring a New Game Into the App
 
-After creating the per-game module, connect it in these files:
+After creating the per-game module, connect it in these places:
 
-1. **`src/types.ts`** — Add `{Game}Tracked{Entity}` and `{Game}Party`/`{Game}PartyMember` interfaces.
-2. **`src/lib/games.ts`** — Add one `GAMES` registry entry (id, name, path, developer, description, icon, color, coverImage, bgClass, `modality`, lazy `Page`). This alone wires the route, the GameSwitcher group, and the SelectionPage section (`modality` — `roster` or `collection` from `src/lib/modalities.ts` — picks which).
-3. **`src/index.css`** — Add `.game-card-header.bg-{game}-sel` background style.
-4. **`vercel.json`** — If new external image domain needed, add to CSP `img-src`.
-5. **`.env.template`** — Add any new env vars.
+1. **`src/types.ts`** — Add `{Game}Tracked{Entity}` and its `{Game}{Entity}Patch` type. Parties need no per-game type: every game uses the shared `Party` / `PartyMember`.
+2. **`src/lib/games.ts`** — Add one `GAMES` registry entry (id, name, path, developer, description, icon, color, coverImage, bgClass, `modality`, lazy `Page`). This alone wires the route, the GameSwitcher group, and the SelectionPage section (`modality` — `roster` or `collection` from `src/lib/modalities.ts` — picks which). Array order is display order.
+3. **`src/lib/games.test.tsx`** and **`tests/selection-page.spec.ts`** — Both hardcode the registry: the ordered id list in the unit test, and the card counts and `nth()` image positions in the e2e spec.
+4. **`src/styles/design-tokens.json`** — Add `color.{id}` (`selStart` / `selMid` plus the game's badge hues), run `npm run build:tokens` and commit the regenerated `tokens.css`, then list the new variables in `DesignTokens.stories.tsx` (a `Game: {Name}` group and the selection-gradient group).
+5. **`src/index.css`** — Add the `.selection-card-header.bg-{game}-sel` gradient over those tokens.
+6. **`public/assets/`** — Commit only the two app-shell images; all catalog art (portraits, icons) lives on ImageKit and is never written into the repo: the switcher icon (`icons/{id}-icon.webp`) and the selection cover (`{game}/selection-cover.webp`).
+7. **`jonzone-supabase`** — Add the tables in one migration there (Database Conventions below). The same migration must replace `assert_game_table` with the new prefix added to its allowlist regex, or `save_party` and the other RPCs reject the game's tables. Apply it before the app change merges.
+8. **`vercel.json`** — If a new external image domain is needed, add it to CSP `img-src`.
+9. **`.env.template`** — Add any new env vars.
 
 Reference implementation: Reverse: 1999 (`src/hooks/reverse1999/useArcanists.ts`, `src/services/reverse1999/arcanistService.ts`, `src/pages/reverse1999/Reverse1999Page.tsx`).
 
@@ -231,7 +235,7 @@ Reference implementation: Reverse: 1999 (`src/hooks/reverse1999/useArcanists.ts`
 - `profile_id TEXT NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE`.
 - Unique constraint on `(profile_id, {entity}_id)` for tracked entity tables.
 - Party members: `slot_index INTEGER NOT NULL` with game-appropriate CHECK constraint + `UNIQUE(party_id, slot_index)`.
-- Enable RLS on all tables. Use user-scoped policies (`profile_id = auth.uid()::text`).
+- Enable RLS on all tables. Use user-scoped policies in the cached form `profile_id = (select auth.uid())::text`, never a bare `auth.uid()`.
 - Index `profile_id` on main tables, `party_id` on member tables.
 - Migrations live in the separate [`jonzone-supabase`](https://github.com/jchiam/jonzone-supabase) repo, which owns the Supabase project shared with tcg-tracker and toy-tracker. Never add a `supabase/` directory or migrations here.
 - Migration filename (in `jonzone-supabase`): `YYYYMMDD000000_game_{change}.sql`, e.g. `YYYYMMDD000000_game_add_{game}_tables.sql`. Incremental schema changes get separate timestamped migrations. game-tracker tables stay in the `public` schema.
@@ -284,6 +288,18 @@ The combatant and Partner **lists, taxonomy, and art** come from **CZN Meta Deck
 - `scripts/seeds/czn-combatants.json` and `scripts/seeds/czn-partners.json` are the **overlay seeds** for a released unit Meta Decks has not listed yet (normally empty): each entry carries the `CznCombatant` / `CznPartner` shape plus `imageSource` (an https URL, or `null`) and a free-text `note`, and its `id` must equal the slug of its `name` or the run aborts (Partner rarities 3–5). Its face crop or icon is the top square of `imageSource`. Meta Decks wins on collision: once the id appears in the fetched list, the run warns and the seed entry is deleted by hand. Never seed an unreleased unit with guessed taxonomy.
 - **Memory Fragment sets** (the relic analog, Phase 3) come from the same script, from Prydwen. Prydwen publishes no page-data or static query for sets: the list is a hardcoded `[{ID,Name,Effect,Type}]` array inside the memory-fragments page's webpack component chunk, located every run through `webpack.stats.json` (`assetsByChunkName["component---src-pages-chaos-zero-nightmare-memory-fragments-tsx"]`) and parsed by regex in `scripts/lib/czn-fragments.mjs` — **never evaluate downloaded JavaScript** (no `eval` / `new Function`). Set icons are Gatsby fixed images inlined in the same chunk (60² is the largest Prydwen serves; hashed `/static/` directories change per build and the ID→file binding is positional, so both are read from the chunk, never hardcoded) → ImageKit `chaos_zero_nightmare/fragment_sets`. Set `id` is `slugify(name, '-')` (Prydwen spelling; an apostrophe becomes its own separator, e.g. `conquerer-s-aspect`); `Effect` text is not emitted. `scripts/seeds/czn-fragment-sets.json` is the set overlay seed (`id`, `name`, `pieces` 2 or 4, `imageSource`, `note`; its `id` must equal the slug of its `name` or the run aborts — the shared rule in `scripts/lib/czn-seeds.mjs`). `--reupload-fragment-sets` forces the icons. The slot model (slot names, fixed mains, main/substat pools) is hand-maintained game knowledge in `src/data/chaos-zero-nightmare/fragments.ts` — the one file under `src/data/chaos-zero-nightmare/` that is edited by hand (ZZZ `discs.ts` precedent); card short names live in `fragment_set_short_names.ts`.
 - Fix combatants, partners, and sets in their seeds, then regenerate — never in `src/data/chaos-zero-nightmare/` (except `fragments.ts` / `fragment_set_short_names.ts`, which are hand-maintained by design).
+
+### Catalog Data Sources (`sp`)
+
+The Character and Motive catalogs are **curated, not fetched** — `scripts/seeds/sp-characters.json` and `scripts/seeds/sp-motives.json` are the source of truth, and there is no fetched list and no weekly workflow. `node scripts/update-sp-data.mjs` validates both seeds, uploads images, and generates the two catalog files. When touching a seed or the script:
+
+- Both seeds are JSON arrays. A character entry holds `id`, `name`, `rarity` (4 or 5), `attribute` (Reactor Attribute), `identity`, `combatStyle` (string or `null`), `imageSource` (an https URL, or `null`), and optionally `crop`, `variants`, and a free-text `note`. A Motive entry holds `id`, `name`, `rarity` (3 to 5), `identity`, `imageSource`, and optionally `crop` and `note`. A malformed entry aborts the run, naming the seed and the entry, before any upload or write.
+- An `id` is a **hand-assigned kebab-case slug** of the launch name, unique per catalog and frozen once shipped: a rename in the game changes `name`, never `id`. **Never derive an id from a name in code:** names get corrected after launch and are not guaranteed unique, and tracked rows key on the id. A run whose seed lacks a committed id aborts listing it; pass `--allow-removals` for a deliberate removal. The guard reads the committed catalog files back (`scripts/lib/sp-codegen.mjs`), so a catalog that was hand-edited or reformatted aborts the run as well: restore it from git and rerun.
+- **Avatar Variants** (`CONTEXT.md`) are part of the character's seed entry: `variants` is a list of at least two `{ id, label, imageSource, crop? }` with ids unique within the character (the Detective's `male` and `female`, in that order). The first variant is the default.
+- **Images are the only thing the script downloads**, each from its entry's `imageSource` on `silverpalacegame.wiki` (`img.silverpalacegame.wiki`), the only host used. The optional `crop` (`{ left, top, width, height }` in source pixels) cuts the portrait from the source illustration. Paths: `/assets/silver-palace/characters/{id}.webp`, a variant at `/assets/silver-palace/characters/{id}--{variantId}.webp` (ImageKit `silver_palace/characters`), and Motive art in `silver_palace/motives`. An entry with a `null` `imageSource` is emitted with its path and no upload. `--reupload-characters`, `--reupload-motives`, and `--reupload-all` force uploads; the cache rule in the `czn` block applies afterwards.
+- **Where a person reads launch data** when adding an entry: **Prydwen**'s Silver Palace pages (`www.prydwen.gg/silver-palace/`), cross-checked against the Fandom wiki's character infoboxes (`silverpalace.fandom.com`) and the fan wiki's Motive list (`silverpalacegame.wiki/equipment/motives/`). **No script ever reads Prydwen:** it answers scripts with a Cloudflare bot challenge (the same fact the `czn` block records), and getting past it would be evading a bot check.
+- The fan wiki still carries **closed-beta data** (one launch Motive missing, several Motive names differing from launch, the Detective listed as two characters), so its names are never used. It supplies images only.
+- Fix characters, variants, and Motives in their seeds, then rerun the script — never in `src/data/silver-palace/`.
 
 ### Testing Conventions
 

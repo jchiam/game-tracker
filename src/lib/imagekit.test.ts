@@ -124,6 +124,13 @@ describe('imagekit', () => {
       );
     });
 
+    it('getSpCharacterAvatarUrl returns the local path', async () => {
+      const { getSpCharacterAvatarUrl } = await import('@/lib/imagekit');
+      expect(getSpCharacterAvatarUrl('/assets/silver-palace/characters/rex.webp')).toBe(
+        '/assets/silver-palace/characters/rex.webp',
+      );
+    });
+
     it('getZzzBangbooIconUrl returns the local path', async () => {
       const { getZzzBangbooIconUrl } = await import('@/lib/imagekit');
       expect(getZzzBangbooIconUrl('/assets/zenless-zone-zero/bangboos/912.png')).toBe(
@@ -237,6 +244,13 @@ describe('imagekit', () => {
       const { getCznCombatantFaceUrl } = await import('@/lib/imagekit');
       expect(getCznCombatantFaceUrl('/assets/chaos-zero-nightmare/combatants/haru.webp')).toBe(
         'https://ik.imagekit.io/test/tr:w-256,c-at_max/chaos_zero_nightmare/combatant_faces/haru.webp',
+      );
+    });
+
+    it('getSpCharacterAvatarUrl takes the top square at 256px, never by face detection', async () => {
+      const { getSpCharacterAvatarUrl } = await import('@/lib/imagekit');
+      expect(getSpCharacterAvatarUrl('/assets/silver-palace/characters/detective--male.webp')).toBe(
+        'https://ik.imagekit.io/test/tr:fo-top,ar-1-1:w-256,c-at_max/silver_palace/characters/detective--male.webp',
       );
     });
 

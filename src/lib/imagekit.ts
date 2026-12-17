@@ -119,6 +119,17 @@ export function getCznCombatantFaceUrl(portraitPath: string): string {
   return `${IMAGEKIT_URL_ENDPOINT}/tr:w-256,c-at_max${toImageKitPath(facePath)}`;
 }
 
+// Returns a fully-formed ImageKit URL for a small Silver Palace character avatar
+// (picker rows). The portraits are painted illustrations on which face detection
+// often finds nothing, and `getAvatarUrl` then returns the whole uncropped
+// portrait; the seed crops already put the head at the top, so this takes the
+// top square instead, as `MUGSHOT_CROP` does, at 256px for 2x displays.
+// Falls back to the raw local path when ImageKit is not configured.
+export function getSpCharacterAvatarUrl(localPath: string): string {
+  if (!isImageKitEnabled) return localPath;
+  return `${IMAGEKIT_URL_ENDPOINT}/tr:fo-top,ar-1-1:w-256,c-at_max${toImageKitPath(localPath)}`;
+}
+
 // Returns a fully-formed ImageKit URL for a ZZZ W-Engine icon.
 // Engine icons are already square Enka artwork — plain width resize, no crop.
 // Falls back to the raw local path when ImageKit is not configured.

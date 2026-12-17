@@ -1,0 +1,158 @@
+import { useCallback } from 'react';
+import { useCharacters } from '@/hooks/silver-palace/useCharacters';
+import { useParties } from '@/hooks/silver-palace/useParties';
+import { useRosterView } from '@/hooks/useRosterView';
+import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
+import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacterModal';
+import { PartiesTab } from '@/pages/silver-palace/components/PartiesTab';
+import { RosterPageLayout } from '@/components/RosterPageLayout';
+import type { Session } from '@supabase/supabase-js';
+import type { SpTrackedCharacter } from '@/types';
+import '@/pages/silver-palace/SpPage.css';
+
+interface SpPageProps {
+  session: Session | null;
+  isAuthLoading: boolean;
+  onSignIn: () => void;
+}
+
+export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
+  const {
+    availableCharacters,
+    trackedCharacters,
+    isInitialLoad,
+    isLoadError,
+    retryLoad,
+    pendingSaveCount,
+    addCharacter,
+    removeCharacter,
+    updateLevel,
+    updatePsyche,
+    updateAvatarVariant,
+    toggleFavorite,
+    updateMotive,
+    updateMotivePreferences,
+    getFilteredRoster,
+  } = useCharacters(session, isAuthLoading);
+
+  const {
+    parties,
+    isInitialLoad: isPartiesInitialLoad,
+    isLoadError: isPartiesLoadError,
+    retryLoad: retryParties,
+    saveParty,
+    deleteParty,
+    toggleFavoriteParty,
+  } = useParties(session);
+
+  // Roster Retry recovers both data sets after a shared outage; the parties
+  // tab's own Retry (passed below) touches only parties.
+  const retryAll = () => {
+    retryLoad();
+    retryParties();
+  };
+
+  // No chips — the predicate slot is unused; the adapter keeps the arity the
+  // view hook expects while staying referentially stable.
+  const filterRoster = useCallback(
+    (
+      searchTerm: string,
+      sortBy: 'ALPHA' | 'LEVEL',
+      _predicate: ((c: SpTrackedCharacter) => boolean) | undefined,
+      entities?: SpTrackedCharacter[],
+    ) => getFilteredRoster(searchTerm, sortBy, entities),
+    [getFilteredRoster],
+  );
+
+  const {
+    view,
+    setView,
+    filteredRoster,
+    isAddModalOpen,
+    closeAddModal,
+    search,
+    sort,
+    add,
+    noMatchMessage,
+    projection,
+  } = useRosterView({
+    sortModes: [
+      { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
+      { key: 'LEVEL', label: 'Lv', described: 'by Level' },
+    ],
+    searchPlaceholder: 'Search by name, attribute, or identity...',
+    addTitle: 'Add Character',
+    addDisabled: isLoadError,
+    nounPlural: 'characters',
+    filterRoster,
+    trackedEntities: trackedCharacters,
+  });
+
+  return (
+    <RosterPageLayout
+      title="Silver Palace"
+      subtitle="Track your characters and build parties."
+      secondViewLabel="Parties"
+      view={view}
+      onViewChange={setView}
+      session={session}
+      isAuthLoading={isAuthLoading}
+      isInitialLoad={isInitialLoad}
+      isLoadError={isLoadError}
+      onRetry={retryAll}
+      onSignIn={onSignIn}
+      hasTracked={trackedCharacters.length > 0}
+      hasMatches={filteredRoster.length > 0}
+      emptyMessage="No characters tracked yet. Use the + button to begin!"
+      noMatchMessage={noMatchMessage}
+      search={search}
+      sort={sort}
+      add={add}
+      cards={filteredRoster.map((character) => (
+        <CharacterCard
+          key={character.id}
+          character={character}
+          onRemove={removeCharacter}
+          onUpdateLevel={updateLevel}
+          onUpdatePsyche={updatePsyche}
+          onUpdateAvatarVariant={updateAvatarVariant}
+          onUpdateMotive={updateMotive}
+          onUpdateMotivePreferences={updateMotivePreferences}
+          onToggleFavorite={(id, value) => {
+            // Favorite is a completed intent — release in the same handler
+            toggleFavorite(id, value);
+            projection.refreshBasis(id);
+          }}
+          onEditCommit={() => projection.refreshBasis(character.id)}
+        />
+      ))}
+      secondView={
+        <PartiesTab
+          isInitialLoad={isPartiesInitialLoad}
+          isLoadError={isPartiesLoadError}
+          onRetry={retryParties}
+          parties={parties}
+          availableCharacters={availableCharacters}
+          trackedCharacters={trackedCharacters}
+          onSaveParty={saveParty}
+          onDeleteParty={deleteParty}
+          onToggleFavorite={toggleFavoriteParty}
+          session={session}
+        />
+      }
+      pendingSaveCount={pendingSaveCount}
+    >
+      {isAddModalOpen && session && (
+        <AddCharacterModal
+          availableCharacters={availableCharacters}
+          trackedCharacters={trackedCharacters}
+          onAddCharacter={(character) => {
+            addCharacter(character);
+            closeAddModal();
+          }}
+          onClose={closeAddModal}
+        />
+      )}
+    </RosterPageLayout>
+  );
+}

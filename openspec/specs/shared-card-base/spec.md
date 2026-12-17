@@ -206,6 +206,11 @@ The equipped-vs-preferred match pill SHALL be defined exactly once, in `src/styl
 - **WHEN** the AE operator card and the CZN combatant card each render a match badge
 - **THEN** both resolve shape, spacing, and typography from the single `.pref-match-badge` rule in `card.css`, with only the inline colour differing per card state
 
+#### Scenario: SP shares the pill
+
+- **WHEN** the Silver Palace character card renders its Motive match badge
+- **THEN** it resolves shape, spacing, and typography from the same `.pref-match-badge` rule in `card.css` as the AE and CZN cards, with only the inline colour differing per card state
+
 #### Scenario: No game-local match pill remains
 
 - **WHEN** the game card stylesheets are searched for a match-badge pill rule

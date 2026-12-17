@@ -1,0 +1,30 @@
+/* Reactor Attribute accent borders for Silver Palace lineup slot avatars.
+   Compound-scoped to .slot-avatar (like the HSR element / CZN attribute
+   accents) so they beat the base .slot-avatar border by specificity. The
+   sp-attribute-* names are claimed by no other .slot-avatar rule, and the badge
+   colours in CharacterCard.css are scoped to .sp-attribute-badge, so only the
+   border below applies to a slot. */
+.slot-avatar.sp-attribute-ignis {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-ignis) 30%, transparent);
+}
+.slot-avatar.sp-attribute-glacies {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-glacies) 30%, transparent);
+}
+.slot-avatar.sp-attribute-fulmen {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-fulmen) 30%, transparent);
+}
+.slot-avatar.sp-attribute-gravitas {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-gravitas) 30%, transparent);
+}
+.slot-avatar.sp-attribute-radiatio {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-radiatio) 30%, transparent);
+}
+.slot-avatar.sp-attribute-alba {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-alba) 30%, transparent);
+}
+.slot-avatar.sp-attribute-ferrugo {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-ferrugo) 30%, transparent);
+}
+.slot-avatar.sp-attribute-unknown {
+  border-color: color-mix(in srgb, var(--color-sp-attribute-unknown) 30%, transparent);
+}
