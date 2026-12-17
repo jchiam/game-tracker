@@ -11,7 +11,7 @@ import { createSupabaseMockFactory } from '@/test/mocks/supabase';
 vi.mock('@/lib/supabase', () => createSupabaseMockFactory());
 
 describe('GAMES registry', () => {
-  it('contains the eight trackers', () => {
+  it('contains the nine trackers', () => {
     // Display order: personal priority first, HoYoverse pair adjacent — see the GAMES doc comment.
     expect(GAMES.map((g) => g.id)).toEqual([
       'hsr',
@@ -21,6 +21,7 @@ describe('GAMES registry', () => {
       'ae',
       'n2e',
       'czn',
+      'sp',
       'dgm',
     ]);
   });

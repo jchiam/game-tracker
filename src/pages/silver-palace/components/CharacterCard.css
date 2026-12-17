@@ -1,0 +1,122 @@
+/* Silver Palace character card — game-unique badge colours only; structure
+   comes from card.css / controls.css via GameCardShell. Badge convention: fill
+   25% / border 60% of the token hue via color-mix. Each colour rule is scoped
+   to its badge class so the `sp-attribute-*` modifier, which the lineup slots
+   reuse as an accent class, never tints a slot avatar. The Motive static-line's
+   match badge is the shared `.pref-match-badge` pill in card.css. */
+
+/* Empty Motive static-line placeholder (colour set inline from the gradient). */
+.no-motive {
+  opacity: 0.4;
+}
+
+/* Rarity */
+.sp-rarity-badge.sp-rarity-5 {
+  color: var(--color-sp-rarity5);
+  background: color-mix(in srgb, var(--color-sp-rarity5) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-rarity5) 60%, transparent);
+}
+
+.sp-rarity-badge.sp-rarity-4 {
+  color: var(--color-sp-rarity4);
+  background: color-mix(in srgb, var(--color-sp-rarity4) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-rarity4) 60%, transparent);
+}
+
+.sp-rarity-badge.sp-rarity-unknown {
+  color: var(--color-sp-identity-unknown);
+  background: color-mix(in srgb, var(--color-sp-identity-unknown) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-unknown) 60%, transparent);
+}
+
+/* Reactor Attribute */
+.sp-attribute-badge.sp-attribute-ignis {
+  color: var(--color-sp-attribute-ignis);
+  background: color-mix(in srgb, var(--color-sp-attribute-ignis) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-ignis) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-glacies {
+  color: var(--color-sp-attribute-glacies);
+  background: color-mix(in srgb, var(--color-sp-attribute-glacies) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-glacies) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-fulmen {
+  color: var(--color-sp-attribute-fulmen);
+  background: color-mix(in srgb, var(--color-sp-attribute-fulmen) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-fulmen) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-gravitas {
+  color: var(--color-sp-attribute-gravitas);
+  background: color-mix(in srgb, var(--color-sp-attribute-gravitas) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-gravitas) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-radiatio {
+  color: var(--color-sp-attribute-radiatio);
+  background: color-mix(in srgb, var(--color-sp-attribute-radiatio) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-radiatio) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-alba {
+  color: var(--color-sp-attribute-alba);
+  background: color-mix(in srgb, var(--color-sp-attribute-alba) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-alba) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-ferrugo {
+  color: var(--color-sp-attribute-ferrugo);
+  background: color-mix(in srgb, var(--color-sp-attribute-ferrugo) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-ferrugo) 60%, transparent);
+}
+
+.sp-attribute-badge.sp-attribute-unknown {
+  color: var(--color-sp-attribute-unknown);
+  background: color-mix(in srgb, var(--color-sp-attribute-unknown) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-attribute-unknown) 60%, transparent);
+}
+
+/* Identity */
+.sp-identity-badge.sp-identity-hero {
+  color: var(--color-sp-identity-hero);
+  background: color-mix(in srgb, var(--color-sp-identity-hero) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-hero) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-guardian {
+  color: var(--color-sp-identity-guardian);
+  background: color-mix(in srgb, var(--color-sp-identity-guardian) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-guardian) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-outlaw {
+  color: var(--color-sp-identity-outlaw);
+  background: color-mix(in srgb, var(--color-sp-identity-outlaw) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-outlaw) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-victim {
+  color: var(--color-sp-identity-victim);
+  background: color-mix(in srgb, var(--color-sp-identity-victim) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-victim) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-saviour {
+  color: var(--color-sp-identity-saviour);
+  background: color-mix(in srgb, var(--color-sp-identity-saviour) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-saviour) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-witness {
+  color: var(--color-sp-identity-witness);
+  background: color-mix(in srgb, var(--color-sp-identity-witness) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-witness) 60%, transparent);
+}
+
+.sp-identity-badge.sp-identity-unknown {
+  color: var(--color-sp-identity-unknown);
+  background: color-mix(in srgb, var(--color-sp-identity-unknown) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-sp-identity-unknown) 60%, transparent);
+}

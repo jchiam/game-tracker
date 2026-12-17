@@ -261,6 +261,27 @@ function ColorsSection() {
       />
 
       <ColorGroup
+        label="Game: Silver Palace"
+        variables={[
+          '--color-sp-attribute-ignis',
+          '--color-sp-attribute-glacies',
+          '--color-sp-attribute-fulmen',
+          '--color-sp-attribute-gravitas',
+          '--color-sp-attribute-radiatio',
+          '--color-sp-attribute-alba',
+          '--color-sp-attribute-ferrugo',
+          '--color-sp-identity-hero',
+          '--color-sp-identity-guardian',
+          '--color-sp-identity-outlaw',
+          '--color-sp-identity-victim',
+          '--color-sp-identity-saviour',
+          '--color-sp-identity-witness',
+          '--color-sp-rarity5',
+          '--color-sp-rarity4',
+        ]}
+      />
+
+      <ColorGroup
         label="Tier"
         variables={['--color-tier-splus', '--color-tier-s', '--color-tier-a', '--color-tier-b']}
       />
@@ -302,6 +323,8 @@ function ColorsSection() {
           '--color-zzz-sel-mid',
           '--color-czn-sel-start',
           '--color-czn-sel-mid',
+          '--color-sp-sel-start',
+          '--color-sp-sel-mid',
           '--color-dgm-sel-start',
           '--color-dgm-sel-mid',
           '--color-bg-selection-fade',

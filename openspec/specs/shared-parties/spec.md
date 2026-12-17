@@ -71,6 +71,11 @@ The system SHALL enforce slot index constraints per game when saving party membe
 - **WHEN** saving a CZN party
 - **THEN** member slot indices are in range 0–2 (maximum 3 combatants)
 
+#### Scenario: SP party slots
+
+- **WHEN** saving a Silver Palace party
+- **THEN** member slot indices are in range 0–3 (maximum 4 characters)
+
 #### Scenario: P5X party slots
 
 - **WHEN** saving a P5X party
@@ -93,7 +98,7 @@ The system SHALL enforce slot index constraints per game when saving party membe
 
 ### Requirement: Party favorite toggle
 
-The system SHALL allow toggling the favorite status of a party optimistically, reverting and notifying on failure. This capability is available for all games (HSR, R1999, N2E, AE, P5X, ZZZ, CZN).
+The system SHALL allow toggling the favorite status of a party optimistically, reverting and notifying on failure. This capability is available for all games (HSR, R1999, N2E, AE, P5X, ZZZ, CZN, SP).
 
 #### Scenario: Favorite toggled successfully
 
@@ -107,7 +112,7 @@ The system SHALL allow toggling the favorite status of a party optimistically, r
 
 ### Requirement: Party tier field
 
-The system SHALL support an optional tier field on parties for all games (HSR, R1999, N2E, AE, P5X, ZZZ, CZN). Tier is one of S+/S/A/B or null.
+The system SHALL support an optional tier field on parties for all games (HSR, R1999, N2E, AE, P5X, ZZZ, CZN, SP). Tier is one of S+/S/A/B or null.
 
 #### Scenario: Tier saved with party
 
@@ -154,12 +159,17 @@ The P5X module SHALL present its lineup feature using the party flavor noun. The
 
 ### Requirement: Configurable party slots
 
-The shared party editor and card SHALL support an optional per-slot configuration (`PartyViewConfig.slots`) enabling heterogeneous slot types or a non-default slot count. When a game provides no `slots`, the editor and card SHALL fall back to four uniform, unfiltered slots at indices 0–3 — the pre-existing behaviour for HSR, R1999, N2E, and AE.
+The shared party editor and card SHALL support an optional per-slot configuration (`PartyViewConfig.slots`) enabling heterogeneous slot types or a non-default slot count. When a game provides no `slots`, the editor and card SHALL fall back to four uniform, unfiltered slots at indices 0–3 — the pre-existing behaviour for HSR, R1999, N2E, and AE, and the configuration Silver Palace uses.
 
 #### Scenario: Default slots when unconfigured
 
 - **WHEN** a game's `PartyViewConfig` omits `slots`
 - **THEN** the editor and card render four uniform slots (indices 0–3) with no entity filtering, identical to prior behaviour
+
+#### Scenario: Silver Palace uses the default slots
+
+- **WHEN** the Silver Palace parties tab renders, its `PartyViewConfig` declaring no `slots`
+- **THEN** the editor and card render four uniform, unfiltered slots at indices 0–3
 
 #### Scenario: Uniform reduced slot count
 

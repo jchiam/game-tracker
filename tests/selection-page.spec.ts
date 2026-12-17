@@ -12,7 +12,7 @@ test.describe('Selection Page UI and Behavior', () => {
     await expect(brand).toHaveAttribute('href', '/');
   });
 
-  test('should display all eight tracker cards', async ({ page }) => {
+  test('should display all nine tracker cards', async ({ page }) => {
     const hsrCard = page.locator('.selection-card', { hasText: 'Honkai Star Rail' });
     const r1999Card = page.locator('.selection-card', { hasText: 'Reverse: 1999' });
     const n2eCard = page.locator('.selection-card', { hasText: 'Neverness to Everness' });
@@ -20,6 +20,7 @@ test.describe('Selection Page UI and Behavior', () => {
     const p5xCard = page.locator('.selection-card', { hasText: 'Persona 5: The Phantom X' });
     const zzzCard = page.locator('.selection-card', { hasText: 'Zenless Zone Zero' });
     const cznCard = page.locator('.selection-card', { hasText: 'Chaos Zero Nightmare' });
+    const spCard = page.locator('.selection-card', { hasText: 'Silver Palace' });
     const dgmCard = page.locator('.selection-card', { hasText: 'Digimon Virtual Pets' });
 
     await expect(hsrCard).toBeVisible();
@@ -29,12 +30,13 @@ test.describe('Selection Page UI and Behavior', () => {
     await expect(p5xCard).toBeVisible();
     await expect(zzzCard).toBeVisible();
     await expect(cznCard).toBeVisible();
+    await expect(spCard).toBeVisible();
     await expect(dgmCard).toBeVisible();
   });
 
   test('should show "Requires Login" badge on game cards', async ({ page }) => {
     const loginBadges = page.locator('.requires-login-badge');
-    await expect(loginBadges).toHaveCount(8);
+    await expect(loginBadges).toHaveCount(9);
     await expect(loginBadges.first()).toContainText('Requires Login');
   });
 
@@ -53,7 +55,7 @@ test.describe('Selection Page UI and Behavior', () => {
 
   test('should show character images in cards', async ({ page }) => {
     const images = page.locator('.game-character-image');
-    await expect(images).toHaveCount(8);
+    await expect(images).toHaveCount(9);
 
     // Registry display order — see the GAMES doc comment in src/lib/games.ts.
     const hsrImage = images.nth(0);
@@ -63,7 +65,8 @@ test.describe('Selection Page UI and Behavior', () => {
     const endfieldImage = images.nth(4);
     const n2eImage = images.nth(5);
     const cznImage = images.nth(6);
-    const dgmImage = images.nth(7);
+    const spImage = images.nth(7);
+    const dgmImage = images.nth(8);
 
     await expect(hsrImage).toHaveAttribute(
       'src',
@@ -93,6 +96,7 @@ test.describe('Selection Page UI and Behavior', () => {
       'src',
       /\/assets\/chaos-zero-nightmare\/selection-cover\.webp/,
     );
+    await expect(spImage).toHaveAttribute('src', /\/assets\/silver-palace\/selection-cover\.webp/);
     await expect(dgmImage).toHaveAttribute('src', /\/assets\/digimon\/selection-cover\.webp/);
   });
 });

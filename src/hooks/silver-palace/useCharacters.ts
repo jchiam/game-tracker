@@ -1,0 +1,119 @@
+import { useCallback } from 'react';
+import { type Session } from '@supabase/supabase-js';
+import { ALL_SP_CHARACTERS, type SpCharacter } from '@/data/silver-palace/characters';
+import type { SpCharacterPatch, SpMotivePatch, SpTrackedCharacter } from '@/types';
+import {
+  loadCharactersFromDB,
+  insertCharacter,
+  deleteCharacter,
+  updateCharacter,
+} from '@/services/silver-palace/characterService';
+import { useRoster } from '@/hooks/useRoster';
+import {
+  SP_MAX_LEVEL,
+  SP_MAX_PSYCHE,
+  SP_MOTIVE_MAX_LEVEL,
+  SP_MOTIVE_MAX_RANK,
+  SP_MOTIVE_MIN_RANK,
+} from '@/hooks/silver-palace/characterLimits';
+
+export { SP_MAX_LEVEL, SP_MAX_PSYCHE, SP_MOTIVE_MAX_LEVEL, SP_MOTIVE_MAX_RANK, SP_MOTIVE_MIN_RANK };
+
+export type SpSortKey = 'ALPHA' | 'LEVEL';
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function createTrackedCharacter(character: SpCharacter): SpTrackedCharacter {
+  return {
+    ...character,
+    isFavorited: false,
+    level: 1,
+    psyche: 0,
+    avatarVariant: null,
+    motiveId: null,
+    motiveLevel: 1,
+    motiveRank: 1,
+    motivePreferences: [],
+  };
+}
+
+export function useCharacters(session: Session | null, isAuthLoading: boolean) {
+  const {
+    availableEntities: availableCharacters,
+    trackedEntities: trackedCharacters,
+    isInitialLoad,
+    isLoadError,
+    retryLoad,
+    pendingSaveCount,
+    addEntity: addCharacter,
+    removeEntity: removeCharacter,
+    makeFieldUpdater,
+    applyPatch,
+    filterRoster,
+  } = useRoster<SpCharacter, SpTrackedCharacter, SpCharacterPatch>(session, isAuthLoading, {
+    allEntities: ALL_SP_CHARACTERS,
+    loadFromDB: loadCharactersFromDB,
+    insertEntity: insertCharacter,
+    deleteEntity: deleteCharacter,
+    updateEntity: updateCharacter,
+    createTracked: createTrackedCharacter,
+    nounSingular: 'character',
+    nounPlural: 'characters',
+    fuseKeys: ['name', 'attribute', 'identity'],
+  });
+
+  const updateLevel = makeFieldUpdater('level', { clamp: [1, SP_MAX_LEVEL] });
+  const updatePsyche = makeFieldUpdater('psyche', { clamp: [0, SP_MAX_PSYCHE] });
+  // The id is stored as given: the variant vocabulary is catalog data, and a
+  // stale id resolves to the first variant at render time.
+  const updateAvatarVariant = makeFieldUpdater('avatarVariant');
+  const toggleFavorite = makeFieldUpdater('isFavorited');
+  const updateMotivePreferences = makeFieldUpdater('motivePreferences', {
+    // A Motive id may appear at most once; keep first occurrence, preserve order.
+    transform: (preferences) => preferences.filter((m, i) => preferences.indexOf(m) === i),
+  });
+
+  // Picker, level slider, and rank rung share one callback so the three Motive
+  // columns ride a single debounced write.
+  const updateMotive = (id: string, patch: SpMotivePatch) => {
+    const normalized: SpMotivePatch = { ...patch };
+    if (normalized.motiveLevel !== undefined) {
+      normalized.motiveLevel = clamp(normalized.motiveLevel, 1, SP_MOTIVE_MAX_LEVEL);
+    }
+    if (normalized.motiveRank !== undefined) {
+      normalized.motiveRank = clamp(normalized.motiveRank, SP_MOTIVE_MIN_RANK, SP_MOTIVE_MAX_RANK);
+    }
+    applyPatch(id, normalized);
+  };
+
+  const getFilteredRoster = useCallback(
+    (searchTerm: string, sortBy: SpSortKey, entities?: SpTrackedCharacter[]) =>
+      filterRoster(
+        searchTerm,
+        sortBy === 'LEVEL' ? (a, b) => b.level - a.level : undefined,
+        entities,
+      ),
+    [filterRoster],
+  );
+
+  return {
+    availableCharacters,
+    trackedCharacters,
+    isInitialLoad,
+    isLoadError,
+    retryLoad,
+    pendingSaveCount,
+    addCharacter,
+    removeCharacter,
+    updateLevel,
+    updatePsyche,
+    updateAvatarVariant,
+    toggleFavorite,
+    updateMotive,
+    updateMotivePreferences,
+    getFilteredRoster,
+  };
+}
+
+/** The roster API the Silver Palace page and its components are built against. */
+export type UseSpCharactersResult = ReturnType<typeof useCharacters>;

@@ -286,6 +286,39 @@ describe('toImageKitLocation', () => {
   });
 });
 
+describe('initImageKit (enabled)', () => {
+  beforeEach(() => {
+    vi.stubEnv('IMAGEKIT_PRIVATE_KEY', 'private_test');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  // A path outside /assets/ has no ImageKit location, so the upload is refused
+  // before any request is made: the one failed-upload case with no network.
+  it('reports an asset whose upload did not happen as failed, not uploaded', async () => {
+    const kit = initImageKit();
+    expect(kit.enabled).toBe(true);
+    const fetchBuffer = vi.fn().mockResolvedValue(Buffer.from('img'));
+    await expect(
+      kit.ensureAsset({ localPath: '/elsewhere/y.webp', label: 'Image', fetchBuffer }),
+    ).resolves.toBe('failed');
+    expect(fetchBuffer).toHaveBeenCalledOnce();
+    expect(console.warn).toHaveBeenCalledWith(
+      '    ImageKit: could not derive asset path from /elsewhere/y.webp',
+    );
+  });
+
+  it('resolves a refused upload to false', async () => {
+    const kit = initImageKit();
+    await expect(kit.uploadToImageKit(Buffer.from(''), '/elsewhere/y.webp')).resolves.toBe(false);
+  });
+});
+
 describe('parseReuploadFlags', () => {
   it('no flags: nothing requested', () => {
     const { all, flags } = parseReuploadFlags(['relics'], []);

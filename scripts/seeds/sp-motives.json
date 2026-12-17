@@ -1,0 +1,570 @@
+[
+  {
+    "id": "the-bloodbath-mystery",
+    "name": "The Bloodbath Mystery",
+    "rarity": 5,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12055001-art.webp",
+    "note": "Game id 12055001. Identity from silverpalacegame.wiki, joined on the game id. Prydwen tagged it Upcoming on 2026-12-14."
+  },
+  {
+    "id": "the-burning-stone-mystery",
+    "name": "The Burning Stone Mystery",
+    "rarity": 5,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12053001-art.webp",
+    "note": "Game id 12053001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-chivalry-mystery",
+    "name": "The Chivalry Mystery",
+    "rarity": 5,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12052001-art.webp",
+    "note": "Game id 12052001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-cinderella-mystery",
+    "name": "The Cinderella Mystery",
+    "rarity": 5,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12052002-art.webp",
+    "note": "Game id 12052002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-daydream-mystery",
+    "name": "The Daydream Mystery",
+    "rarity": 5,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12056001-art.webp",
+    "note": "Game id 12056001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-doppelganger-mystery",
+    "name": "The Doppelganger Mystery",
+    "rarity": 5,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12051001-art.webp",
+    "note": "Game id 12051001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-little-mermaid-mystery",
+    "name": "The Little Mermaid Mystery",
+    "rarity": 5,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12054001-art.webp",
+    "note": "Game id 12054001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-little-red-riding-hood-mystery",
+    "name": "The Little Red Riding Hood Mystery",
+    "rarity": 5,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12053002-art.webp",
+    "note": "Game id 12053002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-love-and-death-mystery",
+    "name": "The Love and Death Mystery",
+    "rarity": 5,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12055002-art.webp",
+    "note": "Game id 12055002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-ordinance-mystery",
+    "name": "The Ordinance Mystery",
+    "rarity": 5,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12051002-art.webp",
+    "note": "Game id 12051002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-peter-pan-mystery",
+    "name": "The Peter Pan Mystery",
+    "rarity": 5,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12051003-art.webp",
+    "note": "Game id 12051003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-sleeping-beauty-mystery",
+    "name": "The Sleeping Beauty Mystery",
+    "rarity": 5,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12056002-art.webp",
+    "note": "Game id 12056002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-snow-white-mystery",
+    "name": "The Snow White Mystery",
+    "rarity": 5,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12055003-art.webp",
+    "note": "Game id 12055003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-unrecognised-gear-mystery",
+    "name": "The Unrecognised Gear Mystery",
+    "rarity": 5,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12053003-art.webp",
+    "note": "Game id 12053003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-adolescence-mystery",
+    "name": "The Adolescence Mystery",
+    "rarity": 4,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044002-art.webp",
+    "note": "Game id 12044002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-buried-coffin-mystery",
+    "name": "The Buried Coffin Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043007-art.webp",
+    "note": "Game id 12043007. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-burned-to-cinders-mystery",
+    "name": "The Burned to Cinders Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044008-art.webp",
+    "note": "Game id 12044008. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-bygone-saint-mystery",
+    "name": "The Bygone Saint Mystery",
+    "rarity": 4,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044003-art.webp",
+    "note": "Game id 12044003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-clever-tricks-mystery",
+    "name": "The Clever Tricks Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046004-art.webp",
+    "note": "Game id 12046004. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-conjuring-mystery",
+    "name": "The Conjuring Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042009-art.webp",
+    "note": "Game id 12042009. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-curiosity-mystery",
+    "name": "The Curiosity Mystery",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041001-art.webp",
+    "note": "Game id 12041001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-duplicity-mystery",
+    "name": "The Duplicity Mystery",
+    "rarity": 4,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046001-art.webp",
+    "note": "Game id 12046001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-empty-armour-mystery",
+    "name": "The Empty Armour Mystery",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045004-art.webp",
+    "note": "Game id 12045004. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-entwined-fates-mystery",
+    "name": "The Entwined Fates Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042006-art.webp",
+    "note": "Game id 12042006. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-evermore-enigma",
+    "name": "The Evermore Enigma",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045007-art.webp",
+    "note": "Game id 12045007. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Evermore Mystery\"."
+  },
+  {
+    "id": "the-festival-drinks-mystery",
+    "name": "The Festival Drinks Mystery",
+    "rarity": 4,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046003-art.webp",
+    "note": "Game id 12046003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-fine-stitches-mystery",
+    "name": "The Fine Stitches Mystery",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045003-art.webp",
+    "note": "Game id 12045003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-flashbulb-mystery",
+    "name": "The Flashbulb Mystery",
+    "rarity": 4,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046002-art.webp",
+    "note": "Game id 12046002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-fledgling-hatches-enigma",
+    "name": "The Fledgling Hatches Enigma",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041009-art.webp",
+    "note": "Game id 12041009. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Hatching Fledgling Mystery\"."
+  },
+  {
+    "id": "the-formalism-mystery",
+    "name": "The Formalism Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042002-art.webp",
+    "note": "Game id 12042002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-heart-rate-mystery",
+    "name": "The Heart Rate Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042001-art.webp",
+    "note": "Game id 12042001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-hunted-hunter-mystery",
+    "name": "The Hunted Hunter Mystery",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041007-art.webp",
+    "note": "Game id 12041007. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-hunting-eye-mystery",
+    "name": "The Hunting Eye Mystery",
+    "rarity": 4,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046008-art.webp",
+    "note": "Game id 12046008. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-ivory-tower-mystery",
+    "name": "The Ivory Tower Mystery",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045001-art.webp",
+    "note": "Game id 12045001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-lucidity-mystery",
+    "name": "The Lucidity Mystery",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041002-art.webp",
+    "note": "Game id 12041002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-mechanical-creations-mystery",
+    "name": "The Mechanical Creations Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043002-art.webp",
+    "note": "Game id 12043002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-office-mystery",
+    "name": "The Office Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043001-art.webp",
+    "note": "Game id 12043001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-palace-of-thought-enigma",
+    "name": "The Palace of Thought Enigma",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045005-art.webp",
+    "note": "Game id 12045005. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Mind Palace Mystery\"."
+  },
+  {
+    "id": "the-progenitor-enigma",
+    "name": "The Progenitor Enigma",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045006-art.webp",
+    "note": "Game id 12045006. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Primordial Mother Mystery\"."
+  },
+  {
+    "id": "the-prosperity-mystery",
+    "name": "The Prosperity Mystery",
+    "rarity": 4,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044001-art.webp",
+    "note": "Game id 12044001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-resurrection-mystery",
+    "name": "The Resurrection Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042004-art.webp",
+    "note": "Game id 12042004. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-rite-of-awakening-mystery",
+    "name": "The Rite of Awakening Mystery",
+    "rarity": 4,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044006-art.webp",
+    "note": "Game id 12044006. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-scaled-sojourner-mystery",
+    "name": "The Scaled Sojourner Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043005-art.webp",
+    "note": "Game id 12043005. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-shadows-of-yesteryear-enigma",
+    "name": "The Shadows of Yesteryear Enigma",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042008-art.webp",
+    "note": "Game id 12042008. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Remembered Figure Mystery\"."
+  },
+  {
+    "id": "the-silent-rain-mystery",
+    "name": "The Silent Rain Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042005-art.webp",
+    "note": "Game id 12042005. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-soulless-mystery",
+    "name": "The Soulless Mystery",
+    "rarity": 4,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12046005-art.webp",
+    "note": "Game id 12046005. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-stolen-silver-mystery",
+    "name": "The Stolen Silver Mystery",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041005-art.webp",
+    "note": "Game id 12041005. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-undying-flesh-mystery",
+    "name": "The Undying Flesh Mystery",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043003-art.webp",
+    "note": "Game id 12043003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-wild-trio-mystery",
+    "name": "The Wild Trio Mystery",
+    "rarity": 4,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12042003-art.webp",
+    "note": "Game id 12042003. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Wild Ones Mystery\"."
+  },
+  {
+    "id": "the-wings-between-towers-enigma",
+    "name": "The Wings Between Towers Enigma",
+    "rarity": 4,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12044005-art.webp",
+    "note": "Game id 12044005. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Wingbeats Among Towers Mystery\"."
+  },
+  {
+    "id": "the-withering-violets-mystery",
+    "name": "The Withering Violets Mystery",
+    "rarity": 4,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12041008-art.webp",
+    "note": "Game id 12041008. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-working-swarm-enigma",
+    "name": "The Working Swarm Enigma",
+    "rarity": 4,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12043004-art.webp",
+    "note": "Game id 12043004. Identity from silverpalacegame.wiki, joined on the game id. The fan wiki lists it under its closed-beta name \"The Toiling Bees Mystery\"."
+  },
+  {
+    "id": "the-would-be-adult-mystery",
+    "name": "The Would-Be Adult Mystery",
+    "rarity": 4,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12045002-art.webp",
+    "note": "Game id 12045002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-aberrant-mystery",
+    "name": "The Aberrant Mystery",
+    "rarity": 3,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12033001-art.webp",
+    "note": "Game id 12033001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-bellowing-mystery",
+    "name": "The Bellowing Mystery",
+    "rarity": 3,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12031002-art.webp",
+    "note": "Game id 12031002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-blade-wind-mystery",
+    "name": "The Blade Wind Mystery",
+    "rarity": 3,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12035002-art.webp",
+    "note": "Game id 12035002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-bullet-mystery",
+    "name": "The Bullet Mystery",
+    "rarity": 3,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12035001-art.webp",
+    "note": "Game id 12035001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-cannon-fire-mystery",
+    "name": "The Cannon Fire Mystery",
+    "rarity": 3,
+    "identity": "Saviour",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12035003-art.webp",
+    "note": "Game id 12035003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-coin-mystery",
+    "name": "The Coin Mystery",
+    "rarity": 3,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12031001-art.webp",
+    "note": "Game id 12031001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-fatuity-mystery",
+    "name": "The Fatuity Mystery",
+    "rarity": 3,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12036001-art.webp",
+    "note": "Game id 12036001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-furious-speed-mystery",
+    "name": "The Furious Speed Mystery",
+    "rarity": 3,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12033002-art.webp",
+    "note": "Game id 12033002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-pincers-mystery",
+    "name": "The Pincers Mystery",
+    "rarity": 3,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12032002-art.webp",
+    "note": "Game id 12032002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-protection-mystery",
+    "name": "The Protection Mystery",
+    "rarity": 3,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12034001-art.webp",
+    "note": "Game id 12034001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-rich-fragrance-mystery",
+    "name": "The Rich Fragrance Mystery",
+    "rarity": 3,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12036002-art.webp",
+    "note": "Game id 12036002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-richness-mystery",
+    "name": "The Richness Mystery",
+    "rarity": 3,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12032001-art.webp",
+    "note": "Game id 12032001. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-sealed-fortune-mystery",
+    "name": "The Sealed Fortune Mystery",
+    "rarity": 3,
+    "identity": "Guardian",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12032003-art.webp",
+    "note": "Game id 12032003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-shadowed-cult-mystery",
+    "name": "The Shadowed Cult Mystery",
+    "rarity": 3,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12034003-art.webp",
+    "note": "Game id 12034003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-soft-songs-mystery",
+    "name": "The Soft Songs Mystery",
+    "rarity": 3,
+    "identity": "Victim",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12034002-art.webp",
+    "note": "Game id 12034002. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-tailbreak-mystery",
+    "name": "The Tailbreak Mystery",
+    "rarity": 3,
+    "identity": "Outlaw",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12033003-art.webp",
+    "note": "Game id 12033003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-treasure-casket-mystery",
+    "name": "The Treasure Casket Mystery",
+    "rarity": 3,
+    "identity": "Witness",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12036003-art.webp",
+    "note": "Game id 12036003. Identity from silverpalacegame.wiki, joined on the game id."
+  },
+  {
+    "id": "the-unsung-merit-mystery",
+    "name": "The Unsung Merit Mystery",
+    "rarity": 3,
+    "identity": "Hero",
+    "imageSource": "https://silverpalacegame.wiki/images/motives/12031003-art.webp",
+    "note": "Game id 12031003. Identity from silverpalacegame.wiki, joined on the game id."
+  }
+]

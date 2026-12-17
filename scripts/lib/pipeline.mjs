@@ -81,12 +81,14 @@ export function initImageKit() {
   }
 
   // Upload a buffer to ImageKit using the path derived from a local asset path.
+  // Resolves to `false` when the upload did not happen (no path could be derived,
+  // or ImageKit refused it), after warning; otherwise to undefined.
   async function uploadToImageKit(buffer, localAssetPath, mimeType = 'image/webp') {
     if (!client) return;
     const loc = toImageKitLocation(localAssetPath);
     if (!loc) {
       console.warn(`    ImageKit: could not derive asset path from ${localAssetPath}`);
-      return;
+      return false;
     }
     try {
       const uploadable = await toFile(buffer, loc.fileName, { type: mimeType });
@@ -99,6 +101,7 @@ export function initImageKit() {
       console.log(`    Uploaded to ImageKit: ${loc.folder}/${loc.fileName}`);
     } catch (e) {
       console.warn(`    ImageKit upload failed: ${e?.message ?? String(e)}`);
+      return false;
     }
   }
 
@@ -120,7 +123,10 @@ export function initImageKit() {
       const reason = reupload ? 'reupload requested' : 'missing from ImageKit';
       console.log(`    ${label} ${reason} — downloading...`);
       const buffer = await fetchBuffer();
-      await uploadToImageKit(buffer, localPath, mimeType);
+      // uploadToImageKit warns and resolves to false instead of throwing; without
+      // this check a refused upload would be counted as uploaded and its asset
+      // left out of the caller's missing list.
+      if ((await uploadToImageKit(buffer, localPath, mimeType)) === false) return 'failed';
       return 'uploaded';
     } catch (e) {
       console.warn(`    ${label} failed: ${e?.message ?? String(e)}`);

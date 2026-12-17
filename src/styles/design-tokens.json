@@ -200,6 +200,27 @@
       "rarity5": { "$value": "#ffd700", "$type": "color" },
       "rarity4": { "$value": "#c9a8f8", "$type": "color" }
     },
+    "sp": {
+      "selStart": { "$value": "#01081a", "$type": "color" },
+      "selMid": { "$value": "#2c3058", "$type": "color" },
+      "attributeIgnis": { "$value": "#ff7a52", "$type": "color" },
+      "attributeGlacies": { "$value": "#8fd6ff", "$type": "color" },
+      "attributeFulmen": { "$value": "#a99bff", "$type": "color" },
+      "attributeGravitas": { "$value": "#c07fee", "$type": "color" },
+      "attributeRadiatio": { "$value": "#c5e05a", "$type": "color" },
+      "attributeAlba": { "$value": "#f2e2a6", "$type": "color" },
+      "attributeFerrugo": { "$value": "#d68a62", "$type": "color" },
+      "attributeUnknown": { "$value": "#9a9a9a", "$type": "color" },
+      "identityHero": { "$value": "#e08f9a", "$type": "color" },
+      "identityGuardian": { "$value": "#7fa6d0", "$type": "color" },
+      "identityOutlaw": { "$value": "#c4a58a", "$type": "color" },
+      "identityVictim": { "$value": "#c49ac0", "$type": "color" },
+      "identitySaviour": { "$value": "#6fc7b4", "$type": "color" },
+      "identityWitness": { "$value": "#a3bd8c", "$type": "color" },
+      "identityUnknown": { "$value": "#9a9a9a", "$type": "color" },
+      "rarity5": { "$value": "#ffd700", "$type": "color" },
+      "rarity4": { "$value": "#c9a8f8", "$type": "color" }
+    },
     "dgm": {
       "selStart": { "$value": "#0f1e2a", "$type": "color" },
       "selMid": { "$value": "#1d3a52", "$type": "color" },

@@ -11,6 +11,7 @@ import {
   type CznEquippedFragment,
   type CznFragmentSlot,
 } from '@/data/chaos-zero-nightmare/fragments';
+import { type SpCharacter } from '@/data/silver-palace/characters';
 import { type EquippedRevelation } from '@/data/persona-5-phantom-x/revelations';
 import { type DgmProduct } from '@/data/digimon/products';
 
@@ -296,6 +297,36 @@ export interface CznCombatantPatch {
 
 /** Patch shape for the CZN Partner-equip callback (`onUpdatePartner`). */
 export type CznPartnerPatch = Pick<CznCombatantPatch, 'partnerId' | 'partnerLevel' | 'partnerEgo'>;
+
+export interface SpTrackedCharacter extends SpCharacter {
+  dbId?: string;
+  isFavorited: boolean;
+  level: number; // 1–80
+  psyche: number; // 0–6 Psyche rank (dupe unlocks), shown as P0–P6
+  /** Chosen SpCharacterVariant id for a character with `variants`; null (or a stale id) means the first variant. */
+  avatarVariant: string | null;
+  /** Equipped Motive — ALL_SP_MOTIVES id (source slug), or null when none. */
+  motiveId: string | null;
+  motiveLevel: number; // 1–80
+  motiveRank: number; // 1–5 refinement rank (copies owned), shown as R1–R5
+  /** Ordered ALL_SP_MOTIVES ids, highest priority first, no duplicates. */
+  motivePreferences: string[];
+}
+
+/** Typed partial update for a Silver Palace tracked character row (camelCase keys). */
+export interface SpCharacterPatch {
+  level?: number;
+  psyche?: number;
+  avatarVariant?: string | null;
+  motiveId?: string | null;
+  motiveLevel?: number;
+  motiveRank?: number;
+  motivePreferences?: string[];
+  isFavorited?: boolean;
+}
+
+/** Patch shape for the Silver Palace Motive-equip callback (`onUpdateMotive`). */
+export type SpMotivePatch = Pick<SpCharacterPatch, 'motiveId' | 'motiveLevel' | 'motiveRank'>;
 
 export interface P5xRevelationPreferences {
   heavensSetId: string | null;
