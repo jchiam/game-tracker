@@ -313,6 +313,17 @@ describe('initImageKit (enabled)', () => {
     );
   });
 
+  // A value that cannot be turned into a file throws inside the upload's own
+  // try block, before any request: the same path a refusal by ImageKit takes.
+  it('reports an upload that throws as failed, warning with the cause', async () => {
+    const kit = initImageKit();
+    const fetchBuffer = vi.fn().mockResolvedValue(123);
+    await expect(
+      kit.ensureAsset({ localPath: '/assets/x/y.webp', label: 'Image', onKit: false, fetchBuffer }),
+    ).resolves.toBe('failed');
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('ImageKit upload failed: '));
+  });
+
   it('resolves a refused upload to false', async () => {
     const kit = initImageKit();
     await expect(kit.uploadToImageKit(Buffer.from(''), '/elsewhere/y.webp')).resolves.toBe(false);
