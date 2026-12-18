@@ -10,6 +10,11 @@ import {
 } from '@/services/silver-palace/characterService';
 import { useRoster } from '@/hooks/useRoster';
 import {
+  SP_IMPLEMENT_SLOTS,
+  SP_IMPLEMENT_SLOT_FIELDS,
+  type SpImplementSlot,
+} from '@/data/silver-palace/implements';
+import {
   SP_MAX_LEVEL,
   SP_MAX_PSYCHE,
   SP_MOTIVE_MAX_LEVEL,
@@ -34,6 +39,12 @@ function createTrackedCharacter(character: SpCharacter): SpTrackedCharacter {
     motiveLevel: 1,
     motiveRank: 1,
     motivePreferences: [],
+    implementHead: null,
+    implementNeck: null,
+    implementSecondary: null,
+    implementAccessory: null,
+    implementSetPreferences: [],
+    implementComments: '',
   };
 }
 
@@ -86,6 +97,29 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     applyPatch(id, normalized);
   };
 
+  // Set ids are stored as given: the set vocabulary is catalog data, and a stale
+  // id is kept and shown raw.
+  const updateImplementSlot = (id: string, slot: SpImplementSlot, setId: string | null) =>
+    applyPatch(id, { [SP_IMPLEMENT_SLOT_FIELDS[slot]]: setId });
+  const updateImplementSetPreferences = makeFieldUpdater('implementSetPreferences', {
+    // A set id may appear at most once; keep first occurrence, preserve order.
+    transform: (preferences) => preferences.filter((s, i) => preferences.indexOf(s) === i),
+  });
+  const updateImplementComments = makeFieldUpdater('implementComments');
+
+  // Set Fill: every slot to one set as a single patch, so the four columns ride
+  // one debounced write. A no-op when that set is already the complete set.
+  const fillImplementSet = (id: string, setId: string) => {
+    const character = trackedCharacters.find((c) => c.id === id);
+    if (!character) return;
+    if (SP_IMPLEMENT_SLOTS.every((slot) => character[SP_IMPLEMENT_SLOT_FIELDS[slot]] === setId)) {
+      return;
+    }
+    const patch: SpCharacterPatch = {};
+    for (const slot of SP_IMPLEMENT_SLOTS) patch[SP_IMPLEMENT_SLOT_FIELDS[slot]] = setId;
+    applyPatch(id, patch);
+  };
+
   const getFilteredRoster = useCallback(
     (searchTerm: string, sortBy: SpSortKey, entities?: SpTrackedCharacter[]) =>
       filterRoster(
@@ -111,6 +145,10 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     toggleFavorite,
     updateMotive,
     updateMotivePreferences,
+    updateImplementSlot,
+    updateImplementSetPreferences,
+    updateImplementComments,
+    fillImplementSet,
     getFilteredRoster,
   };
 }

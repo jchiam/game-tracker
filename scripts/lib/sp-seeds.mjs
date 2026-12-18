@@ -1,13 +1,16 @@
-// Seed rules for the Silver Palace catalogs. Both catalogs are curated, not
-// fetched: scripts/seeds/sp-characters.json and scripts/seeds/sp-motives.json
-// are the source of truth, and scripts/update-sp-data.mjs generates
-// src/data/silver-palace/ from them.
+// Seed rules for the Silver Palace catalogs. All three catalogs are curated, not
+// fetched: scripts/seeds/sp-characters.json, scripts/seeds/sp-motives.json and
+// scripts/seeds/sp-implement-sets.json are the source of truth, and
+// scripts/update-sp-data.mjs generates src/data/silver-palace/ from them.
 //
 // A character entry: `id`, `name`, `rarity` (4 or 5), `attribute`, `identity`,
 // `combatStyle` (string or null), `imageSource` (https URL or null), and
 // optionally `crop`, `variants` and `note`.
 // A Motive entry: `id`, `name`, `rarity` (3, 4 or 5), `identity`,
 // `imageSource`, and optionally `crop` and `note`.
+// An Implement set entry: `id`, `name`, `shortName`, `pieces` (`{ head, neck,
+// secondary, accessory }`, each a piece name), `imageSource`, and optionally
+// `crop` and `note`. Sets have no rarity.
 //
 // `id` is a hand-assigned kebab-case slug, unique within its catalog and frozen
 // once committed: tracked rows key on it. `crop` is `{ left, top, width,
@@ -68,8 +71,9 @@ function validateVariants(variants, where) {
   });
 }
 
-// The rules both seeds share. `extra(entry, where)` returns the fields only one
-// catalog has.
+// The rules every seed shares. `extra(entry, where)` returns the fields only one
+// catalog has. `rarities` is null for a catalog without rarity (Implement sets);
+// its entries then carry no `rarity`.
 function validateSeed(seed, { label, required, rarities, extra }) {
   if (!Array.isArray(seed)) throw new Error(`${label}: seed must be a JSON array`);
   const ids = new Set();
@@ -82,7 +86,7 @@ function validateSeed(seed, { label, required, rarities, extra }) {
     if (!KEBAB.test(entry.id)) throw new Error(`${where}: id must be a kebab-case slug`);
     if (ids.has(entry.id)) throw new Error(`${where}: duplicate id`);
     ids.add(entry.id);
-    if (!rarities.includes(entry.rarity)) {
+    if (rarities !== null && !rarities.includes(entry.rarity)) {
       throw new Error(`${where}: rarity must be ${rarities.join(' or ')}`);
     }
     if (
@@ -95,7 +99,7 @@ function validateSeed(seed, { label, required, rarities, extra }) {
     return {
       id: entry.id,
       name: entry.name.trim(),
-      rarity: entry.rarity,
+      ...(rarities === null ? {} : { rarity: entry.rarity }),
       ...extra(entry, where),
       imageSource: entry.imageSource,
       crop: optionalCrop(entry.crop, where),
@@ -140,6 +144,38 @@ export function validateMotiveSeed(seed, { label }) {
     required: ['id', 'name', 'identity'],
     rarities: MOTIVE_RARITIES,
     extra: (entry) => ({ identity: entry.identity.trim() }),
+  });
+}
+
+/** The four Implement slots, in slot order: the keys of a set's `pieces`. */
+export const IMPLEMENT_SLOTS = ['head', 'neck', 'secondary', 'accessory'];
+
+function validatePieces(pieces, where) {
+  const ok =
+    isPlainObject(pieces) &&
+    Object.keys(pieces).length === IMPLEMENT_SLOTS.length &&
+    IMPLEMENT_SLOTS.every((slot) => isText(pieces[slot]));
+  if (!ok) {
+    throw new Error(
+      `${where}: pieces must hold exactly ${IMPLEMENT_SLOTS.join(', ')}, each a non-empty name`,
+    );
+  }
+  return Object.fromEntries(IMPLEMENT_SLOTS.map((slot) => [slot, pieces[slot].trim()]));
+}
+
+/**
+ * Validates the Implement set seed and returns its entries normalised to
+ * `{ id, name, shortName, pieces, imageSource, crop }`. Sets have no rarity.
+ */
+export function validateImplementSetSeed(seed, { label }) {
+  return validateSeed(seed, {
+    label,
+    required: ['id', 'name', 'shortName'],
+    rarities: null,
+    extra: (entry, where) => {
+      if (!('pieces' in entry)) throw new Error(`${where}: missing required field "pieces"`);
+      return { shortName: entry.shortName.trim(), pieces: validatePieces(entry.pieces, where) };
+    },
   });
 }
 
@@ -202,6 +238,21 @@ export function toCatalogMotives(entries, paths) {
     .sort(byRarityThenName);
 }
 
+/** Catalog order for Implement sets, which have no rarity: by name, then by id. */
+export function byName(a, b) {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}
+
+/** Maps validated Implement set entries to catalog entries in catalog order. */
+export function toCatalogImplementSets(entries, paths) {
+  return entries
+    .map(({ imageSource: _imageSource, crop: _crop, ...set }) => ({
+      ...set,
+      imageUrl: paths.implementSet(set.id),
+    }))
+    .sort(byName);
+}
+
 /**
  * The images a run seeds for the characters, as
  * `[{ id, localPath, label, imageSource, crop }]`: each character's portrait,
@@ -234,5 +285,16 @@ export function motiveAssets(entries, paths) {
     label: `Art for Motive ${motive.name} (${motive.id})`,
     imageSource: motive.imageSource,
     crop: motive.crop,
+  }));
+}
+
+/** The icons a run seeds for the Implement sets, in the same shape. */
+export function implementSetAssets(entries, paths) {
+  return entries.map((set) => ({
+    id: set.id,
+    localPath: paths.implementSet(set.id),
+    label: `Icon for Implement set ${set.name} (${set.id})`,
+    imageSource: set.imageSource,
+    crop: set.crop,
   }));
 }

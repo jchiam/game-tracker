@@ -127,7 +127,7 @@ The card SHALL render the shared `.pref-match-badge` reporting whether the equip
 
 ### Requirement: Motive summary line and edit sections
 
-The collapsed card SHALL show one Motive summary line, as text with no Motive icon: name, level, rank and the match badge, or a dimmed dash when no Motive is equipped. The expanded card SHALL present a **Motive** section (picker, level slider, rank control) followed by a **Preferred Motives** section (ranked list), after the other sections. Both editors SHALL live in the shared Game Card Shell's edit body, hidden (`aria-hidden`) while the card is collapsed.
+The collapsed card SHALL show one Motive summary line, the first of its summary lines, as text with no Motive icon: name, level, rank and the match badge, or a dimmed dash when no Motive is equipped. The expanded card SHALL present a **Motive** section (picker, level slider, rank control) followed by a **Preferred Motives** section (ranked list), after the Level, Psyche, and Avatar sections and before the Implements group. Both editors SHALL live in the shared Game Card Shell's edit body, hidden (`aria-hidden`) while the card is collapsed.
 
 #### Scenario: Summary with Motive equipped
 
@@ -147,4 +147,4 @@ The collapsed card SHALL show one Motive summary line, as text with no Motive ic
 #### Scenario: Section order
 
 - **WHEN** the card is expanded
-- **THEN** the Motive section follows the Level, Psyche, and (when present) Avatar sections, and the Preferred Motives section comes last
+- **THEN** the Motive section follows the Level, Psyche, and (when present) Avatar sections, the Preferred Motives section follows it, and the Implements group comes last

@@ -1,7 +1,7 @@
 // Unit tests for the crop-and-convert step, on images built in memory.
 import { describe, it, expect } from 'vitest';
 import sharp from 'sharp';
-import { toUploadWebp } from './sp-art.mjs';
+import { reuploadModes, toUploadWebp } from './sp-art.mjs';
 
 // A 60×120 image: red everywhere except a blue 20×30 box at (10, 40).
 async function source(format) {
@@ -57,5 +57,38 @@ describe('toUploadWebp', () => {
     await expect(
       toUploadWebp(await source('png'), { left: 50, top: 0, width: 20, height: 30 }),
     ).rejects.toThrow('crop 20×30 at 50,0 falls outside the 60×120 image');
+  });
+});
+
+describe('reuploadModes', () => {
+  it('forces nothing without a flag', () => {
+    expect(reuploadModes([])).toEqual({ characters: false, motives: false, implementSets: false });
+  });
+
+  it('forces only the Implement set icons with --reupload-implement-sets', () => {
+    expect(reuploadModes(['--reupload-implement-sets'])).toEqual({
+      characters: false,
+      motives: false,
+      implementSets: true,
+    });
+  });
+
+  it('forces each group by its own flag', () => {
+    expect(reuploadModes(['--reupload-characters'])).toMatchObject({
+      characters: true,
+      implementSets: false,
+    });
+    expect(reuploadModes(['--reupload-motives'])).toMatchObject({
+      motives: true,
+      implementSets: false,
+    });
+  });
+
+  it('forces every group with --reupload-all', () => {
+    expect(reuploadModes(['--reupload-all'])).toEqual({
+      characters: true,
+      motives: true,
+      implementSets: true,
+    });
   });
 });

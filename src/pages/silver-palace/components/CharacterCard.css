@@ -2,11 +2,13 @@
    comes from card.css / controls.css via GameCardShell. Badge convention: fill
    25% / border 60% of the token hue via color-mix. Each colour rule is scoped
    to its badge class so the `sp-attribute-*` modifier, which the lineup slots
-   reuse as an accent class, never tints a slot avatar. The Motive static-line's
-   match badge is the shared `.pref-match-badge` pill in card.css. */
+   reuse as an accent class, never tints a slot avatar. The Motive and Implement
+   static lines' match badges are the shared `.pref-match-badge` pill in card.css. */
 
-/* Empty Motive static-line placeholder (colour set inline from the gradient). */
-.no-motive {
+/* Empty Motive and Implement static-line placeholders (colour set inline from
+   the gradient). */
+.no-motive,
+.no-implements {
   opacity: 0.4;
 }
 

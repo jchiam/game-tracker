@@ -1,6 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// A fixed Implement set catalog: the generated one is free to change under the tests.
+vi.mock('@/data/silver-palace/implementSets', async () => ({
+  ALL_SP_IMPLEMENT_SETS: (await import('@/test/spImplementSets')).SP_IMPLEMENT_SETS_FIXTURE,
+}));
 import { SP_GAP_RULES as RULES, SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { SpTrackedCharacter as T } from '@/types';
+
+const EMBERS = 'embers-and-flame';
+const SPOON = 'born-with-a-silver-spoon';
 
 const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
 const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
@@ -22,12 +30,54 @@ const make = (over: Partial<T> = {}): T => ({
   motiveLevel: 80,
   motiveRank: 1,
   motivePreferences: [],
+  implementHead: EMBERS,
+  implementNeck: EMBERS,
+  implementSecondary: EMBERS,
+  implementAccessory: EMBERS,
+  implementSetPreferences: [],
+  implementComments: '',
   ...over,
 });
 
 describe('SP gap rules', () => {
   it('has no gap at psyche 0 and Motive rank 1 when all else is maxed', () => {
     expect(open(make())).toEqual([]);
+  });
+
+  it('has no gap when the complete set is the first preferred set', () => {
+    expect(open(make({ implementSetPreferences: [EMBERS, SPOON] }))).toEqual([]);
+  });
+
+  describe('Implements', () => {
+    it('opens Implements n/4 while slots are missing', () => {
+      const c = make({ implementSecondary: null, implementAccessory: null });
+      expect(open(c)).toEqual(['implements']);
+      expect(labels(c)).toEqual(['Implements 2/4']);
+    });
+
+    it('closes the set gap for the first preferred set complete', () => {
+      expect(open(make({ implementSetPreferences: [EMBERS] }))).not.toContain('implementSet');
+    });
+
+    it('opens the set gap labelled Set #2 for the second preferred set complete', () => {
+      const c = make({ implementSetPreferences: [SPOON, EMBERS] });
+      expect(open(c)).toEqual(['implementSet']);
+      expect(labels(c)).toEqual(['Set #2']);
+    });
+
+    it('labels an unpreferred complete set Set Off-build', () => {
+      expect(labels(make({ implementSetPreferences: [SPOON] }))).toEqual(['Set Off-build']);
+    });
+
+    it('labels partial progress with the most slots one preferred set fills', () => {
+      const c = make({ implementHead: SPOON, implementSetPreferences: [SPOON] });
+      expect(labels(c)).toEqual(['Set 1/4']);
+    });
+
+    it('keeps the set gap closed without preferred sets, whatever the slots hold', () => {
+      const c = make({ implementHead: SPOON, implementNeck: null });
+      expect(open(c)).toEqual(['implements']);
+    });
   });
 
   it('counts a missing Motive as one gap', () => {

@@ -1,10 +1,11 @@
-// Update script for the Silver Palace (SP) character and Motive catalogs.
-// Regenerates:
+// Update script for the Silver Palace (SP) character, Motive and Implement set
+// catalogs. Regenerates:
 //   - src/data/silver-palace/characters.ts
 //   - src/data/silver-palace/motives.ts
+//   - src/data/silver-palace/implementSets.ts
 //
-// The catalogs are curated, not fetched: scripts/seeds/sp-characters.json and
-// scripts/seeds/sp-motives.json are the source of truth and are edited by hand
+// The catalogs are curated, not fetched: scripts/seeds/sp-characters.json,
+// scripts/seeds/sp-motives.json and scripts/seeds/sp-implement-sets.json are the source of truth and are edited by hand
 // in a normal PR; src/data/silver-palace/ is never hand-edited. No site that
 // carries the game's launch data may be read by a script (www.prydwen.gg
 // answers scripts with a bot challenge, which this project does not try to
@@ -13,8 +14,9 @@
 // local run of this script.
 //
 // The script:
-//   - validates both seeds (scripts/lib/sp-seeds.mjs: required fields, unique
-//     kebab-case ids, rarity, image sources, crop boxes, avatar variants). A
+//   - validates the three seeds (scripts/lib/sp-seeds.mjs: required fields,
+//     unique kebab-case ids, rarity, image sources, crop boxes, avatar variants,
+//     Implement set short names and pieces). A
 //     failure names the seed and the entry and nothing is written or uploaded.
 //   - guards removals: ids are frozen once committed, because tracked rows key
 //     on them. A committed id missing from the seed aborts the run unless
@@ -22,8 +24,9 @@
 //     A committed catalog that cannot be fully read back (hand-edited or
 //     reformatted) aborts the run too, because the guard could not be trusted.
 //     The codegen and that read-back are in scripts/lib/sp-codegen.mjs.
-//   - regenerates the two catalog files, ordered by rarity descending, then
-//     name, and prints what was added and removed.
+//   - regenerates the three catalog files (characters and Motives by rarity
+//     descending, then name; Implement sets by name) and prints what was added
+//     and removed.
 //   - seeds images to ImageKit through the shared pipeline.
 //
 // Images are the only thing the script downloads. Each seed entry names its
@@ -32,19 +35,21 @@
 // Its art is from a closed-beta build.
 //   - character portraits and avatar variants → ImageKit: /silver_palace/characters
 //   - Motive art                              → ImageKit: /silver_palace/motives
+//   - Implement set icons                     → ImageKit: /silver_palace/implement_sets
 // A character portrait is the full-body illustration cut to a head-and-shoulders
 // box by the entry's `crop` (`{ left, top, width, height }` in source pixels); a
 // variant is uploaded as `{id}--{variantId}.webp`. Motive art is uploaded whole.
 // Everything is uploaded as webp. An entry whose `imageSource` is null is
 // emitted with its asset path, uploads nothing, and is listed as missing.
 // Without an ImageKit private key the run downloads and uploads no image and
-// still writes both catalogs.
+// still writes every catalog.
 //
 // Usage:
 //   node scripts/update-sp-data.mjs                        # only upload missing assets
 //   node scripts/update-sp-data.mjs --reupload-all         # force reupload all assets
 //   node scripts/update-sp-data.mjs --reupload-characters  # force reupload portraits and variants (after a crop change)
 //   node scripts/update-sp-data.mjs --reupload-motives     # force reupload Motive art
+//   node scripts/update-sp-data.mjs --reupload-implement-sets # force reupload Implement set icons
 //   node scripts/update-sp-data.mjs --allow-removals       # let a run drop committed ids
 
 import { readFile, writeFile, mkdir } from 'fs/promises';
@@ -54,7 +59,6 @@ import {
   ROOT,
   loadLocalEnv,
   initImageKit,
-  parseReuploadFlags,
   downloadImage,
   diffByKey,
   formatDiff,
@@ -62,27 +66,35 @@ import {
 import {
   assertNoRemovals,
   characterAssets,
+  implementSetAssets,
   motiveAssets,
   toCatalogCharacters,
+  toCatalogImplementSets,
   toCatalogMotives,
   validateCharacterSeed,
+  validateImplementSetSeed,
   validateMotiveSeed,
 } from './lib/sp-seeds.mjs';
 import {
+  CATALOG_FILES,
   CHARACTER_SEED_LABEL,
+  IMPLEMENT_SET_SEED_LABEL,
   MOTIVE_SEED_LABEL,
   PATHS,
   generateCharactersTs,
+  generateImplementSetsTs,
   generateMotivesTs,
   readCommittedCatalog,
 } from './lib/sp-codegen.mjs';
-import { toUploadWebp } from './lib/sp-art.mjs';
+import { reuploadModes, toUploadWebp } from './lib/sp-art.mjs';
 
 const DATA_DIR = resolve(ROOT, 'src/data/silver-palace');
-const CHARACTERS_TS = resolve(DATA_DIR, 'characters.ts');
-const MOTIVES_TS = resolve(DATA_DIR, 'motives.ts');
+const CHARACTERS_TS = resolve(ROOT, CATALOG_FILES.characters);
+const MOTIVES_TS = resolve(ROOT, CATALOG_FILES.motives);
+const IMPLEMENT_SETS_TS = resolve(ROOT, CATALOG_FILES.implementSets);
 const CHARACTER_SEED_PATH = resolve(ROOT, 'scripts/seeds/sp-characters.json');
 const MOTIVE_SEED_PATH = resolve(ROOT, 'scripts/seeds/sp-motives.json');
+const IMPLEMENT_SET_SEED_PATH = resolve(ROOT, 'scripts/seeds/sp-implement-sets.json');
 
 // Pause between image downloads, so a run is one slow reader and not a burst.
 const DOWNLOAD_DELAY_MS = 300;
@@ -90,9 +102,7 @@ const DOWNLOAD_DELAY_MS = 300;
 loadLocalEnv();
 const { enabled: uploadsEnabled, ensureAsset } = initImageKit();
 
-const { all: reuploadAll, flags: reuploadFlags } = parseReuploadFlags(['characters', 'motives']);
-const reuploadCharacters = reuploadAll || reuploadFlags.characters;
-const reuploadMotives = reuploadAll || reuploadFlags.motives;
+const reupload = reuploadModes();
 const allowRemovals = process.argv.slice(2).includes('--allow-removals');
 
 function reportDiff(added, removed, describe) {
@@ -142,7 +152,7 @@ async function readSeed(path) {
 }
 
 async function main() {
-  // Both seeds are validated and both removal guards run before anything is
+  // Every seed is validated and every removal guard runs before anything is
   // written or uploaded, so a failure leaves the committed catalogs as they were.
   const characterSeed = validateCharacterSeed(await readSeed(CHARACTER_SEED_PATH), {
     label: CHARACTER_SEED_LABEL,
@@ -150,9 +160,15 @@ async function main() {
   const motiveSeed = validateMotiveSeed(await readSeed(MOTIVE_SEED_PATH), {
     label: MOTIVE_SEED_LABEL,
   });
+  const implementSetSeed = validateImplementSetSeed(await readSeed(IMPLEMENT_SET_SEED_PATH), {
+    label: IMPLEMENT_SET_SEED_LABEL,
+  });
   const characters = toCatalogCharacters(characterSeed, PATHS);
   const motives = toCatalogMotives(motiveSeed, PATHS);
-  console.log(`Seeds valid: ${characters.length} characters, ${motives.length} Motives`);
+  const implementSets = toCatalogImplementSets(implementSetSeed, PATHS);
+  console.log(
+    `Seeds valid: ${characters.length} characters, ${motives.length} Motives, ${implementSets.length} Implement sets`,
+  );
 
   // A Motive works only on a character of its Identity; one with an Identity no
   // character has could never be offered.
@@ -163,9 +179,10 @@ async function main() {
     }
   }
 
-  const [existingCharacters, existingMotives] = await Promise.all([
-    readCommittedCatalog(CHARACTERS_TS, 'src/data/silver-palace/characters.ts'),
-    readCommittedCatalog(MOTIVES_TS, 'src/data/silver-palace/motives.ts'),
+  const [existingCharacters, existingMotives, existingImplementSets] = await Promise.all([
+    readCommittedCatalog(CHARACTERS_TS, CATALOG_FILES.characters),
+    readCommittedCatalog(MOTIVES_TS, CATALOG_FILES.motives),
+    readCommittedCatalog(IMPLEMENT_SETS_TS, CATALOG_FILES.implementSets),
   ]);
   assertNoRemovals({
     kind: 'Character',
@@ -181,10 +198,18 @@ async function main() {
     next: motives,
     allowRemovals,
   });
+  assertNoRemovals({
+    kind: 'Implement set',
+    label: IMPLEMENT_SET_SEED_LABEL,
+    existing: existingImplementSets,
+    next: implementSets,
+    allowRemovals,
+  });
 
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(CHARACTERS_TS, generateCharactersTs(characters), 'utf-8');
   await writeFile(MOTIVES_TS, generateMotivesTs(motives), 'utf-8');
+  await writeFile(IMPLEMENT_SETS_TS, generateImplementSetsTs(implementSets), 'utf-8');
 
   const characterDiff = diffByKey(existingCharacters, characters, (c) => c.id);
   const motiveDiff = diffByKey(existingMotives, motives, (m) => m.id);
@@ -205,12 +230,24 @@ async function main() {
     motiveDiff.removed,
     (m) => `Motive ${m.name} (${m.id}) [${m.rarity}★ ${m.identity}]`,
   );
+  const implementSetDiff = diffByKey(existingImplementSets, implementSets, (s) => s.id);
+  console.log(
+    `  Implement sets: ${implementSets.length} total (${formatDiff(implementSetDiff.added, implementSetDiff.removed)})`,
+  );
+  reportDiff(
+    implementSetDiff.added,
+    implementSetDiff.removed,
+    (s) => `Implement set ${s.name} (${s.id}) [${s.shortName}]`,
+  );
 
   console.log('\nImages:');
   const portraits = await seedAssets(characterAssets(characterSeed, PATHS), {
-    reupload: reuploadCharacters,
+    reupload: reupload.characters,
   });
-  const art = await seedAssets(motiveAssets(motiveSeed, PATHS), { reupload: reuploadMotives });
+  const art = await seedAssets(motiveAssets(motiveSeed, PATHS), { reupload: reupload.motives });
+  const icons = await seedAssets(implementSetAssets(implementSetSeed, PATHS), {
+    reupload: reupload.implementSets,
+  });
 
   console.log('\nDone!');
   console.log(`  Character portraits and variants: ${formatCounts(portraits)}`);
@@ -219,6 +256,10 @@ async function main() {
   }
   console.log(`  Motive art: ${formatCounts(art)}`);
   if (art.missing.length > 0) console.warn(`  Missing Motive art: ${art.missing.join(', ')}`);
+  console.log(`  Implement set icons: ${formatCounts(icons)}`);
+  if (icons.missing.length > 0) {
+    console.warn(`  Missing Implement set icons: ${icons.missing.join(', ')}`);
+  }
 }
 
 main().catch((e) => {

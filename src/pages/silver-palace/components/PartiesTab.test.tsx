@@ -68,6 +68,12 @@ const track = (character: SpCharacter, avatarVariant: string | null): SpTrackedC
   motiveLevel: 1,
   motiveRank: 1,
   motivePreferences: [],
+  implementHead: null,
+  implementNeck: null,
+  implementSecondary: null,
+  implementAccessory: null,
+  implementSetPreferences: [],
+  implementComments: '',
 });
 
 const party: Party = {

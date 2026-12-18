@@ -130,6 +130,15 @@ export function getSpCharacterAvatarUrl(localPath: string): string {
   return `${IMAGEKIT_URL_ENDPOINT}/tr:fo-top,ar-1-1:w-256,c-at_max${toImageKitPath(localPath)}`;
 }
 
+// Returns a fully-formed ImageKit URL for a Silver Palace Implement set icon
+// (the set's Head piece art). The slot grid renders it at ≈40px, so a 128px
+// width resize capped at the source covers 2x displays without upscaling.
+// Falls back to the raw local path when ImageKit is not configured.
+export function getSpImplementSetIconUrl(localPath: string): string {
+  if (!isImageKitEnabled) return localPath;
+  return `${IMAGEKIT_URL_ENDPOINT}/tr:w-128,c-at_max${toImageKitPath(localPath)}`;
+}
+
 // Returns a fully-formed ImageKit URL for a ZZZ W-Engine icon.
 // Engine icons are already square Enka artwork — plain width resize, no crop.
 // Falls back to the raw local path when ImageKit is not configured.

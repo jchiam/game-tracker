@@ -114,6 +114,12 @@ describe('AddCharacterModal', () => {
         motiveLevel: 1,
         motiveRank: 1,
         motivePreferences: [],
+        implementHead: null,
+        implementNeck: null,
+        implementSecondary: null,
+        implementAccessory: null,
+        implementSetPreferences: [],
+        implementComments: '',
       },
     ];
     render(<AddCharacterModal {...defaultProps} trackedCharacters={tracked} />);

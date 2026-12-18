@@ -8,17 +8,17 @@ Generator pipeline for Silver Palace catalog data: `scripts/update-sp-data.mjs` 
 
 ### Requirement: SP catalog generator script
 
-The system SHALL provide `scripts/update-sp-data.mjs`, composed from `scripts/lib/pipeline.mjs`. It SHALL validate `scripts/seeds/sp-characters.json` and `scripts/seeds/sp-motives.json`, apply the removal guard, seed images to ImageKit, and regenerate `src/data/silver-palace/characters.ts` and `src/data/silver-palace/motives.ts`. A validation or guard failure SHALL exit non-zero before any upload or write. The script SHALL add no new secret.
+The system SHALL provide `scripts/update-sp-data.mjs`, composed from `scripts/lib/pipeline.mjs`. It SHALL validate `scripts/seeds/sp-characters.json`, `scripts/seeds/sp-motives.json`, and `scripts/seeds/sp-implement-sets.json`, apply the removal guard, seed images to ImageKit, and regenerate `src/data/silver-palace/characters.ts`, `src/data/silver-palace/motives.ts`, and `src/data/silver-palace/implementSets.ts`. A validation or guard failure SHALL exit non-zero before any upload or write. The script SHALL add no new secret.
 
 #### Scenario: Run regenerates both catalogs
 
 - **WHEN** the script runs over valid seeds
-- **THEN** `characters.ts` and `motives.ts` are regenerated with one entry per seed entry, each file carrying the generated-file banner, and the run prints a diff for each catalog
+- **THEN** `characters.ts`, `motives.ts`, and `implementSets.ts` are regenerated with one entry per seed entry, each file carrying the generated-file banner, and the run prints a diff for each catalog
 
 #### Scenario: Launch seeds
 
 - **WHEN** the script runs over the launch seeds
-- **THEN** `characters.ts` holds 20 characters and `motives.ts` holds 71 Motives
+- **THEN** `characters.ts` holds 20 characters, `motives.ts` holds 71 Motives, and `implementSets.ts` holds 16 Implement sets
 
 #### Scenario: Failure leaves the catalogs unchanged
 
@@ -27,12 +27,12 @@ The system SHALL provide `scripts/update-sp-data.mjs`, composed from `scripts/li
 
 ### Requirement: No catalog list is fetched from a remote site
 
-Both catalogs SHALL be generated from the committed seeds alone. No script SHALL fetch a Character or Motive list, or any catalog field, from a remote site, and no script SHALL attempt to solve or evade a bot challenge. The only thing the script downloads SHALL be images, each from the `imageSource` URL its own seed entry (or variant) carries. This change SHALL add no scheduled update workflow for Silver Palace.
+Every catalog SHALL be generated from the committed seeds alone. No script SHALL fetch a Character, Motive, or Implement set list, or any catalog field, from a remote site, and no script SHALL attempt to solve or evade a bot challenge. The only thing the script downloads SHALL be images, each from the `imageSource` URL its own seed entry (or variant) carries. This change SHALL add no scheduled update workflow for Silver Palace.
 
 #### Scenario: Catalog data comes from the seeds
 
 - **WHEN** the script runs
-- **THEN** every `id`, `name`, `rarity`, `attribute`, `identity`, and `combatStyle` it emits is read from a seed entry, and no request is made for a list or detail page
+- **THEN** every `id`, `name`, `shortName`, `pieces`, `rarity`, `attribute`, `identity`, and `combatStyle` it emits is read from a seed entry, and no request is made for a list or detail page
 
 #### Scenario: Images come only from imageSource
 
@@ -46,16 +46,16 @@ Both catalogs SHALL be generated from the committed seeds alone. No script SHALL
 
 #### Scenario: New character or Motive ships
 
-- **WHEN** the game adds a character or Motive
+- **WHEN** the game adds a character, Motive, or Implement set
 - **THEN** it reaches the catalog through one new seed entry and one local run of the script
 
 ### Requirement: Seed validation
 
-Before any upload or write the script SHALL validate both seeds with the pure validators in `scripts/lib/sp-seeds.mjs`. Each seed SHALL be a JSON array whose entries carry every required field, a kebab-case `id` unique within the seed, a `rarity` from its catalog's set, and an `imageSource` that is an https URL or `null`. A failure SHALL abort the run naming the seed and entry.
+Before any upload or write the script SHALL validate every seed with the pure validators in `scripts/lib/sp-seeds.mjs`. Each seed SHALL be a JSON array whose entries carry every required field, a kebab-case `id` unique within the seed, a `rarity` from its catalog's set where the catalog has rarity, and an `imageSource` that is an https URL or `null`. A failure SHALL abort the run naming the seed and entry.
 
 #### Scenario: Missing required field
 
-- **WHEN** a character entry lacks `id`, `name`, `rarity`, `attribute`, or `identity`, or a Motive entry lacks `id`, `name`, `rarity`, or `identity`
+- **WHEN** a character entry lacks `id`, `name`, `rarity`, `attribute`, or `identity`, a Motive entry lacks `id`, `name`, `rarity`, or `identity`, or an Implement set entry lacks `id`, `name`, `shortName`, or `pieces`
 - **THEN** the script exits non-zero naming the seed, the entry, and the field before any upload or write
 
 #### Scenario: Non-kebab or duplicate id
@@ -66,6 +66,11 @@ Before any upload or write the script SHALL validate both seeds with the pure va
 #### Scenario: Rarity outside the set
 
 - **WHEN** a character entry's `rarity` is not 4 or 5, or a Motive entry's `rarity` is not 3, 4, or 5
+- **THEN** the script exits non-zero naming the seed and entry before any upload or write
+
+#### Scenario: Implement pieces malformed
+
+- **WHEN** an Implement set entry's `pieces` lacks one of `head`, `neck`, `secondary`, `accessory`, holds an extra key, or holds an empty name, or its `shortName` is empty
 - **THEN** the script exits non-zero naming the seed and entry before any upload or write
 
 #### Scenario: Bad imageSource
@@ -132,12 +137,17 @@ The removal guard SHALL read each committed catalog file through `readCommittedC
 
 ### Requirement: Codegen and catalog order
 
-The script SHALL emit each catalog with the generated-file banner, Prettier-clean, with entries ordered by rarity descending, then name ascending. Seed-only fields (`imageSource`, `crop`, `note`) SHALL NOT be emitted. Each entry's `imageUrl` SHALL be derived from its id: `/assets/silver-palace/characters/{id}.webp`, `/assets/silver-palace/characters/{id}--{variantId}.webp` for a variant, and `/assets/silver-palace/motives/{id}.webp`.
+The script SHALL emit each catalog with the generated-file banner, Prettier-clean. Character and Motive entries SHALL be ordered by rarity descending, then name ascending; Implement set entries, which have no rarity, by name ascending. Seed-only fields (`imageSource`, `crop`, `note`) SHALL NOT be emitted. Each entry's `imageUrl` SHALL be derived from its id: `/assets/silver-palace/characters/{id}.webp`, `/assets/silver-palace/characters/{id}--{variantId}.webp` for a variant, `/assets/silver-palace/motives/{id}.webp`, and `/assets/silver-palace/implement-sets/{id}.webp`.
 
 #### Scenario: Order
 
-- **WHEN** a catalog is regenerated
+- **WHEN** a character or Motive catalog is regenerated
 - **THEN** every 5★ entry precedes every 4★ entry (and, for Motives, every 4★ precedes every 3★), and entries of one rarity are alphabetical by name
+
+#### Scenario: Implement set order
+
+- **WHEN** the Implement set catalog is regenerated
+- **THEN** its entries are alphabetical by name
 
 #### Scenario: Variants written into the entry
 
@@ -151,7 +161,7 @@ The script SHALL emit each catalog with the generated-file banner, Prettier-clea
 
 ### Requirement: Image seeding
 
-The script SHALL seed images to ImageKit through the shared `ensureAsset` path. Each image SHALL be downloaded from its `imageSource`, cropped by the entry's `crop` when it has one, converted to webp with `sharp`, and uploaded at the path matching its catalog `imageUrl`: character portraits and variants under `silver_palace/characters`, Motive art under `silver_palace/motives`. An asset that already exists SHALL be skipped.
+The script SHALL seed images to ImageKit through the shared `ensureAsset` path. Each image SHALL be downloaded from its `imageSource`, cropped by the entry's `crop` when it has one, converted to webp with `sharp`, and uploaded at the path matching its catalog `imageUrl`: character portraits and variants under `silver_palace/characters`, Motive art under `silver_palace/motives`, and Implement set icons under `silver_palace/implement_sets`. An asset that already exists SHALL be skipped.
 
 #### Scenario: Portrait cropped and uploaded
 
@@ -168,6 +178,11 @@ The script SHALL seed images to ImageKit through the shared `ensureAsset` path. 
 - **WHEN** a character has avatar variants
 - **THEN** each variant's `imageSource` is seeded the same way to `silver_palace/characters/{id}--{variantId}.webp`
 
+#### Scenario: Implement set icon seeded
+
+- **WHEN** an Implement set entry has an `imageSource` and its icon is absent from ImageKit
+- **THEN** the image is seeded the same way to `silver_palace/implement_sets/{id}.webp`
+
 #### Scenario: Second run skips everything
 
 - **WHEN** the script runs a second time with no reupload flag and no seed change
@@ -180,22 +195,27 @@ The script SHALL seed images to ImageKit through the shared `ensureAsset` path. 
 
 ### Requirement: Reupload flags
 
-`--reupload-characters` SHALL re-upload every character portrait and variant image, `--reupload-motives` every Motive image, and `--reupload-all` both, replacing assets that already exist.
+`--reupload-characters` SHALL re-upload every character portrait and variant image, `--reupload-motives` every Motive image, `--reupload-implement-sets` every Implement set icon, and `--reupload-all` all three, replacing assets that already exist.
 
 #### Scenario: Character reupload
 
 - **WHEN** the script runs with `--reupload-characters`
-- **THEN** every character portrait and variant image is uploaded again while existing Motive images stay skipped
+- **THEN** every character portrait and variant image is uploaded again while existing Motive and Implement set images stay skipped
 
 #### Scenario: Motive reupload
 
 - **WHEN** the script runs with `--reupload-motives`
-- **THEN** every Motive image is uploaded again while existing character images stay skipped
+- **THEN** every Motive image is uploaded again while existing character and Implement set images stay skipped
+
+#### Scenario: Implement set reupload
+
+- **WHEN** the script runs with `--reupload-implement-sets`
+- **THEN** every Implement set icon is uploaded again while existing character and Motive images stay skipped
 
 #### Scenario: Reupload all
 
 - **WHEN** the script runs with `--reupload-all`
-- **THEN** every character and Motive image is uploaded again
+- **THEN** every character, Motive, and Implement set image is uploaded again
 
 #### Scenario: Seed crop corrected
 
@@ -204,12 +224,12 @@ The script SHALL seed images to ImageKit through the shared `ensureAsset` path. 
 
 ### Requirement: Run without ImageKit keys
 
-Without ImageKit keys the script SHALL still validate both seeds, apply the removal guard, and write both catalogs, and SHALL upload nothing.
+Without ImageKit keys the script SHALL still validate every seed, apply the removal guard, and write every catalog, and SHALL upload nothing.
 
 #### Scenario: Keyless run
 
 - **WHEN** the script runs with no ImageKit keys configured
-- **THEN** both catalogs are written Prettier-clean, both diffs are printed, and no image is downloaded or uploaded
+- **THEN** every catalog is written Prettier-clean, every diff is printed, and no image is downloaded or uploaded
 
 #### Scenario: Keyless run still validates
 
@@ -218,7 +238,7 @@ Without ImageKit keys the script SHALL still validate both seeds, apply the remo
 
 ### Requirement: Catalog diff output
 
-For each of the two catalogs the run SHALL print a diff of the regenerated entries against the committed file, keyed on `id`, reporting entries `added` and `removed`.
+For each catalog the run SHALL print a diff of the regenerated entries against the committed file, keyed on `id`, reporting entries `added` and `removed`.
 
 #### Scenario: Entry added to the seed
 

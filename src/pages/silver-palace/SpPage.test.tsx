@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// A fixed Implement set catalog: the generated one is free to change under the tests.
+vi.mock('@/data/silver-palace/implementSets', async () => ({
+  ALL_SP_IMPLEMENT_SETS: (await import('@/test/spImplementSets')).SP_IMPLEMENT_SETS_FIXTURE,
+}));
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SpPage } from '@/pages/silver-palace/SpPage';
@@ -17,6 +22,7 @@ vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
   getAvatarUrl: (path: string) => path,
   getSpCharacterAvatarUrl: (path: string) => path,
+  getSpImplementSetIconUrl: (path: string) => path,
 }));
 
 // A fixed Motive catalog: the generated one is free to change under the tests.
@@ -61,6 +67,12 @@ function makeCharacter(id: string, name: string): SpTrackedCharacter {
     motiveLevel: 1,
     motiveRank: 1,
     motivePreferences: [],
+    implementHead: null,
+    implementNeck: null,
+    implementSecondary: null,
+    implementAccessory: null,
+    implementSetPreferences: [],
+    implementComments: '',
   };
 }
 
@@ -109,6 +121,10 @@ const defaultCharactersHook = {
   toggleFavorite: vi.fn(),
   updateMotive: vi.fn(),
   updateMotivePreferences: vi.fn(),
+  updateImplementSlot: vi.fn(),
+  updateImplementSetPreferences: vi.fn(),
+  updateImplementComments: vi.fn(),
+  fillImplementSet: vi.fn(),
   getFilteredRoster: vi.fn().mockReturnValue([]),
 };
 
@@ -333,6 +349,68 @@ describe('SpPage', () => {
 
     fireEvent.click(screen.getByTitle('Done editing'));
     expect(names()).toEqual(['Rex', 'Mira']); // released: re-sorted
+  });
+
+  describe('Implement editor', () => {
+    const openOn = async (user: ReturnType<typeof userEvent.setup>, slot: string) => {
+      await user.click(screen.getByTitle('Edit'));
+      await user.click(document.querySelector(`.equip-slot-cell[data-slot="${slot}"]`)!);
+    };
+
+    it('opens on the clicked slot cell', async () => {
+      const user = userEvent.setup();
+      const spy = vi.fn();
+      const original = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = spy;
+      mockRoster([makeCharacter('rex', 'Rex')]);
+      renderPage();
+      await openOn(user, 'secondary');
+      expect(screen.getByText('Implements — Rex')).toBeInTheDocument();
+      expect((spy.mock.contexts[0] as HTMLElement).dataset.slot).toBe('secondary');
+      Element.prototype.scrollIntoView = original;
+    });
+
+    it('routes a set change, Set Fill, preferences and comments to the hook', async () => {
+      const user = userEvent.setup();
+      mockRoster([
+        { ...makeCharacter('rex', 'Rex'), implementSetPreferences: ['embers-and-flame'] },
+      ]);
+      renderPage();
+      await openOn(user, 'neck');
+      await user.selectOptions(
+        document.querySelector('select[name="implement-neck-set"]') as HTMLSelectElement,
+        'elitism',
+      );
+      expect(defaultCharactersHook.updateImplementSlot).toHaveBeenCalledWith(
+        'rex',
+        'neck',
+        'elitism',
+      );
+      await user.click(screen.getByRole('button', { name: 'Embers and Flame ×4' }));
+      expect(defaultCharactersHook.fillImplementSet).toHaveBeenCalledWith(
+        'rex',
+        'embers-and-flame',
+      );
+      await user.click(screen.getByRole('button', { name: 'Build Preferences' }));
+      await user.click(screen.getByRole('button', { name: '+ Add Set' }));
+      expect(defaultCharactersHook.updateImplementSetPreferences).toHaveBeenCalledWith(
+        'rex',
+        expect.arrayContaining(['embers-and-flame']),
+      );
+      fireEvent.change(document.querySelector('.implement-editor textarea')!, {
+        target: { value: 'crit' },
+      });
+      expect(defaultCharactersHook.updateImplementComments).toHaveBeenCalledWith('rex', 'crit');
+    });
+
+    it('closes on Done', async () => {
+      const user = userEvent.setup();
+      mockRoster([makeCharacter('rex', 'Rex')]);
+      renderPage();
+      await openOn(user, 'head');
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.queryByText('Implements — Rex')).toBeNull();
+    });
   });
 
   it('favorite toggle releases immediately (completed intent)', () => {

@@ -131,6 +131,13 @@ describe('imagekit', () => {
       );
     });
 
+    it('getSpImplementSetIconUrl returns the local path', async () => {
+      const { getSpImplementSetIconUrl } = await import('@/lib/imagekit');
+      expect(getSpImplementSetIconUrl('/assets/silver-palace/implement-sets/elitism.webp')).toBe(
+        '/assets/silver-palace/implement-sets/elitism.webp',
+      );
+    });
+
     it('getZzzBangbooIconUrl returns the local path', async () => {
       const { getZzzBangbooIconUrl } = await import('@/lib/imagekit');
       expect(getZzzBangbooIconUrl('/assets/zenless-zone-zero/bangboos/912.png')).toBe(
@@ -251,6 +258,15 @@ describe('imagekit', () => {
       const { getSpCharacterAvatarUrl } = await import('@/lib/imagekit');
       expect(getSpCharacterAvatarUrl('/assets/silver-palace/characters/detective--male.webp')).toBe(
         'https://ik.imagekit.io/test/tr:fo-top,ar-1-1:w-256,c-at_max/silver_palace/characters/detective--male.webp',
+      );
+    });
+
+    it('getSpImplementSetIconUrl resizes to at most 128px without upscaling', async () => {
+      const { getSpImplementSetIconUrl } = await import('@/lib/imagekit');
+      expect(
+        getSpImplementSetIconUrl('/assets/silver-palace/implement-sets/embers-and-flame.webp'),
+      ).toBe(
+        'https://ik.imagekit.io/test/tr:w-128,c-at_max/silver_palace/implement_sets/embers-and-flame.webp',
       );
     });
 
