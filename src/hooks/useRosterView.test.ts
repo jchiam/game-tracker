@@ -170,6 +170,60 @@ describe('useRosterView', () => {
     expect(result.current.view).toBe('second');
   });
 
+  it('carries the third view and re-projects against live data on return to the roster', () => {
+    const { result, setLive } = setupProjection({
+      initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 5)],
+      predicate: (e) => e.level >= 4,
+    });
+    // An edit with no release point keeps the card in place (held basis).
+    setLive([ent('a', 'Alpha', 1), ent('b', 'Beta', 5)]);
+    expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+
+    act(() => result.current.setView('third'));
+    expect(result.current.view).toBe('third');
+    act(() => result.current.setView('roster'));
+    expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('openEntity switches to the roster, searches the name, and flags only that card', () => {
+    const { result } = setup();
+    act(() => result.current.setView('third'));
+    act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+    expect(result.current.view).toBe('roster');
+    expect(result.current.search.value).toBe('Alpha');
+    expect(result.current.projection.shouldAutoEdit('a')).toBe(true);
+    expect(result.current.projection.shouldAutoEdit('b')).toBe(false);
+  });
+
+  it('openEntity is a projection change: held cards are released against live data', () => {
+    const { result, setLive } = setupProjection({
+      initial: [ent('a', 'Alpha', 5), ent('b', 'Alpha Two', 5)],
+      predicate: (e) => e.level >= 4,
+    });
+    // b no longer passes the gate but is held in place: no release point yet.
+    setLive([ent('a', 'Alpha', 5), ent('b', 'Alpha Two', 1)]);
+    expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+
+    // The search term matches both names; only the live-matching card remains.
+    act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+    expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a']);
+  });
+
+  it('drops the auto-edit flag when the user edits the search', () => {
+    const { result } = setup();
+    act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+    act(() => result.current.search.onChange('Alph'));
+    expect(result.current.projection.shouldAutoEdit('a')).toBe(false);
+  });
+
+  it('drops the auto-edit flag when the user leaves the roster view', () => {
+    const { result } = setup();
+    act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+    act(() => result.current.setView('second'));
+    act(() => result.current.setView('roster'));
+    expect(result.current.projection.shouldAutoEdit('a')).toBe(false);
+  });
+
   it('exposes the configured search placeholder and updates the term', () => {
     const filterRoster = vi.fn().mockReturnValue([]);
     const { result } = setup({ filterRoster });

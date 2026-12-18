@@ -1,3 +1,8 @@
+import {
+  R1999_MAX_EUPHORIA,
+  R1999_MAX_LEVEL,
+  R1999_MAX_RESONANCE,
+} from '@/hooks/reverse1999/arcanistLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_ARCANISTS, type Arcanist } from '@/data/reverse1999/arcanists';
@@ -49,10 +54,12 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'afflatus', 'damageType'],
   });
 
-  const updateArcanistLevel = makeFieldUpdater('level', { clamp: [1, 60] });
+  const updateArcanistLevel = makeFieldUpdater('level', { clamp: [1, R1999_MAX_LEVEL] });
   const updatePortraitLevel = makeFieldUpdater('portraitLevel');
-  const updateResonanceLevel = makeFieldUpdater('resonanceLevel', { clamp: [0, 15] });
-  const updateEuphoriaStage = makeFieldUpdater('euphoriaStage', { clamp: [0, 4] });
+  const updateResonanceLevel = makeFieldUpdater('resonanceLevel', {
+    clamp: [0, R1999_MAX_RESONANCE],
+  });
+  const updateEuphoriaStage = makeFieldUpdater('euphoriaStage', { clamp: [0, R1999_MAX_EUPHORIA] });
   const updatePsychubeAmplification = makeFieldUpdater('psychubeAmplification', { clamp: [1, 5] });
   const toggleFavoriteArcanist = makeFieldUpdater('isFavorited');
 

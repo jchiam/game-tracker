@@ -7,6 +7,8 @@ import { AddCombatantModal } from './components/AddCombatantModal';
 import { FragmentEditorModal } from './components/FragmentEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { CZN_PRIORITY_CONFIG } from '@/pages/chaos-zero-nightmare/priorityGaps';
 import { calculateCznBuildScore } from '@/utils/cznBuildScore';
 import { hasFragmentPreferences } from '@/utils/fragmentScoring';
 import { CZN_FRAGMENT_SLOTS, type CznFragmentSlot } from '@/data/chaos-zero-nightmare/fragments';
@@ -176,6 +178,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     filters,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -239,6 +242,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
           }}
           onToggleFragment={(id, slot) => setEditingFragment({ combatantId: id, anchorSlot: slot })}
           onEditCommit={() => projection.refreshBasis(combatant.id)}
+          autoEdit={projection.shouldAutoEdit(combatant.id)}
           heldReason={projection.heldReason(combatant.id)}
           isExiting={projection.isExiting(combatant.id)}
           /* v8 ignore next -- jsdom never delivers animationend; the exit
@@ -257,6 +261,21 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={CZN_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedCombatants}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

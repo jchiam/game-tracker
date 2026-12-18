@@ -58,6 +58,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/**
+ * Opened from the Priority view: the card renders collapsed, then expands into
+ * edit mode on its own after `AUTO_EDIT_DELAY_MS`. Toggle `autoEdit` off and
+ * on in Controls to replay it; collapsing by hand is not undone.
+ */
+export const AutoEdit: Story = {
+  args: {
+    autoEdit: true,
+  },
+};
+
 export const Favorited: Story = {
   args: {
     isFavorited: true,

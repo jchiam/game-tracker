@@ -9,6 +9,8 @@ import { LightConeEditorModal } from './components/LightConeEditorModal';
 import { AddCharacterModal } from './components/AddCharacterModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
 import type { HsrTrackedCharacter } from '@/types';
 import type { Session } from '@supabase/supabase-js';
 
@@ -93,6 +95,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     add,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'SCORE', label: '★', described: 'by Build Score' },
@@ -165,6 +168,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
           onEditLightConePrefs={setEditingConePrefsCharId}
           onUpdateUseAltPortrait={updateUseAltPortrait}
           onEditCommit={() => projection.refreshBasis(char.id)}
+          autoEdit={projection.shouldAutoEdit(char.id)}
         />
       ))}
       secondView={
@@ -178,6 +182,21 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={HSR_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedCharacters}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

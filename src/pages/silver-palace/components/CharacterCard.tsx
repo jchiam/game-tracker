@@ -54,6 +54,8 @@ interface CharacterCardProps {
   onToggleFavorite: (id: string, value: boolean) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
 }
 
 export function CharacterCard({
@@ -66,6 +68,7 @@ export function CharacterCard({
   onUpdateMotivePreferences,
   onToggleFavorite,
   onEditCommit,
+  autoEdit,
 }: CharacterCardProps) {
   const rarity = getRarityBadge(character.rarity);
   const attribute = getAttributeBadge(character.attribute);
@@ -126,6 +129,7 @@ export function CharacterCard({
       isFavorited={character.isFavorited}
       onToggleFavorite={(value) => onToggleFavorite(character.id, value)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       onRemove={(e) => onRemove(character.id, e)}
       badges={
         <>

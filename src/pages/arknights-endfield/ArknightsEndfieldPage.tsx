@@ -6,6 +6,8 @@ import { OperatorCard } from './components/OperatorCard';
 import { AddOperatorModal } from './components/AddOperatorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { AE_PRIORITY_CONFIG } from '@/pages/arknights-endfield/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { AeTrackedOperator } from '@/types';
 
@@ -78,6 +80,7 @@ export function ArknightsEndfieldPage({
     add,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -127,6 +130,7 @@ export function ArknightsEndfieldPage({
             projection.refreshBasis(id);
           }}
           onEditCommit={() => projection.refreshBasis(operator.id)}
+          autoEdit={projection.shouldAutoEdit(operator.id)}
         />
       ))}
       secondView={
@@ -140,6 +144,21 @@ export function ArknightsEndfieldPage({
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={AE_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedOperators}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

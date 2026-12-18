@@ -1,3 +1,4 @@
+import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
 import { Fragment, useState } from 'react';
 import type { HsrTrackedCharacter } from '@/types';
 import type { RelicSet } from '@/data/honkai-star-rail/relics';
@@ -42,6 +43,8 @@ interface CharacterCardProps {
   onUpdateUseAltPortrait: (id: string, value: boolean) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
 }
 
 const PORTRAIT_OPTIONS = [
@@ -63,6 +66,7 @@ export function CharacterCard({
   onEditLightConePrefs,
   onUpdateUseAltPortrait,
   onEditCommit,
+  autoEdit,
 }: CharacterCardProps) {
   // The scorer owns the insufficient-data decision: -1 when neither the relic
   // side nor the Light Cone preference side has enough data.
@@ -124,6 +128,7 @@ export function CharacterCard({
       onToggleFavorite={(value) => onToggleFavorite(char.id, value)}
       onRemove={(e) => onRemove(char.id, e)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       badges={
         <>
           <GameBadge label={char.element} variant="element" modifier={char.element.toLowerCase()} />
@@ -231,7 +236,7 @@ export function CharacterCard({
               name={`level-${char.id}`}
               value={char.level}
               min={1}
-              max={80}
+              max={HSR_MAX_LEVEL}
               onChange={(n) => onUpdateLevel(char.id, n)}
             />
           </ProgressSection>
@@ -264,7 +269,7 @@ export function CharacterCard({
                 name={`light-cone-level-${char.id}`}
                 value={char.lightConeLevel}
                 min={1}
-                max={80}
+                max={HSR_LIGHT_CONE_MAX_LEVEL}
                 onChange={(n) => onUpdateLightConeLevel(char.id, n)}
               />
               <span className="section-sublabel">Superimpose</span>

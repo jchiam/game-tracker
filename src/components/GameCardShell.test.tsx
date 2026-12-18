@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { GameCardShell } from '@/components/GameCardShell';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { AUTO_EDIT_DELAY_MS, GameCardShell } from '@/components/GameCardShell';
 import { getProgressStyle } from '@/utils/progressGradient';
 
 vi.mock('@/lib/imagekit', () => ({
@@ -216,5 +216,65 @@ describe('GameCardShell', () => {
       expect(card).not.toHaveClass('has-temper-edge');
       expect(card.style.getPropertyValue('--temper')).toBe('');
     });
+  });
+});
+
+describe('GameCardShell auto-edit', () => {
+  const card = () => document.querySelector('.game-card')!;
+
+  it('shows the card collapsed first, then expands into edit mode on its own', () => {
+    vi.useFakeTimers();
+    try {
+      render(<GameCardShell {...defaultProps} autoEdit />);
+      expect(card()).not.toHaveClass('is-editing');
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS - 1));
+      expect(card()).not.toHaveClass('is-editing');
+      act(() => vi.advanceTimersByTime(1));
+      expect(card()).toHaveClass('is-editing');
+      expect(screen.getByTitle('Done editing')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('expands when the flag turns true on an already rendered card', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<GameCardShell {...defaultProps} />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS));
+      expect(card()).not.toHaveClass('is-editing');
+      rerender(<GameCardShell {...defaultProps} autoEdit />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS));
+      expect(card()).toHaveClass('is-editing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not reopen after the user collapses it by hand', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<GameCardShell {...defaultProps} autoEdit />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS));
+      fireEvent.click(screen.getByTitle('Done editing'));
+      rerender(<GameCardShell {...defaultProps} autoEdit />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS * 2));
+      expect(card()).not.toHaveClass('is-editing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never expands when the flag is withdrawn before the delay ends', () => {
+    vi.useFakeTimers();
+    try {
+      const { rerender } = render(<GameCardShell {...defaultProps} autoEdit />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS - 1));
+      rerender(<GameCardShell {...defaultProps} autoEdit={false} />);
+      act(() => vi.advanceTimersByTime(AUTO_EDIT_DELAY_MS));
+      expect(card()).not.toHaveClass('is-editing');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

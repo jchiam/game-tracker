@@ -59,6 +59,8 @@ interface CombatantCardProps {
   onToggleFragment: (id: string, slot: CznFragmentSlot) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
   /** Ghost-tag copy while the card is held; null renders a normal card. */
   heldReason?: string | null;
   /** Plays the exit animation after an evicting release. */
@@ -78,6 +80,7 @@ export function CombatantCard({
   onToggleFavorite,
   onToggleFragment,
   onEditCommit,
+  autoEdit,
   heldReason,
   isExiting,
   onExitEnd,
@@ -151,6 +154,7 @@ export function CombatantCard({
       isFavorited={combatant.isFavorited}
       onToggleFavorite={(value) => onToggleFavorite(combatant.id, value)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       onRemove={(e) => onRemove(combatant.id, e)}
       heldReason={heldReason}
       isExiting={isExiting}

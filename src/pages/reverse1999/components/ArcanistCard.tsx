@@ -1,3 +1,9 @@
+import {
+  R1999_MAX_EUPHORIA,
+  R1999_MAX_LEVEL,
+  R1999_MAX_RESONANCE,
+  R1999_PSYCHUBE_MAX_LEVEL,
+} from '@/hooks/reverse1999/arcanistLimits';
 import type { R1999TrackedArcanist } from '@/types';
 import { ALL_ARCANISTS } from '@/data/reverse1999/arcanists';
 import { ALL_PSYCHUBES } from '@/data/reverse1999/psychubes';
@@ -37,6 +43,8 @@ interface ArcanistCardProps {
   onToggleFavorite: (id: string, value: boolean) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
   /** Ghost-tag copy while the card is held; null renders a normal card. */
   heldReason?: string | null;
   /** Plays the exit animation after an evicting release. */
@@ -56,6 +64,7 @@ export function ArcanistCard({
   onUpdatePsychubeAmplification,
   onToggleFavorite,
   onEditCommit,
+  autoEdit,
   heldReason,
   isExiting,
   onExitEnd,
@@ -71,7 +80,7 @@ export function ArcanistCard({
   const levelPs = getProgressStyle(arcanist.level, 1, 60);
   const portraitPs = getProgressStyle(arcanist.portraitLevel, 0, 5);
   const resonancePs = getProgressStyle(arcanist.resonanceLevel, 0, 15);
-  const euphoriaPs = getProgressStyle(arcanist.euphoriaStage, 0, 4);
+  const euphoriaPs = getProgressStyle(arcanist.euphoriaStage, 0, R1999_MAX_EUPHORIA);
   // Psychube line: name always teal (100%), level/amp colored individually
   const psychubeNamePs = arcanist.psychubeName
     ? getProgressStyle(60, 1, 60)
@@ -92,6 +101,7 @@ export function ArcanistCard({
       onToggleFavorite={(value) => onToggleFavorite(arcanist.id!, value)}
       onRemove={(e) => onRemove(arcanist.id!, e)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       heldReason={heldReason}
       isExiting={isExiting}
       onExitEnd={onExitEnd}
@@ -155,7 +165,7 @@ export function ArcanistCard({
               name={`level-${arcanist.id}`}
               value={arcanist.level}
               min={1}
-              max={60}
+              max={R1999_MAX_LEVEL}
               onChange={(n) => onUpdateLevel(arcanist.id!, n)}
             />
           </ProgressSection>
@@ -170,12 +180,15 @@ export function ArcanistCard({
             />
           </ProgressSection>
 
-          <ProgressSection label="Resonance Level" value={`${arcanist.resonanceLevel} / 15`}>
+          <ProgressSection
+            label="Resonance Level"
+            value={`${arcanist.resonanceLevel} / ${R1999_MAX_RESONANCE}`}
+          >
             <LevelSlider
               name={`resonance-${arcanist.id}`}
               value={arcanist.resonanceLevel}
               min={0}
-              max={15}
+              max={R1999_MAX_RESONANCE}
               onChange={(n) => onUpdateResonance(arcanist.id!, n)}
             />
           </ProgressSection>
@@ -208,7 +221,7 @@ export function ArcanistCard({
               name={`psychube-level-${arcanist.id}`}
               value={arcanist.psychubeLevel}
               min={1}
-              max={60}
+              max={R1999_PSYCHUBE_MAX_LEVEL}
               onChange={(n) => onUpdatePsychube(arcanist.id!, arcanist.psychubeName, n)}
             />
             <span className="section-sublabel">Amplify</span>

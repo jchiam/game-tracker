@@ -1,3 +1,10 @@
+import {
+  P5X_MAX_CORE_PROGRESS,
+  P5X_MAX_MINDSCAPE_PROGRESS,
+  P5X_MAX_SKILL_PROGRESS,
+  P5X_MINDSCAPE_VENUS_GATED,
+  P5X_WEAPON_MAX_LEVEL,
+} from '@/hooks/persona-5-phantom-x/thiefLimits';
 import type { P5xTrackedThief } from '@/types';
 import {
   ALL_HEAVENS_SETS,
@@ -58,7 +65,7 @@ const MINDSCAPE_OPTIONS = [
 // Both gate chips read "Gated", so their icon's alt text names the item.
 const MINDSCAPE_READOUT = ['—', 'Outer', 'Venus-gated', 'Maxed'];
 const MINDSCAPE_CHIP = [null, 'MS O', 'Gated', 'MS ✓'];
-const VENUS_GATED = 2;
+const VENUS_GATED = P5X_MINDSCAPE_VENUS_GATED;
 const VENUS_CHIP_ICON = namedGateIcon(GATE_ITEMS.venusGem);
 const ROSE_CHIP_ICON = namedGateIcon(GATE_ITEMS.everlastingIncense);
 
@@ -113,6 +120,8 @@ interface ThiefCardProps {
   onOpenRevelations: (id: string, slot: RevelationSlot) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
   /** Ghost-tag copy while the card is held; null renders a normal card. */
   heldReason?: string | null;
   /** Plays the exit animation after an evicting release. */
@@ -135,6 +144,7 @@ export function ThiefCard({
   onUpdateWeaponForge,
   onOpenRevelations,
   onEditCommit,
+  autoEdit,
   heldReason,
   isExiting,
   onExitEnd,
@@ -147,13 +157,13 @@ export function ThiefCard({
   const overCap = thief.level > levelCap;
   const levelPs = getProgressStyle(thief.level, 1, levelCap);
   const showCore = thief.hasMindscapeCore;
-  const corePs = getProgressStyle(thief.mindscapeCoreProgress, 0, 5);
+  const corePs = getProgressStyle(thief.mindscapeCoreProgress, 0, P5X_MAX_CORE_PROGRESS);
   const awarenessPs = getProgressStyle(thief.awareness, 0, 6);
   // Skill progress collapses to one summary chip: maxed (teal) vs rose-gated at
   // Lv8 (mid rust→teal). Untouched Thieves show no chip, keeping early cards clean.
   const roseGated = thief.skillProgress === 1;
-  const skillsPs = getProgressStyle(thief.skillProgress, 0, 2);
-  const miPs = getProgressStyle(thief.mindscapeProgress, 0, 3);
+  const skillsPs = getProgressStyle(thief.skillProgress, 0, P5X_MAX_SKILL_PROGRESS);
+  const miPs = getProgressStyle(thief.mindscapeProgress, 0, P5X_MAX_MINDSCAPE_PROGRESS);
   const mindscapeChip = MINDSCAPE_CHIP[thief.mindscapeProgress] ?? null;
   const weaponForgePs = getProgressStyle(thief.weaponForge, 0, 6);
 
@@ -206,6 +216,7 @@ export function ThiefCard({
       onToggleFavorite={(value) => onToggleFavorite(thief.id, value)}
       onRemove={(e) => onRemove(thief.id, e)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       heldReason={heldReason}
       isExiting={isExiting}
       onExitEnd={onExitEnd}
@@ -335,7 +346,7 @@ export function ThiefCard({
               name={`weapon-level-${thief.id}`}
               value={thief.weaponLevel}
               min={1}
-              max={80}
+              max={P5X_WEAPON_MAX_LEVEL}
               onChange={(n) => onUpdateWeaponLevel(thief.id, n)}
             />
             <SegmentedButtons

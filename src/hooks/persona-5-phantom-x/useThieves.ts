@@ -1,3 +1,9 @@
+import {
+  P5X_MAX_CORE_PROGRESS,
+  P5X_MAX_MINDSCAPE_PROGRESS,
+  P5X_MAX_SKILL_PROGRESS,
+  P5X_WEAPON_MAX_LEVEL,
+} from '@/hooks/persona-5-phantom-x/thiefLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_THIEVES, type P5xThief } from '@/data/persona-5-phantom-x/thieves';
@@ -68,12 +74,18 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
   const updateLevel = makeFieldUpdater('level', { clamp: [1, 100] }); // absolute range; the live cap (p5xLevelCap) never clamps
   const updateAwareness = makeFieldUpdater('awareness', { clamp: [0, 6] });
   const toggleFavorite = makeFieldUpdater('isFavorited');
-  const updateMindscapeProgress = makeFieldUpdater('mindscapeProgress', { clamp: [0, 3] });
-  const updateMindscapeCoreProgress = makeFieldUpdater('mindscapeCoreProgress', { clamp: [0, 5] });
+  const updateMindscapeProgress = makeFieldUpdater('mindscapeProgress', {
+    clamp: [0, P5X_MAX_MINDSCAPE_PROGRESS],
+  });
+  const updateMindscapeCoreProgress = makeFieldUpdater('mindscapeCoreProgress', {
+    clamp: [0, P5X_MAX_CORE_PROGRESS],
+  });
   const updateWeaponRarity = makeFieldUpdater('weaponRarity');
-  const updateWeaponLevel = makeFieldUpdater('weaponLevel', { clamp: [1, 80] });
+  const updateWeaponLevel = makeFieldUpdater('weaponLevel', { clamp: [1, P5X_WEAPON_MAX_LEVEL] });
   const updateWeaponForge = makeFieldUpdater('weaponForge', { clamp: [0, 6] });
-  const updateSkillProgress = makeFieldUpdater('skillProgress', { clamp: [0, 2] });
+  const updateSkillProgress = makeFieldUpdater('skillProgress', {
+    clamp: [0, P5X_MAX_SKILL_PROGRESS],
+  });
 
   const updateRevelationSlot = (
     id: string,
