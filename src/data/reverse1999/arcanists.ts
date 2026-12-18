@@ -162,6 +162,15 @@ export const ALL_ARCANISTS: Arcanist[] = [
     hasEuphoria: false,
   },
   {
+    id: 'drake',
+    sourceId: '10138',
+    name: 'Drake',
+    afflatus: 'Beast',
+    damageType: 'Mental',
+    imageUrl: '/assets/reverse-1999/arcanists-mugshots/drake.webp',
+    hasEuphoria: false,
+  },
+  {
     id: 'druvis_iii',
     sourceId: '10001',
     name: 'Druvis III',
@@ -259,6 +268,15 @@ export const ALL_ARCANISTS: Arcanist[] = [
     damageType: 'Mental',
     imageUrl: '/assets/reverse-1999/arcanists-mugshots/hissabeth.webp',
     hasEuphoria: true,
+  },
+  {
+    id: 'huntsworn_lilya',
+    sourceId: '10136',
+    name: 'Huntsworn Lilya',
+    afflatus: 'Star',
+    damageType: 'Reality',
+    imageUrl: '/assets/reverse-1999/arcanists-mugshots/huntsworn_lilya.webp',
+    hasEuphoria: false,
   },
   {
     id: 'igor',
@@ -546,7 +564,7 @@ export const ALL_ARCANISTS: Arcanist[] = [
     afflatus: 'Mineral',
     damageType: 'Real',
     imageUrl: '/assets/reverse-1999/arcanists-mugshots/rubuska.webp',
-    hasEuphoria: false,
+    hasEuphoria: true,
   },
   {
     id: 'semmelweis',
