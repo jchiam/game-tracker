@@ -12,6 +12,12 @@ const CHARACTER_COLUMNS: Record<keyof SpCharacterPatch, string> = {
   motiveLevel: 'motive_level',
   motiveRank: 'motive_rank',
   motivePreferences: 'motive_preferences',
+  implementHead: 'implement_head',
+  implementNeck: 'implement_neck',
+  implementSecondary: 'implement_secondary',
+  implementAccessory: 'implement_accessory',
+  implementSetPreferences: 'implement_set_preferences',
+  implementComments: 'implement_comments',
 };
 
 const svc = createRosterPersistence<SpCharacter, SpTrackedCharacter, SpCharacterPatch>({
@@ -26,7 +32,7 @@ const svc = createRosterPersistence<SpCharacter, SpTrackedCharacter, SpCharacter
     motive_rank: 1,
   },
   select:
-    'id, character_id, level, psyche, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences',
+    'id, character_id, level, psyche, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences, implement_head, implement_neck, implement_secondary, implement_accessory, implement_set_preferences, implement_comments',
   fromRow: (row, base) => ({
     ...base,
     dbId: row.id,
@@ -38,6 +44,12 @@ const svc = createRosterPersistence<SpCharacter, SpTrackedCharacter, SpCharacter
     motiveLevel: row.motive_level ?? 1,
     motiveRank: row.motive_rank ?? 1,
     motivePreferences: row.motive_preferences ?? [],
+    implementHead: row.implement_head ?? null,
+    implementNeck: row.implement_neck ?? null,
+    implementSecondary: row.implement_secondary ?? null,
+    implementAccessory: row.implement_accessory ?? null,
+    implementSetPreferences: row.implement_set_preferences ?? [],
+    implementComments: row.implement_comments ?? '',
   }),
 });
 

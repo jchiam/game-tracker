@@ -4,10 +4,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  CATALOG_FILES,
   CHARACTER_SEED_LABEL,
+  IMPLEMENT_SET_SEED_LABEL,
   MOTIVE_SEED_LABEL,
   PATHS,
   generateCharactersTs,
+  generateImplementSetsTs,
   generateMotivesTs,
   parseCatalogEntries,
   readCommittedCatalog,
@@ -15,15 +18,19 @@ import {
 import {
   assertNoRemovals,
   toCatalogCharacters,
+  toCatalogImplementSets,
   toCatalogMotives,
   validateCharacterSeed,
+  validateImplementSetSeed,
   validateMotiveSeed,
 } from './sp-seeds.mjs';
 import characterSeed from '../seeds/sp-characters.json';
 import motiveSeed from '../seeds/sp-motives.json';
+import implementSetSeed from '../seeds/sp-implement-sets.json';
 
 const CHARACTERS_TS = 'src/data/silver-palace/characters.ts';
 const MOTIVES_TS = 'src/data/silver-palace/motives.ts';
+const SETS_TS = 'src/data/silver-palace/implementSets.ts';
 const committed = (path) => readFileSync(resolve(process.cwd(), path), 'utf-8');
 
 const character = (over) => ({
@@ -43,6 +50,14 @@ const motive = (over) => ({
   rarity: 3,
   identity: 'Witness',
   imageUrl: PATHS.motive('the-new-mystery'),
+  ...over,
+});
+const implementSet = (over) => ({
+  id: 'new-set',
+  name: 'New Set',
+  shortName: 'New',
+  pieces: { head: 'Hat', neck: 'Chain', secondary: 'Fan', accessory: 'Ring' },
+  imageUrl: PATHS.implementSet('new-set'),
   ...over,
 });
 const withVariants = character({
@@ -84,6 +99,47 @@ describe('generated files', () => {
     expect(text).toContain('    variants: null,');
     expect(text).toContain(
       "        imageUrl: '/assets/silver-palace/characters/two-faced--female.webp',",
+    );
+  });
+});
+
+describe('catalog files', () => {
+  it('are the three generated catalogs and never the hand-maintained slot model', () => {
+    expect(Object.values(CATALOG_FILES)).toEqual([CHARACTERS_TS, MOTIVES_TS, SETS_TS]);
+    expect(Object.values(CATALOG_FILES)).not.toContain('src/data/silver-palace/implements.ts');
+  });
+});
+
+describe('generated Implement set file', () => {
+  it('carries the banner naming its seed', () => {
+    expect(generateImplementSetsTs([implementSet()]).split('\n')[0]).toContain(
+      IMPLEMENT_SET_SEED_LABEL,
+    );
+  });
+
+  it('writes the pieces and the icon path, with no rarity comment', () => {
+    const text = generateImplementSetsTs([implementSet({ name: "Queen's Right" })]);
+    expect(text).toContain('    name: "Queen\'s Right",');
+    expect(text).toContain("      secondary: 'Fan',");
+    expect(text).toContain("    imageUrl: '/assets/silver-palace/implement-sets/new-set.webp',");
+    expect(text).not.toContain('-Stars');
+  });
+
+  it('reads back one id/name pair per set, the nested pieces not counted', () => {
+    const text = generateImplementSetsTs([implementSet(), implementSet({ id: 'b', name: 'B' })]);
+    expect(parseCatalogEntries(text, SETS_TS)).toEqual([
+      { id: 'new-set', name: 'New Set' },
+      { id: 'b', name: 'B' },
+    ]);
+  });
+
+  it('fails closed when a set entry is not in the generated shape', () => {
+    const text = generateImplementSetsTs([
+      implementSet(),
+      implementSet({ id: 'b', name: 'B' }),
+    ]).replace("id: 'b'", 'id: "b"');
+    expect(() => parseCatalogEntries(text, SETS_TS)).toThrow(
+      /implementSets\.ts: read 1 id\/name pairs but the file holds 2 entries/,
     );
   });
 });
@@ -185,11 +241,17 @@ describe('committed catalogs', () => {
     PATHS,
   );
 
+  const sets = toCatalogImplementSets(
+    validateImplementSetSeed(implementSetSeed, { label: IMPLEMENT_SET_SEED_LABEL }),
+    PATHS,
+  );
+
   // A seed edited without a rerun of the script, or a catalog edited by hand,
   // fails here.
   it('are exactly what the script generates from the committed seeds', () => {
     expect(committed(CHARACTERS_TS)).toBe(generateCharactersTs(characters));
     expect(committed(MOTIVES_TS)).toBe(generateMotivesTs(motives));
+    expect(committed(SETS_TS)).toBe(generateImplementSetsTs(sets));
   });
 
   it('read back to the ids of the seeds', () => {
@@ -198,10 +260,17 @@ describe('committed catalogs', () => {
       ids(characters),
     );
     expect(ids(parseCatalogEntries(committed(MOTIVES_TS), MOTIVES_TS))).toEqual(ids(motives));
+    expect(ids(parseCatalogEntries(committed(SETS_TS), SETS_TS))).toEqual(ids(sets));
   });
 
   it('hold the launch counts', () => {
     expect(characters).toHaveLength(20);
     expect(motives).toHaveLength(71);
+    expect(sets).toHaveLength(16);
+  });
+
+  it('order the Implement sets by name', () => {
+    const names = sets.map((s) => s.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   });
 });

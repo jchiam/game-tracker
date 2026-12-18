@@ -198,6 +198,82 @@ describe('sp characterService', () => {
     expect(builder.update).toHaveBeenCalledWith({ avatar_variant: null, motive_id: null });
   });
 
+  it('loadCharactersFromDB maps the Implement columns', async () => {
+    const dbRow = {
+      id: 'db-uuid-1',
+      character_id: first.id,
+      level: 1,
+      psyche: 0,
+      is_favorited: false,
+      implement_head: 'set-a',
+      implement_neck: 'set-a',
+      implement_secondary: null,
+      implement_accessory: 'set-b',
+      implement_set_preferences: ['set-a', 'set-b'],
+      implement_comments: 'crit first',
+    };
+    mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
+
+    const [result] = await service.loadCharactersFromDB('user-1');
+
+    expect(result).toMatchObject({
+      implementHead: 'set-a',
+      implementNeck: 'set-a',
+      implementSecondary: null,
+      implementAccessory: 'set-b',
+      implementSetPreferences: ['set-a', 'set-b'],
+      implementComments: 'crit first',
+    });
+  });
+
+  it('loadCharactersFromDB selects the Implement columns', async () => {
+    const builder = createBuilder({ data: [], error: null });
+    mockFrom.mockReturnValue(builder);
+
+    await service.loadCharactersFromDB('user-1');
+
+    expect(String(builder.select.mock.calls[0][0])).toContain(
+      'implement_head, implement_neck, implement_secondary, implement_accessory, implement_set_preferences, implement_comments',
+    );
+  });
+
+  it('loadCharactersFromDB loads a row without Implement columns with empty slots, preferences and comments', async () => {
+    const bareRow = { id: 'db-uuid-1', character_id: first.id, level: 10, psyche: 1 };
+    mockFrom.mockReturnValue(createBuilder({ data: [bareRow], error: null }));
+
+    const [result] = await service.loadCharactersFromDB('user-1');
+
+    expect(result.implementHead).toBeNull();
+    expect(result.implementNeck).toBeNull();
+    expect(result.implementSecondary).toBeNull();
+    expect(result.implementAccessory).toBeNull();
+    expect(result.implementSetPreferences).toEqual([]);
+    expect(result.implementComments).toBe('');
+  });
+
+  it('updateCharacter maps the Implement patch keys to their columns', async () => {
+    const builder = createBuilder({ data: null, error: null });
+    mockFrom.mockReturnValue(builder);
+
+    await service.updateCharacter('db-uuid-1', {
+      implementHead: 'set-a',
+      implementNeck: null,
+      implementSecondary: 'set-a',
+      implementAccessory: 'set-a',
+      implementSetPreferences: ['set-a'],
+      implementComments: 'note',
+    });
+
+    expect(builder.update).toHaveBeenCalledWith({
+      implement_head: 'set-a',
+      implement_neck: null,
+      implement_secondary: 'set-a',
+      implement_accessory: 'set-a',
+      implement_set_preferences: ['set-a'],
+      implement_comments: 'note',
+    });
+  });
+
   it('deleteCharacter targets sp_tracked_characters by row id', async () => {
     const builder = createBuilder({ data: null, error: null });
     mockFrom.mockReturnValue(builder);

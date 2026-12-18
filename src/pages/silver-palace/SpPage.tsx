@@ -1,15 +1,17 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useCharacters } from '@/hooks/silver-palace/useCharacters';
 import { useParties } from '@/hooks/silver-palace/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
 import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
 import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacterModal';
+import { ImplementEditorModal } from '@/pages/silver-palace/components/ImplementEditorModal';
 import { PartiesTab } from '@/pages/silver-palace/components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { SpTrackedCharacter } from '@/types';
+import type { SpImplementSlot } from '@/data/silver-palace/implements';
 import '@/pages/silver-palace/SpPage.css';
 
 interface SpPageProps {
@@ -34,6 +36,10 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     toggleFavorite,
     updateMotive,
     updateMotivePreferences,
+    updateImplementSlot,
+    updateImplementSetPreferences,
+    updateImplementComments,
+    fillImplementSet,
     getFilteredRoster,
   } = useCharacters(session, isAuthLoading);
 
@@ -46,6 +52,15 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     deleteParty,
     toggleFavoriteParty,
   } = useParties(session);
+
+  // The Implement editor: which character, and the slot it opened on.
+  const [editingImplements, setEditingImplements] = useState<{
+    characterId: string;
+    anchorSlot: SpImplementSlot;
+  } | null>(null);
+  const editingCharacter = editingImplements
+    ? trackedCharacters.find((c) => c.id === editingImplements.characterId)
+    : undefined;
 
   // Roster Retry recovers both data sets after a shared outage; the parties
   // tab's own Retry (passed below) touches only parties.
@@ -126,6 +141,9 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
             toggleFavorite(id, value);
             projection.refreshBasis(id);
           }}
+          onOpenImplements={(id, slot) =>
+            setEditingImplements({ characterId: id, anchorSlot: slot })
+          }
           onEditCommit={() => projection.refreshBasis(character.id)}
           autoEdit={projection.shouldAutoEdit(character.id)}
         />
@@ -161,6 +179,23 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
       }
       pendingSaveCount={pendingSaveCount}
     >
+      {editingImplements && editingCharacter && (
+        <ImplementEditorModal
+          character={editingCharacter}
+          anchorSlot={editingImplements.anchorSlot}
+          onUpdateSlot={(slot, setId) => updateImplementSlot(editingCharacter.id, slot, setId)}
+          onFillSet={(setId) => fillImplementSet(editingCharacter.id, setId)}
+          onUpdateSetPreferences={(prefs) =>
+            updateImplementSetPreferences(editingCharacter.id, prefs)
+          }
+          onUpdateComments={(comments) => updateImplementComments(editingCharacter.id, comments)}
+          onClose={() => {
+            // Equipment-modal close is a release point
+            projection.refreshBasis(editingCharacter.id);
+            setEditingImplements(null);
+          }}
+        />
+      )}
       {isAddModalOpen && session && (
         <AddCharacterModal
           availableCharacters={availableCharacters}

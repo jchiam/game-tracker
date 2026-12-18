@@ -1,4 +1,4 @@
-// Catalog codegen for the Silver Palace update script: the text of the two
+// Catalog codegen for the Silver Palace update script: the text of the three
 // generated files, and the read-back of a previously generated file that the
 // removal guard and the diff depend on. The one file read takes its reader as
 // an argument, so all of it is unit-tested.
@@ -10,10 +10,23 @@ export const PATHS = {
   character: (id) => `/assets/silver-palace/characters/${id}.webp`,
   variant: (id, variantId) => `/assets/silver-palace/characters/${id}--${variantId}.webp`,
   motive: (id) => `/assets/silver-palace/motives/${id}.webp`,
+  implementSet: (id) => `/assets/silver-palace/implement-sets/${id}.webp`,
+};
+
+/**
+ * The generated catalog files, relative to the repo root: the only files the
+ * update script writes. The hand-maintained slot model
+ * (src/data/silver-palace/implements.ts) is deliberately not one of them.
+ */
+export const CATALOG_FILES = {
+  characters: 'src/data/silver-palace/characters.ts',
+  motives: 'src/data/silver-palace/motives.ts',
+  implementSets: 'src/data/silver-palace/implementSets.ts',
 };
 
 export const CHARACTER_SEED_LABEL = 'scripts/seeds/sp-characters.json';
 export const MOTIVE_SEED_LABEL = 'scripts/seeds/sp-motives.json';
+export const IMPLEMENT_SET_SEED_LABEL = 'scripts/seeds/sp-implement-sets.json';
 
 const SCRIPT_NAME = 'update-sp-data.mjs';
 const SOURCES =
@@ -183,6 +196,54 @@ export function generateMotivesTs(motives) {
     }
   }
 
+  lines.push('];', '');
+  return lines.join('\n');
+}
+
+export function generateImplementSetsTs(sets) {
+  const lines = [
+    ...banner(IMPLEMENT_SET_SEED_LABEL),
+    '',
+    '/** The piece name of a set in each Implement slot (slot ids from implements.ts). */',
+    'export interface SpImplementPieces {',
+    '  head: string;',
+    '  neck: string;',
+    '  secondary: string;',
+    '  accessory: string;',
+    '}',
+    '',
+    'export interface SpImplementSet {',
+    '  /** Hand-assigned kebab-case slug, frozen once committed — the stable key tracked slots and preferences use. */',
+    '  id: string;',
+    '  name: string;',
+    '  /** Short label for the card digest line. */',
+    '  shortName: string;',
+    '  pieces: SpImplementPieces;',
+    '  imageUrl: string;',
+    '}',
+    '',
+    'export const ALL_SP_IMPLEMENT_SETS: SpImplementSet[] = [',
+  ];
+
+  // The entry opens with `id` then `name`, which parseCatalogEntries reads back;
+  // the nested `pieces` object is indented deeper, so it is not counted.
+  const formatEntry = (s) =>
+    [
+      '  {',
+      `    id: '${s.id}',`,
+      `    name: ${jsStr(s.name)},`,
+      `    shortName: ${jsStr(s.shortName)},`,
+      '    pieces: {',
+      `      head: ${jsStr(s.pieces.head)},`,
+      `      neck: ${jsStr(s.pieces.neck)},`,
+      `      secondary: ${jsStr(s.pieces.secondary)},`,
+      `      accessory: ${jsStr(s.pieces.accessory)},`,
+      '    },',
+      `    imageUrl: '${s.imageUrl}',`,
+      '  },',
+    ].join('\n');
+
+  lines.push(...sets.map(formatEntry));
   lines.push('];', '');
   return lines.join('\n');
 }

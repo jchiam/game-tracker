@@ -1,4 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// A fixed Implement set catalog: the generated one is free to change under the tests.
+vi.mock('@/data/silver-palace/implementSets', async () => ({
+  ALL_SP_IMPLEMENT_SETS: (await import('@/test/spImplementSets')).SP_IMPLEMENT_SETS_FIXTURE,
+}));
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
@@ -57,6 +62,7 @@ vi.mock('@/data/silver-palace/motives', () => ({
 
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => `mug:${path}`,
+  getSpImplementSetIconUrl: (path: string) => `icon:${path}`,
 }));
 
 const baseCharacter: SpTrackedCharacter = {
@@ -77,6 +83,12 @@ const baseCharacter: SpTrackedCharacter = {
   motiveLevel: 1,
   motiveRank: 1,
   motivePreferences: [],
+  implementHead: null,
+  implementNeck: null,
+  implementSecondary: null,
+  implementAccessory: null,
+  implementSetPreferences: [],
+  implementComments: '',
 };
 
 const withMotive: SpTrackedCharacter = {
@@ -122,6 +134,7 @@ describe('CharacterCard', () => {
     onUpdateMotive: vi.fn(),
     onUpdateMotivePreferences: vi.fn(),
     onToggleFavorite: vi.fn(),
+    onOpenImplements: vi.fn(),
   };
 
   beforeEach(() => {
@@ -207,11 +220,26 @@ describe('CharacterCard', () => {
         el.textContent?.replace(/\d+ \/ \d+|P\d/g, '').trim(),
       );
 
-    it('is Level → Psyche → Motive → Preferred Motives without variants', async () => {
+    it('is Level → Psyche → Motive → Preferred Motives → Implements without variants', async () => {
       const user = userEvent.setup();
       const { container } = render(<CharacterCard {...defaultProps} />);
       await enterEditMode(user);
-      expect(labels(container)).toEqual(['Level', 'Psyche', 'Motive', 'Preferred Motives']);
+      expect(labels(container)).toEqual([
+        'Level',
+        'Psyche',
+        'Motive',
+        'Preferred Motives',
+        'Slots',
+      ]);
+      const groups = Array.from(container.querySelectorAll('.card-section-group-header'));
+      expect(groups.map((g) => g.textContent)).toEqual(['Implements']);
+      // The Implements group comes after every section outside it.
+      const preferred = Array.from(container.querySelectorAll('.section-header')).find((h) =>
+        h.textContent?.includes('Preferred Motives'),
+      )!;
+      expect(
+        Boolean(preferred.compareDocumentPosition(groups[0]) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
     });
 
     it('puts Avatar between Psyche and Motive with variants', async () => {
@@ -224,6 +252,7 @@ describe('CharacterCard', () => {
         'Avatar',
         'Motive',
         'Preferred Motives',
+        'Slots',
       ]);
     });
 
@@ -238,6 +267,190 @@ describe('CharacterCard', () => {
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       expect(follows(picker, level)).toBe(true);
       expect(follows(level, rank)).toBe(true);
+    });
+  });
+
+  describe('Implements', () => {
+    // Fixture catalog ids; short names Embers, Spoon and Grime.
+    const EMBERS = 'embers-and-flame';
+    const SPOON = 'born-with-a-silver-spoon';
+    const GRIME = 'city-grime-alliance';
+    const withImplements = (over: Partial<SpTrackedCharacter>): SpTrackedCharacter => ({
+      ...baseCharacter,
+      ...over,
+    });
+    const allEmbers = {
+      implementHead: EMBERS,
+      implementNeck: EMBERS,
+      implementSecondary: EMBERS,
+      implementAccessory: EMBERS,
+    };
+    const lines = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.game-card-static-line'));
+    const digestText = (container: HTMLElement) =>
+      lines(container)[1].textContent?.replace(/\s/g, ' ');
+    const cells = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll<HTMLElement>('.equip-slot-cell'));
+
+    describe('digest line', () => {
+      it('renders as the second summary line, below the Motive line', () => {
+        const { container } = render(<CharacterCard {...defaultProps} />);
+        expect(lines(container)).toHaveLength(2);
+      });
+
+      it('reads a complete set as its short name ×4', () => {
+        const { container } = render(
+          <CharacterCard {...defaultProps} character={withImplements(allEmbers)} />,
+        );
+        expect(digestText(container)).toBe('Embers ×4');
+      });
+
+      it('lists mixed sets by count, joined by a dot', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({
+              implementHead: SPOON,
+              implementNeck: GRIME,
+              implementSecondary: SPOON,
+            })}
+          />,
+        );
+        expect(digestText(container)).toBe('Spoon ×2 · Grime ×1');
+      });
+
+      it('renders a dimmed dash when nothing is equipped', () => {
+        const { container } = render(<CharacterCard {...defaultProps} />);
+        expect(lines(container)[1].querySelector('.no-implements')).toHaveTextContent('—');
+      });
+
+      it('shows #1 in full teal for the first preferred set complete', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({ ...allEmbers, implementSetPreferences: [EMBERS, SPOON] })}
+          />,
+        );
+        const badge = lines(container)[1].querySelector<HTMLElement>('.pref-match-badge')!;
+        expect(badge).toHaveTextContent('#1');
+        expect(badge.style.color).toBe('rgb(64, 200, 160)');
+      });
+
+      it('shows n/4 progress toward a preferred set, beside the dash when empty', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({ implementSetPreferences: [EMBERS] })}
+          />,
+        );
+        expect(lines(container)[1].querySelector('.pref-match-badge')).toHaveTextContent('0/4');
+      });
+
+      it('colours Off-build rust', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({ ...allEmbers, implementSetPreferences: [SPOON] })}
+          />,
+        );
+        const badge = lines(container)[1].querySelector<HTMLElement>('.pref-match-badge')!;
+        expect(badge).toHaveTextContent('Off-build');
+        expect(badge.style.color).toBe(getProgressStyle(0, 0, 1).color);
+      });
+
+      it('renders no badge without preferred sets', () => {
+        const { container } = render(
+          <CharacterCard {...defaultProps} character={withImplements(allEmbers)} />,
+        );
+        expect(lines(container)[1].querySelector('.pref-match-badge')).toBeNull();
+      });
+    });
+
+    describe('slot grid', () => {
+      it('shows set icons on filled slots and glyphs on empty ones, in slot order', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({ implementHead: EMBERS, implementNeck: SPOON })}
+          />,
+        );
+        const grid = cells(container);
+        expect(grid.map((c) => c.dataset.slot)).toEqual(['head', 'neck', 'secondary', 'accessory']);
+        expect(grid.map((c) => c.classList.contains('active'))).toEqual([true, true, false, false]);
+        expect(grid[0].querySelector('img')).toHaveAttribute(
+          'src',
+          'icon:/assets/silver-palace/implement-sets/embers-and-flame.webp',
+        );
+        expect(grid[2].querySelector('img')).toBeNull();
+        expect(grid[2].querySelector('.equip-slot-icon')).not.toBeNull();
+      });
+
+      it('titles each cell with the slot and, when filled, the set', () => {
+        const { container } = render(
+          <CharacterCard {...defaultProps} character={withImplements({ implementHead: EMBERS })} />,
+        );
+        expect(cells(container).map((c) => c.title)).toEqual([
+          'Head - Embers and Flame',
+          'Neck',
+          'Secondary Weapon',
+          'Accessory',
+        ]);
+      });
+
+      it('falls back to the active glyph when the icon fails to load', () => {
+        const { container } = render(
+          <CharacterCard {...defaultProps} character={withImplements({ implementHead: EMBERS })} />,
+        );
+        fireEvent.error(cells(container)[0].querySelector('img')!);
+        const cell = cells(container)[0];
+        expect(cell.querySelector('img')).toBeNull();
+        expect(cell.querySelector('.equip-slot-icon')).not.toBeNull();
+        expect(cell).toHaveClass('active');
+      });
+
+      it('shows a stale set id as an active glyph titled with the raw id', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({ implementAccessory: 'retired-set' })}
+          />,
+        );
+        const cell = cells(container)[3];
+        expect(cell).toHaveClass('active');
+        expect(cell.title).toBe('Accessory - retired-set');
+      });
+
+      it('opens the Implement editor on the clicked slot', async () => {
+        const user = userEvent.setup();
+        const { container } = render(<CharacterCard {...defaultProps} />);
+        await enterEditMode(user);
+        await user.click(cells(container)[3]);
+        expect(defaultProps.onOpenImplements).toHaveBeenCalledWith('rex', 'accessory');
+      });
+    });
+
+    describe('Target Build readout', () => {
+      it('shows preferred set badges in order, then the comments', () => {
+        const { container } = render(
+          <CharacterCard
+            {...defaultProps}
+            character={withImplements({
+              implementSetPreferences: [SPOON, EMBERS],
+              implementComments: 'crit first',
+            })}
+          />,
+        );
+        const readout = container.querySelector('.build-prefs-display')!;
+        expect(
+          Array.from(readout.querySelectorAll('.pref-stat-badge')).map((b) => b.textContent),
+        ).toEqual(['Born With a Silver Spoon', 'Embers and Flame']);
+        expect(readout.querySelector('.pref-comments-text')).toHaveTextContent('crit first');
+      });
+
+      it('is hidden with no preferred sets and no comments', () => {
+        const { container } = render(<CharacterCard {...defaultProps} />);
+        expect(container.querySelector('.build-prefs-display')).toBeNull();
+      });
     });
   });
 

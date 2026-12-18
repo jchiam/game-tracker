@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
+import type { SpTrackedCharacter } from '@/types';
 
 // The catalog is replaced with a fixture so the generated data file can change freely.
 const { catalog } = vi.hoisted(() => ({
@@ -101,6 +102,12 @@ function trackedFixture(index: number, overrides: Record<string, unknown>) {
     motiveLevel: 1,
     motiveRank: 1,
     motivePreferences: [],
+    implementHead: null,
+    implementNeck: null,
+    implementSecondary: null,
+    implementAccessory: null,
+    implementSetPreferences: [],
+    implementComments: '',
     ...overrides,
   };
 }
@@ -161,6 +168,12 @@ describe('useCharacters (sp)', () => {
     expect(tracked.motiveLevel).toBe(1);
     expect(tracked.motiveRank).toBe(1);
     expect(tracked.motivePreferences).toEqual([]);
+    expect(tracked.implementHead).toBeNull();
+    expect(tracked.implementNeck).toBeNull();
+    expect(tracked.implementSecondary).toBeNull();
+    expect(tracked.implementAccessory).toBeNull();
+    expect(tracked.implementSetPreferences).toEqual([]);
+    expect(tracked.implementComments).toBe('');
     expect(mockInsert).toHaveBeenCalledWith(mockSession.user.id, first.id);
   });
 
@@ -276,6 +289,110 @@ describe('useCharacters (sp)', () => {
     act(() => result.current.updateMotivePreferences(first.id, ['motive-b', 'motive-a']));
     act(() => result.current.updateMotivePreferences(first.id, ['motive-a', 'motive-b']));
     expect(result.current.trackedCharacters[0].motivePreferences).toEqual(['motive-a', 'motive-b']);
+  });
+
+  describe('Implements', () => {
+    const slots = (c: SpTrackedCharacter) => [
+      c.implementHead,
+      c.implementNeck,
+      c.implementSecondary,
+      c.implementAccessory,
+    ];
+
+    it('updateImplementSlot sets one slot and leaves the others unchanged', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementSlot(first.id, 'neck', 'set-a'));
+      expect(slots(result.current.trackedCharacters[0])).toEqual([null, 'set-a', null, null]);
+      expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', { implementNeck: 'set-a' });
+    });
+
+    it('updateImplementSlot clears a slot with null', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementSlot(first.id, 'head', 'set-a'));
+      act(() => result.current.updateImplementSlot(first.id, 'accessory', 'set-b'));
+      act(() => result.current.updateImplementSlot(first.id, 'head', null));
+      expect(slots(result.current.trackedCharacters[0])).toEqual([null, null, null, 'set-b']);
+      expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', { implementHead: null });
+    });
+
+    it('updateImplementSlot keeps a set id the catalog does not list', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementSlot(first.id, 'secondary', 'retired-set'));
+      expect(result.current.trackedCharacters[0].implementSecondary).toBe('retired-set');
+    });
+
+    it('updateImplementSetPreferences appends, reorders and removes', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementSetPreferences(first.id, ['set-a', 'set-b']));
+      expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', {
+        implementSetPreferences: ['set-a', 'set-b'],
+      });
+      act(() => result.current.updateImplementSetPreferences(first.id, ['set-b', 'set-a']));
+      expect(result.current.trackedCharacters[0].implementSetPreferences).toEqual([
+        'set-b',
+        'set-a',
+      ]);
+      act(() => result.current.updateImplementSetPreferences(first.id, ['set-a']));
+      expect(result.current.trackedCharacters[0].implementSetPreferences).toEqual(['set-a']);
+    });
+
+    it('updateImplementSetPreferences holds a duplicated id once', async () => {
+      const { result } = await setupWithCharacter();
+      act(() =>
+        result.current.updateImplementSetPreferences(first.id, ['set-a', 'set-b', 'set-a']),
+      );
+      expect(result.current.trackedCharacters[0].implementSetPreferences).toEqual([
+        'set-a',
+        'set-b',
+      ]);
+    });
+
+    it('updateImplementComments saves the text', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementComments(first.id, 'crit first'));
+      expect(result.current.trackedCharacters[0].implementComments).toBe('crit first');
+      expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', { implementComments: 'crit first' });
+    });
+
+    it('fillImplementSet fills empty slots in one write', async () => {
+      const { result } = await setupWithCharacter();
+      mockUpdate.mockClear();
+      act(() => result.current.fillImplementSet(first.id, 'set-a'));
+      expect(slots(result.current.trackedCharacters[0])).toEqual([
+        'set-a',
+        'set-a',
+        'set-a',
+        'set-a',
+      ]);
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      expect(mockUpdate).toHaveBeenCalledWith('new-db-id', {
+        implementHead: 'set-a',
+        implementNeck: 'set-a',
+        implementSecondary: 'set-a',
+        implementAccessory: 'set-a',
+      });
+    });
+
+    it('fillImplementSet replaces mixed slots', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.updateImplementSlot(first.id, 'head', 'set-b'));
+      act(() => result.current.updateImplementSlot(first.id, 'neck', 'set-c'));
+      act(() => result.current.fillImplementSet(first.id, 'set-a'));
+      expect(slots(result.current.trackedCharacters[0])).toEqual([
+        'set-a',
+        'set-a',
+        'set-a',
+        'set-a',
+      ]);
+    });
+
+    it('fillImplementSet queues no write when that set is already complete', async () => {
+      const { result } = await setupWithCharacter();
+      act(() => result.current.fillImplementSet(first.id, 'set-a'));
+      mockUpdate.mockClear();
+      act(() => result.current.fillImplementSet(first.id, 'set-a'));
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
   });
 
   it('toggleFavorite updates isFavorited', async () => {

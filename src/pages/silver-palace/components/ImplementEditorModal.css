@@ -1,0 +1,9 @@
+/* Silver Palace Implement editor — game-unique rules only; the slot cards,
+   tabs and body come from controls.css / Modal.css via EquipmentEditorShell. */
+
+/* Set Fill: one button per preferred set, wrapping on narrow modals. */
+.implement-fill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}

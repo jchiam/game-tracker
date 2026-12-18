@@ -2,6 +2,21 @@
 // downloaded source image and the webp uploaded to ImageKit.
 
 import sharp from 'sharp';
+import { parseReuploadFlags } from './pipeline.mjs';
+
+/**
+ * Which asset groups a run re-uploads, from the command line:
+ * `--reupload-characters`, `--reupload-motives`, `--reupload-implement-sets`,
+ * or `--reupload-all` for every group.
+ */
+export function reuploadModes(argv = process.argv.slice(2)) {
+  const { flags } = parseReuploadFlags(['characters', 'motives', 'implement-sets'], argv);
+  return {
+    characters: flags.characters,
+    motives: flags.motives,
+    implementSets: flags['implement-sets'],
+  };
+}
 
 /**
  * Returns the image as webp. With a `crop` (`{ left, top, width, height }` in

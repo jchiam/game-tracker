@@ -1,0 +1,210 @@
+[
+  {
+    "id": "born-with-a-silver-spoon",
+    "name": "Born With a Silver Spoon",
+    "shortName": "Spoon",
+    "pieces": {
+      "head": "Resplendent Crown",
+      "neck": "Jewelled Lustre",
+      "secondary": "Whispers Behind the Fan",
+      "accessory": "Noble by Birth"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/resplendent-crown.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "centuries-of-wisdom",
+    "name": "Centuries of Wisdom",
+    "shortName": "Wisdom",
+    "pieces": {
+      "head": "Truth Deduction Methods",
+      "neck": "Principles of Universal Motion",
+      "secondary": "Path to Scholarly Pursuits",
+      "accessory": "Celestial Roamings"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/truth-deduction-methods.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "city-grime-alliance",
+    "name": "City Grime Alliance",
+    "shortName": "Grime",
+    "pieces": {
+      "head": "Individual Struggles",
+      "neck": "At Home in the Storm",
+      "secondary": "Rousing Fanfare",
+      "accessory": "Breaking Stories"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/individual-struggles.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "cogs-of-the-city",
+    "name": "Cogs of the City",
+    "shortName": "Cogs",
+    "pieces": {
+      "head": "Non-Dustproof Dust Cap",
+      "neck": "Non-Absorbent Towel",
+      "secondary": "Non-Turnable Wrench",
+      "accessory": "Non-Insulated Lunch Box"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/non-dustproof-dust-cap.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "elitism",
+    "name": "Elitism",
+    "shortName": "Elitism",
+    "pieces": {
+      "head": "Age of Technology",
+      "neck": "Innovation-Led Future",
+      "secondary": "Industry of Glory",
+      "accessory": "Ultimate Efficiency"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/age-of-technology.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "embers-and-flame",
+    "name": "Embers and Flame",
+    "shortName": "Embers",
+    "pieces": {
+      "head": "Death Is Now the Phoenix' Nest",
+      "neck": "Eyes of Flickering Flame",
+      "secondary": "Soul-Shaking Blaze",
+      "accessory": "To Wait, or to Hope"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/death-is-now-the-phoenix-nest.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "flora-and-fate",
+    "name": "Flora and Fate",
+    "shortName": "Flora",
+    "pieces": {
+      "head": "Thorns of the Afflicted",
+      "neck": "Death and the Three Riddles",
+      "secondary": "Love Is a Rebellious Bird",
+      "accessory": "Tosca's Kiss"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/thorns-of-the-afflicted.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "hey-jack",
+    "name": "Hey, Jack",
+    "shortName": "Jack",
+    "pieces": {
+      "head": "The Blind Man",
+      "neck": "The Wisher",
+      "secondary": "The Debt Collector",
+      "accessory": "The Cheater"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/the-blind-man.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "hippocratic-oath",
+    "name": "Hippocratic Oath",
+    "shortName": "Oath",
+    "pieces": {
+      "head": "Inescapable Ailment",
+      "neck": "Rhythm of Life",
+      "secondary": "Sole Road to Recovery",
+      "accessory": "Trial of a Lifetime"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/inescapable-ailment.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "illusion-of-life",
+    "name": "Illusion of Life",
+    "shortName": "Illusion",
+    "pieces": {
+      "head": "Swirling Thoughts",
+      "neck": "Journey of the Argent Strand",
+      "secondary": "Time Cycle",
+      "accessory": "Conscious Echoes"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/swirling-thoughts.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "queens-divine-right",
+    "name": "Queen's Divine Right",
+    "shortName": "Queen",
+    "pieces": {
+      "head": "The Monarch as State",
+      "neck": "Fox's Cunning, Lion's Might",
+      "secondary": "Terror Over Adoration",
+      "accessory": "Fear Not Cruelty"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/the-monarch-as-state.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "retainers-code",
+    "name": "Retainer's Code",
+    "shortName": "Retainer",
+    "pieces": {
+      "head": "For a Tidy Dwelling",
+      "neck": "For a Secret Lock",
+      "secondary": "For a Peaceful Sleep",
+      "accessory": "For a Fine Afternoon"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/for-a-tidy-dwelling.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "seance-whispers",
+    "name": "Séance Whispers",
+    "shortName": "Séance",
+    "pieces": {
+      "head": "\"Save Me!\"",
+      "neck": "\"Where... Am I...?\"",
+      "secondary": "\"Judgement Awaits.\"",
+      "accessory": "\"Forgive Me...\""
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/save-me.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "the-hunter-and-the-hunted",
+    "name": "The Hunter and the Hunted",
+    "shortName": "Hunter",
+    "pieces": {
+      "head": "Hunter's Shadow",
+      "neck": "Drawing in the Net",
+      "secondary": "A Reckoning of Blood",
+      "accessory": "Winner Eats All"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/hunters-shadow.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "the-pre-argent-light",
+    "name": "The Pre-Argent Light",
+    "shortName": "Pre-Argent",
+    "pieces": {
+      "head": "Earth Bathed in Light",
+      "neck": "Cherished Teachings",
+      "secondary": "Compassion Enlightens All",
+      "accessory": "Fields of Abundance"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/earth-bathed-in-light.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  },
+  {
+    "id": "to-serve-and-protect",
+    "name": "To Serve and Protect",
+    "shortName": "Serve",
+    "pieces": {
+      "head": "Defender of Justice",
+      "neck": "Upholder of Order",
+      "secondary": "Crusher of Evil",
+      "accessory": "Eradicator of the Lawless"
+    },
+    "imageSource": "https://silverpalacegame.wiki/images/implements/defender-of-justice.webp",
+    "note": "Icon is the Head piece art (the wiki has no set emblem). Names from silverpalacegame.wiki; check against Prydwen or Fandom."
+  }
+]

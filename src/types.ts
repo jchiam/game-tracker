@@ -311,6 +311,14 @@ export interface SpTrackedCharacter extends SpCharacter {
   motiveRank: number; // 1–5 refinement rank (copies owned), shown as R1–R5
   /** Ordered ALL_SP_MOTIVES ids, highest priority first, no duplicates. */
   motivePreferences: string[];
+  /** Equipped Implement set per slot — ALL_SP_IMPLEMENT_SETS id, or null when the slot is empty. Set only; a piece is fixed by set and slot. */
+  implementHead: string | null;
+  implementNeck: string | null;
+  implementSecondary: string | null;
+  implementAccessory: string | null;
+  /** Ordered ALL_SP_IMPLEMENT_SETS ids, highest priority first, no duplicates. */
+  implementSetPreferences: string[];
+  implementComments: string;
 }
 
 /** Typed partial update for a Silver Palace tracked character row (camelCase keys). */
@@ -322,6 +330,12 @@ export interface SpCharacterPatch {
   motiveLevel?: number;
   motiveRank?: number;
   motivePreferences?: string[];
+  implementHead?: string | null;
+  implementNeck?: string | null;
+  implementSecondary?: string | null;
+  implementAccessory?: string | null;
+  implementSetPreferences?: string[];
+  implementComments?: string;
   isFavorited?: boolean;
 }
 

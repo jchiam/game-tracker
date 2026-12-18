@@ -1,5 +1,11 @@
+import { useState } from 'react';
 import type { SpMotivePatch, SpTrackedCharacter } from '@/types';
 import { ALL_SP_MOTIVES } from '@/data/silver-palace/motives';
+import {
+  SP_IMPLEMENT_SLOT_GLYPHS,
+  SP_IMPLEMENT_SLOT_LABELS,
+  type SpImplementSlot,
+} from '@/data/silver-palace/implements';
 import { GameBadge } from '@/components/GameBadge';
 import { GameCardShell } from '@/components/GameCardShell';
 import { LevelSlider } from '@/components/LevelSlider';
@@ -9,6 +15,7 @@ import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
 import { getProgressStyle } from '@/utils/progressGradient';
+import { getSpImplementSetIconUrl } from '@/lib/imagekit';
 import {
   SP_MAX_LEVEL,
   SP_MAX_PSYCHE,
@@ -25,6 +32,15 @@ import {
 } from '@/pages/silver-palace/components/characterBadges';
 import { resolveCharacterImage } from '@/pages/silver-palace/components/characterImage';
 import { resolveMotiveRank } from '@/pages/silver-palace/components/motiveMatch';
+import {
+  findImplementSet,
+  formatImplementMatch,
+  implementDigest,
+  implementMatchProgress,
+  implementSlots,
+  resolveImplementMatch,
+  type ImplementSlotState,
+} from '@/pages/silver-palace/components/implementMatch';
 import { sortMotivesForDisplay } from '@/pages/silver-palace/components/motiveSort';
 import '@/pages/silver-palace/components/CharacterCard.css';
 
@@ -52,6 +68,8 @@ interface CharacterCardProps {
   onUpdateMotive: (id: string, patch: SpMotivePatch) => void;
   onUpdateMotivePreferences: (id: string, preferences: string[]) => void;
   onToggleFavorite: (id: string, value: boolean) => void;
+  /** Opens the Implement editor anchored to slot. */
+  onOpenImplements: (id: string, slot: SpImplementSlot) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
@@ -67,6 +85,7 @@ export function CharacterCard({
   onUpdateMotive,
   onUpdateMotivePreferences,
   onToggleFavorite,
+  onOpenImplements,
   onEditCommit,
   autoEdit,
 }: CharacterCardProps) {
@@ -109,6 +128,19 @@ export function CharacterCard({
       : getProgressStyle(prefCount - matchRank, 0, prefCount);
   const matchLabel = matchRank === null ? 'Off-build' : `#${matchRank + 1}`;
 
+  // Implements: the set digest and its badge against the preferred sets.
+  const digest = implementDigest(character);
+  const implementMatch = resolveImplementMatch(character);
+  const implementMatchPs = implementMatch
+    ? getProgressStyle(
+        ...implementMatchProgress(implementMatch, character.implementSetPreferences.length),
+      )
+    : null;
+  const equippedColor = getProgressStyle(1, 0, 1).color;
+  const emptyColor = getProgressStyle(0, 0, 1).color;
+  const hasImplementTarget =
+    character.implementSetPreferences.length > 0 || character.implementComments !== '';
+
   // Investment chips share the cross-game rust→teal gradient.
   const levelPs = getProgressStyle(character.level, 1, SP_MAX_LEVEL);
   const psychePs = getProgressStyle(character.psyche, 0, SP_MAX_PSYCHE);
@@ -150,7 +182,8 @@ export function CharacterCard({
           />
         </>
       }
-      summaryLine={
+      summaryLine={[
+        // Line 1: Motive readout.
         <>
           {character.motiveId ? (
             <>
@@ -178,8 +211,32 @@ export function CharacterCard({
               {matchLabel}
             </span>
           )}
-        </>
-      }
+        </>,
+        // Line 2: Implement set digest — always rendered so collapsed heights stay uniform.
+        <>
+          {digest.length > 0 ? (
+            digest.map((g, i) => (
+              <span key={g.setId} style={{ color: equippedColor }}>
+                {i > 0 && <>&nbsp;&middot;&nbsp;</>}
+                {g.label} ×{g.count}
+              </span>
+            ))
+          ) : (
+            <span className="no-implements" style={{ color: emptyColor }}>
+              &mdash;
+            </span>
+          )}
+          {implementMatch && implementMatchPs && (
+            <span
+              className="pref-match-badge"
+              style={{ color: implementMatchPs.color, borderColor: implementMatchPs.borderColor }}
+              title="Equipped Implements vs preferred sets"
+            >
+              {formatImplementMatch(implementMatch)}
+            </span>
+          )}
+        </>,
+      ]}
       editBody={
         <>
           <ProgressSection label="Level" value={`${character.level} / ${SP_MAX_LEVEL}`}>
@@ -253,8 +310,86 @@ export function CharacterCard({
               addLabel="+ Add Motive"
             />
           </ProgressSection>
+
+          {/* ── Implements (slot grid + Target Build) ───────── */}
+          <div className="card-section-group">
+            <div className="card-section-group-header">Implements</div>
+
+            <ProgressSection label="Slots">
+              <div className="equip-slot-grid">
+                {implementSlots(character).map((state) => (
+                  <ImplementSlotCell
+                    // Keyed by set too, so a new set retries its icon after a failed one.
+                    key={`${state.slot}:${state.setId ?? ''}`}
+                    state={state}
+                    onClick={() => onOpenImplements(character.id, state.slot)}
+                  />
+                ))}
+              </div>
+            </ProgressSection>
+
+            {hasImplementTarget && (
+              <ProgressSection label="Target Build" className="build-prefs-display">
+                <div className="prefs-display-grid">
+                  {character.implementSetPreferences.length > 0 && (
+                    <div className="pref-display-row">
+                      <span className="pref-display-label">Sets</span>
+                      <div className="pref-display-chain">
+                        {character.implementSetPreferences.map((setId) => (
+                          <span key={setId} className="pref-stat-badge">
+                            {findImplementSet(setId)?.name ?? setId}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {character.implementComments && (
+                    <div className="pref-display-row build-comments-row">
+                      <div className="pref-comments-text">{character.implementComments}</div>
+                    </div>
+                  )}
+                </div>
+              </ProgressSection>
+            )}
+          </div>
         </>
       }
     />
+  );
+}
+
+interface ImplementSlotCellProps {
+  state: ImplementSlotState;
+  onClick: () => void;
+}
+
+/**
+ * One cell of the Implement slot grid: the set icon when the slot holds a
+ * catalog set, the slot glyph otherwise. A set icon that fails to load falls
+ * back to the glyph, still in the active state.
+ */
+function ImplementSlotCell({ state, onClick }: ImplementSlotCellProps) {
+  const { slot, setId, set } = state;
+  const [imageFailed, setImageFailed] = useState(false);
+  const label = SP_IMPLEMENT_SLOT_LABELS[slot];
+  const title = setId === null ? label : `${label} - ${set?.name ?? setId}`;
+  return (
+    <div
+      className={`equip-slot-cell ${setId !== null ? 'active' : ''}`}
+      title={title}
+      data-slot={slot}
+      onClick={onClick}
+    >
+      {set && !imageFailed ? (
+        <img
+          src={getSpImplementSetIconUrl(set.imageUrl)}
+          alt={set.name}
+          className="equip-slot-img"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <span className="equip-slot-icon">{SP_IMPLEMENT_SLOT_GLYPHS[slot]}</span>
+      )}
+    </div>
   );
 }

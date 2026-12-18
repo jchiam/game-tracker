@@ -4,18 +4,23 @@ import {
   assertNoRemovals,
   byRarityThenName,
   characterAssets,
+  implementSetAssets,
   missingIds,
   motiveAssets,
   toCatalogCharacters,
+  toCatalogImplementSets,
   toCatalogMotives,
   validateCharacterSeed,
+  validateImplementSetSeed,
   validateMotiveSeed,
 } from './sp-seeds.mjs';
 import characterSeed from '../seeds/sp-characters.json';
 import motiveSeed from '../seeds/sp-motives.json';
+import implementSetSeed from '../seeds/sp-implement-sets.json';
 
 const CHARACTERS = 'sp-characters.json';
 const MOTIVES = 'sp-motives.json';
+const SETS = 'sp-implement-sets.json';
 
 const character = (over) => ({
   id: 'new-face',
@@ -43,12 +48,22 @@ const motive = (over) => ({
   imageSource: null,
   ...over,
 });
+const pieces = { head: 'Hat', neck: 'Chain', secondary: 'Fan', accessory: 'Ring' };
+const implementSet = (over) => ({
+  id: 'new-set',
+  name: 'New Set',
+  shortName: 'New',
+  pieces,
+  imageSource: 'https://example.com/hat.webp',
+  ...over,
+});
 const crop = { left: 10, top: 20, width: 300, height: 400 };
 
 const paths = {
   character: (id) => `/assets/c/${id}.webp`,
   variant: (id, variantId) => `/assets/c/${id}--${variantId}.webp`,
   motive: (id) => `/assets/m/${id}.webp`,
+  implementSet: (id) => `/assets/s/${id}.webp`,
 };
 
 describe('validateCharacterSeed', () => {
@@ -197,6 +212,75 @@ describe('validateMotiveSeed', () => {
   });
 });
 
+describe('validateImplementSetSeed', () => {
+  it('normalises an entry, with no rarity, dropping the note', () => {
+    expect(
+      validateImplementSetSeed(
+        [implementSet({ note: 'x', shortName: ' New ', pieces: { ...pieces, head: ' Hat ' } })],
+        { label: SETS },
+      ),
+    ).toEqual([
+      {
+        id: 'new-set',
+        name: 'New Set',
+        shortName: 'New',
+        pieces,
+        imageSource: 'https://example.com/hat.webp',
+        crop: null,
+      },
+    ]);
+  });
+
+  it('keeps a crop and a null image', () => {
+    const [entry] = validateImplementSetSeed([implementSet({ crop, imageSource: null })], {
+      label: SETS,
+    });
+    expect(entry).toMatchObject({ crop, imageSource: null });
+  });
+
+  it('rejects a seed that is not an array', () => {
+    expect(() => validateImplementSetSeed({}, { label: SETS })).toThrow(
+      'sp-implement-sets.json: seed must be a JSON array',
+    );
+  });
+
+  it.each([
+    ['a missing id', { id: undefined }, 'missing required field "id"'],
+    ['a missing name', { name: '' }, 'missing required field "name"'],
+    ['a missing shortName', { shortName: undefined }, 'missing required field "shortName"'],
+    ['an empty shortName', { shortName: '  ' }, 'missing required field "shortName"'],
+    ['missing pieces', { pieces: undefined }, 'missing required field "pieces"'],
+    ['an id that is not kebab-case', { id: 'New_Set' }, 'id must be a kebab-case slug'],
+    [
+      'pieces lacking a slot',
+      { pieces: { head: 'Hat', neck: 'Chain', secondary: 'Fan' } },
+      'pieces must hold exactly head, neck, secondary, accessory',
+    ],
+    ['pieces with an extra key', { pieces: { ...pieces, belt: 'Belt' } }, 'pieces must hold'],
+    ['a piece with an empty name', { pieces: { ...pieces, neck: ' ' } }, 'pieces must hold'],
+    ['pieces given as a list', { pieces: ['Hat', 'Chain', 'Fan', 'Ring'] }, 'pieces must hold'],
+    ['a non-https image', { imageSource: 'http://example.com/a.webp' }, 'imageSource must be'],
+    ['a missing imageSource', { imageSource: undefined }, 'imageSource must be an https URL'],
+    ['a malformed crop', { crop: { left: 0 } }, 'crop must be { left, top'],
+  ])('rejects an entry with %s, naming the seed and entry', (_what, over, message) => {
+    const entry = implementSet(over);
+    if (over.pieces === undefined && 'pieces' in over) delete entry.pieces;
+    if (over.imageSource === undefined && 'imageSource' in over) delete entry.imageSource;
+    expect(() => validateImplementSetSeed([entry], { label: SETS })).toThrow(
+      /^sp-implement-sets\.json entry 0/,
+    );
+    expect(() => validateImplementSetSeed([entry], { label: SETS })).toThrow(message);
+  });
+
+  it('rejects a duplicate id', () => {
+    expect(() =>
+      validateImplementSetSeed([implementSet(), implementSet({ name: 'Other' })], {
+        label: SETS,
+      }),
+    ).toThrow('sp-implement-sets.json entry 1 (new-set): duplicate id');
+  });
+});
+
 describe('removal guard', () => {
   const existing = [{ id: 'alf' }, { id: 'rex' }, { id: 'feys' }];
   const next = [{ id: 'rex' }, { id: 'susan' }];
@@ -310,6 +394,36 @@ describe('catalog mapping', () => {
     ]);
   });
 
+  it('maps Implement sets to catalog entries by name, with asset paths', () => {
+    const seed = validateImplementSetSeed(
+      [implementSet({ id: 'zeta', name: 'Zeta', crop }), implementSet()],
+      { label: SETS },
+    );
+    expect(toCatalogImplementSets(seed, paths)).toEqual([
+      {
+        id: 'new-set',
+        name: 'New Set',
+        shortName: 'New',
+        pieces,
+        imageUrl: '/assets/s/new-set.webp',
+      },
+      { id: 'zeta', name: 'Zeta', shortName: 'New', pieces, imageUrl: '/assets/s/zeta.webp' },
+    ]);
+  });
+
+  it('lists each Implement set icon as an asset', () => {
+    const seed = validateImplementSetSeed([implementSet({ crop })], { label: SETS });
+    expect(implementSetAssets(seed, paths)).toEqual([
+      {
+        id: 'new-set',
+        localPath: '/assets/s/new-set.webp',
+        label: 'Icon for Implement set New Set (new-set)',
+        imageSource: 'https://example.com/hat.webp',
+        crop,
+      },
+    ]);
+  });
+
   it('lists each Motive as an asset, with a null source when none is known', () => {
     const seed = validateMotiveSeed([motive()], { label: MOTIVES });
     expect(motiveAssets(seed, paths)).toEqual([
@@ -349,6 +463,13 @@ describe('committed seeds', () => {
     ]);
     expect(detective.imageSource).toBe(detective.variants[0].imageSource);
     expect(detective.crop).toEqual(detective.variants[0].crop);
+  });
+
+  it('hold 16 valid Implement sets with unique ids and short names', () => {
+    const sets = validateImplementSetSeed(implementSetSeed, { label: SETS });
+    expect(sets).toHaveLength(16);
+    expect(new Set(sets.map((s) => s.id)).size).toBe(16);
+    expect(new Set(sets.map((s) => s.shortName)).size).toBe(16);
   });
 
   it('leave Combat Style unset on every character', () => {
