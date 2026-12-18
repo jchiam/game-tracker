@@ -1,6 +1,6 @@
 import type { R1999TrackedArcanist } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import {
   R1999_MAX_EUPHORIA,
   R1999_MAX_LEVEL,
@@ -25,7 +25,7 @@ export const R1999_GAP_RULES: GapRule<R1999TrackedArcanist>[] = [
     R1999_MAX_EUPHORIA,
     (a) => a.hasEuphoria,
   ),
-  flagGap('psychube', 'No Psychube', (a) => a.psychubeName !== null),
+  equipGap('psychube', 'No Psychube', (a) => a.psychubeName !== null),
   levelGap(
     'psychubeLevel',
     'Psychube Lv',

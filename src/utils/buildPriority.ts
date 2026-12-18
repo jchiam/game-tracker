@@ -1,5 +1,13 @@
 import type { InlineIcon, Party } from '@/types';
-import { getScoreGrade } from '@/utils/scoring';
+import { getScoreGrade, SCORE_GRADES } from '@/utils/scoring';
+import { EQUIPMENT_SCORE_PASS_GRADE } from '@/config/thresholds';
+
+/**
+ * How an open gap can be worked on (Gap Kind in CONTEXT.md): `finite` closes
+ * after a bounded amount of farming, `rng` is farmable but open-ended, and
+ * `blocked` cannot be farmed (nothing equipped, or a rung behind a Gate Item).
+ */
+export type GapKind = 'finite' | 'rng' | 'blocked';
 
 /**
  * One unit of unfinished investment a game declares for its tracked entity
@@ -15,6 +23,19 @@ export interface GapRule<TEntity> {
   label: (entity: TEntity) => string;
   /** Gate item icon while the entity sits at a rung behind a rare item. */
   icon?: (entity: TEntity) => InlineIcon | undefined;
+  /**
+   * Gap Kind for the entity. Omitted: `blocked` while `icon` returns a gate
+   * item icon, otherwise `finite`.
+   */
+  kind?: (entity: TEntity) => GapKind;
+}
+
+/**
+ * Resolves a rule's Gap Kind for an entity: the declared kind, else `blocked`
+ * while the rule shows a gate item icon, else `finite`.
+ */
+export function gapKind<TEntity>(rule: GapRule<TEntity>, entity: TEntity): GapKind {
+  return rule.kind?.(entity) ?? (rule.icon?.(entity) ? 'blocked' : 'finite');
 }
 
 /** Minimum shape the Build Priority derivation needs from a tracked entity. */
@@ -34,6 +55,7 @@ export const PRIORITY_TIERS: readonly PriorityTier[] = ['S+', 'S', 'A', 'B', nul
 export interface PriorityGap {
   id: string;
   label: string;
+  kind: GapKind;
   icon?: InlineIcon;
 }
 
@@ -96,7 +118,12 @@ export function buildPriority<TEntity extends PriorityEntity>(
       .filter((rule) => rule.isOpen(entity))
       .map((rule) => {
         const icon = rule.icon?.(entity);
-        return { id: rule.id, label: rule.label(entity), ...(icon ? { icon } : {}) };
+        return {
+          id: rule.id,
+          label: rule.label(entity),
+          kind: gapKind(rule, entity),
+          ...(icon ? { icon } : {}),
+        };
       });
     if (gaps.length === 0) continue;
     buckets[membership.rank].push({
@@ -125,11 +152,55 @@ export function buildPriority<TEntity extends PriorityEntity>(
   return groups;
 }
 
+/** One row of the Grind Brief: a priority row cut down to its farmable gaps. */
+export interface GrindBriefRow<TEntity> {
+  entity: TEntity;
+  tier: PriorityTier;
+  /** Open gaps that can be farmed (`finite` or `rng`), in rule order; never empty. */
+  gaps: PriorityGap[];
+}
+
+/** Rows the Grind Brief shows unless told otherwise. */
+export const GRIND_BRIEF_LIMIT = 3;
+
+/**
+ * Grind Brief derivation (CONTEXT.md) over `buildPriority` output: drops
+ * blocked gaps and the rows left with none, then orders inside each tier by
+ * finite work before score-only work, farmable-gap count ascending, favorites
+ * first, then name, and keeps the first `limit` rows. Tier order is the
+ * groups' own. Pure, like the derivation it reads.
+ */
+export function buildGrindBrief<TEntity extends PriorityEntity>(
+  groups: PriorityGroup<TEntity>[],
+  limit: number = GRIND_BRIEF_LIMIT,
+): GrindBriefRow<TEntity>[] {
+  const hasFinite = (row: GrindBriefRow<TEntity>) => row.gaps.some((g) => g.kind === 'finite');
+  return groups
+    .flatMap((group) =>
+      group.rows
+        .map((row) => ({
+          entity: row.entity,
+          tier: row.tier,
+          gaps: row.gaps.filter((gap) => gap.kind !== 'blocked'),
+        }))
+        .filter((row) => row.gaps.length > 0)
+        .sort(
+          (a, b) =>
+            Number(hasFinite(b)) - Number(hasFinite(a)) ||
+            a.gaps.length - b.gaps.length ||
+            Number(b.entity.isFavorited) - Number(a.entity.isFavorited) ||
+            a.entity.name.localeCompare(b.entity.name),
+        ),
+    )
+    .slice(0, limit);
+}
+
 /**
  * Helpers for the common rule shapes, so a game's rule list reads as a table.
  * `levelGap`: open while the value is below its cap; `scoreGap`: open while
- * the equipment grade is below S; `flagGap`: open while a boolean investment
- * is not done.
+ * the equipment grade is below the pass grade (kind `rng`); `flagGap`: open while a
+ * boolean investment is not done; `equipGap`: open while a slot holds nothing
+ * (kind `blocked`).
  */
 export function levelGap<TEntity>(
   id: string,
@@ -147,8 +218,9 @@ export function levelGap<TEntity>(
 }
 
 /**
- * Equipment-score rule: open while the grade is below the top grade (S),
- * closed when no score can be computed (negative sentinel — no build
+ * Equipment-score rule: open while the grade is below the equipment pass
+ * grade (`EQUIPMENT_SCORE_PASS_GRADE` in `src/config/thresholds.ts`), closed
+ * at that grade or better and when no score can be computed (negative sentinel — no build
  * preferences or nothing equipped).
  */
 export function scoreGap<TEntity>(
@@ -160,9 +232,13 @@ export function scoreGap<TEntity>(
     id,
     isOpen: (entity) => {
       const grade = getScoreGrade(score(entity));
-      return grade !== '' && grade !== 'S';
+      return (
+        grade !== '' &&
+        SCORE_GRADES.indexOf(grade) > SCORE_GRADES.indexOf(EQUIPMENT_SCORE_PASS_GRADE)
+      );
     },
     label: (entity) => `${name} ${getScoreGrade(score(entity))}`,
+    kind: () => 'rng',
   };
 }
 
@@ -172,4 +248,16 @@ export function flagGap<TEntity>(
   done: (entity: TEntity) => boolean,
 ): GapRule<TEntity> {
   return { id, isOpen: (entity) => !done(entity), label: () => label };
+}
+
+/**
+ * Missing-equipment rule: open while the slot holds nothing. Blocked — an
+ * item has to be obtained and equipped, which no amount of farming does.
+ */
+export function equipGap<TEntity>(
+  id: string,
+  label: string,
+  equipped: (entity: TEntity) => boolean,
+): GapRule<TEntity> {
+  return { id, isOpen: (entity) => !equipped(entity), label: () => label, kind: () => 'blocked' };
 }

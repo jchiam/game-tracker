@@ -7,6 +7,7 @@ import { AddCombatantModal } from './components/AddCombatantModal';
 import { FragmentEditorModal } from './components/FragmentEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { CZN_PRIORITY_CONFIG } from '@/pages/chaos-zero-nightmare/priorityGaps';
 import { calculateCznBuildScore } from '@/utils/cznBuildScore';
@@ -262,6 +263,17 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={CZN_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedCombatants}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

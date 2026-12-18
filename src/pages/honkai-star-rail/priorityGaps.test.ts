@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lets a test pin the equipment score; null keeps the real scorer.
+const pinned = vi.hoisted(() => ({ score: null as number | null }));
+vi.mock('@/utils/buildScore', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/buildScore')>();
+  return {
+    ...real,
+    calculateBuildScore: (...args: Parameters<typeof real.calculateBuildScore>) =>
+      pinned.score ?? real.calculateBuildScore(...args),
+  };
+});
+
+import { gapKind } from '@/utils/buildPriority';
 import { HSR_GAP_RULES as RULES, HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
 import type { HsrTrackedCharacter as T } from '@/types';
 
@@ -48,5 +61,33 @@ describe('HSR gap rules', () => {
   it('resolves a face image and names the Parties tab', () => {
     expect(HSR_PRIORITY_CONFIG.resolveImage(make())).toContain('acheron.webp');
     expect(HSR_PRIORITY_CONFIG.nouns.partiesTab).toBe('Parties');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      traces: 'finite',
+      lightCone: 'blocked',
+      lightConeLevel: 'finite',
+      relics: 'rng',
+    });
+  });
+
+  describe('equipment pass grade', () => {
+    afterEach(() => {
+      pinned.score = null;
+    });
+
+    it('opens no score gap at grade A or better', () => {
+      pinned.score = 70;
+      expect(open(make())).not.toContain('relics');
+      pinned.score = 95;
+      expect(open(make())).not.toContain('relics');
+    });
+
+    it('opens the score gap below grade A', () => {
+      pinned.score = 69;
+      expect(open(make())).toContain('relics');
+    });
   });
 });

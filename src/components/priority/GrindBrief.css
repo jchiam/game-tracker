@@ -1,0 +1,79 @@
+/* ─── Grind Brief ────────────────────────────────────────────────── */
+/* Landing-view strip above the roster grid. Rows reuse the canonical
+   `.priority-row` / `.priority-face` / `.priority-main` / `.priority-gaps`
+   rules from PriorityView.css; only the strip chrome and the inline tier
+   badge are declared here. Tier colours come from party.css. */
+
+.grind-brief {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xl);
+}
+
+.grind-brief-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
+.grind-brief-title {
+  margin: 0;
+  font-size: var(--typography-font-size-sm);
+  font-weight: var(--typography-font-weight-extrabold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.grind-brief-more {
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-dim);
+  transition: color var(--transition-fast);
+}
+
+.grind-brief-more:hover,
+.grind-brief-more:focus-visible {
+  color: var(--color-brand-primary);
+}
+
+.grind-brief-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grind-brief-row {
+  height: 100%;
+}
+
+.grind-brief-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.grind-brief-tier {
+  flex: 0 0 auto;
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-extrabold);
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 640px) {
+  .grind-brief {
+    margin-bottom: var(--spacing-md);
+  }
+
+  /* One row per line on a phone: PriorityView's wrap rule is not wanted here. */
+  .grind-brief-row {
+    flex-wrap: nowrap;
+  }
+}

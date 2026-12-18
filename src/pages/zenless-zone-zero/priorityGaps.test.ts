@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lets a test pin the equipment score; null keeps the real scorer.
+const pinned = vi.hoisted(() => ({ score: null as number | null }));
+vi.mock('@/utils/zzzBuildScore', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/zzzBuildScore')>();
+  return {
+    ...real,
+    calculateZzzBuildScore: (...args: Parameters<typeof real.calculateZzzBuildScore>) =>
+      pinned.score ?? real.calculateZzzBuildScore(...args),
+  };
+});
+
+import { gapKind } from '@/utils/buildPriority';
 import {
   ZZZ_GAP_RULES as RULES,
   ZZZ_PRIORITY_CONFIG,
@@ -60,5 +73,40 @@ describe('ZZZ gap rules', () => {
 
   it('resolves a face image', () => {
     expect(ZZZ_PRIORITY_CONFIG.resolveImage(make())).toContain('1011.webp');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      coreSkill: 'finite',
+      skills: 'finite',
+      wEngine: 'blocked',
+      wEngineLevel: 'finite',
+      discs: 'rng',
+    });
+  });
+
+  it('blocks the pass-gated skill rung and keeps the other rungs finite', () => {
+    const rule = RULES.find((r) => r.id === 'skills')!;
+    expect(gapKind(rule, make({ skillProgress: 1 }))).toBe('blocked');
+    expect(gapKind(rule, make({ skillProgress: 0 }))).toBe('finite');
+  });
+
+  describe('equipment pass grade', () => {
+    afterEach(() => {
+      pinned.score = null;
+    });
+
+    it('opens no score gap at grade A or better', () => {
+      pinned.score = 70;
+      expect(open(make())).not.toContain('discs');
+      pinned.score = 95;
+      expect(open(make())).not.toContain('discs');
+    });
+
+    it('opens the score gap below grade A', () => {
+      pinned.score = 69;
+      expect(open(make())).toContain('discs');
+    });
   });
 });

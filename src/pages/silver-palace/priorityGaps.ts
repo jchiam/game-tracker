@@ -1,6 +1,6 @@
 import type { SpTrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import { SP_MAX_LEVEL, SP_MOTIVE_MAX_LEVEL } from '@/hooks/silver-palace/characterLimits';
 import { getMugshotUrl } from '@/lib/imagekit';
 import { resolveCharacterImage } from '@/pages/silver-palace/components/characterImage';
@@ -27,6 +27,8 @@ const implementSetGap: GapRule<SpTrackedCharacter> = {
     const match = resolveImplementMatch(c);
     return match === null ? 'Set' : `Set ${formatImplementMatch(match)}`;
   },
+  // Farmable but open-ended, like an equipment score: the right set is a drop.
+  kind: () => 'rng',
 };
 
 /**
@@ -35,7 +37,7 @@ const implementSetGap: GapRule<SpTrackedCharacter> = {
  */
 export const SP_GAP_RULES: GapRule<SpTrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, SP_MAX_LEVEL),
-  flagGap('motive', 'No Motive', (c) => c.motiveId !== null),
+  equipGap('motive', 'No Motive', (c) => c.motiveId !== null),
   levelGap(
     'motiveLevel',
     'Motive Lv',

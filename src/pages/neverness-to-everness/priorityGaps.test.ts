@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lets a test pin the equipment score; null keeps the real scorer.
+const pinned = vi.hoisted(() => ({ score: null as number | null }));
+vi.mock('@/utils/cartridgeScoring', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/cartridgeScoring')>();
+  return {
+    ...real,
+    calculateCartridgeScore: (...args: Parameters<typeof real.calculateCartridgeScore>) =>
+      pinned.score ?? real.calculateCartridgeScore(...args),
+  };
+});
+
+import { gapKind } from '@/utils/buildPriority';
 import {
   N2E_GAP_RULES as RULES,
   N2E_PRIORITY_CONFIG,
@@ -63,5 +76,35 @@ describe('N2E gap rules', () => {
   it('resolves a face image and names the Lineups tab', () => {
     expect(N2E_PRIORITY_CONFIG.resolveImage(make())).toContain('baicang.webp');
     expect(N2E_PRIORITY_CONFIG.nouns.partiesTab).toBe('Lineups');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      modules: 'finite',
+      arc: 'blocked',
+      arcLevel: 'finite',
+      cartridge: 'blocked',
+      cartridgeLevel: 'finite',
+      cartridgeScore: 'rng',
+    });
+  });
+
+  describe('equipment pass grade', () => {
+    afterEach(() => {
+      pinned.score = null;
+    });
+
+    it('opens no score gap at grade A or better', () => {
+      pinned.score = 70;
+      expect(open(make())).not.toContain('cartridgeScore');
+      pinned.score = 95;
+      expect(open(make())).not.toContain('cartridgeScore');
+    });
+
+    it('opens the score gap below grade A', () => {
+      pinned.score = 69;
+      expect(open(make())).toContain('cartridgeScore');
+    });
   });
 });

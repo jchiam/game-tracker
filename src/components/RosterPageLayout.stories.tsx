@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { RosterPageLayout } from './RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
+import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { levelGap, scoreGap } from '@/utils/buildPriority';
 import type { RosterViewFilterRow, RosterViewFilters } from '@/hooks/useRosterView';
 import { getItemIconUrl } from '@/lib/imagekit';
 import type { Session } from '@supabase/supabase-js';
@@ -13,6 +16,31 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+interface BriefUnit {
+  id: string;
+  name: string;
+  isFavorited: boolean;
+  level: number;
+  score: number;
+}
+
+const briefUnits: BriefUnit[] = [
+  { id: 'acheron', name: 'Acheron', isFavorited: false, level: 70, score: 95 },
+  { id: 'aglaea', name: 'Aglaea', isFavorited: false, level: 80, score: 60 },
+  { id: 'robin', name: 'Robin', isFavorited: false, level: 60, score: 40 },
+];
+
+const briefConfig: PriorityViewConfig<BriefUnit> = {
+  rules: [
+    levelGap('level', 'Lv', (u) => u.level, 80),
+    scoreGap('relics', 'Relics', (u) => u.score),
+  ],
+  // Inline placeholder so the story needs no CDN art.
+  resolveImage: () =>
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' fill='%23555'/%3E%3C/svg%3E",
+  nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
+};
 
 const mockSession = {
   access_token: 'mock-token',
@@ -186,6 +214,35 @@ export const NoMatches: Story = {
 export const RosterActive: Story = {
   args: {
     ...baseArgs,
+  },
+};
+
+/**
+ * The `brief` slot (Grind Brief) above the roster cards. The layout hides it
+ * on any other view, in every load state, and while a search or filter is on.
+ */
+export const WithGrindBrief: Story = {
+  args: {
+    ...baseArgs,
+    brief: (
+      <GrindBrief
+        config={briefConfig}
+        parties={[
+          {
+            id: 'abyss',
+            profileId: 'p',
+            name: 'Abyss',
+            notes: null,
+            tier: 'S+',
+            members: briefUnits.map((u, slotIndex) => ({ entityId: u.id, slotIndex })),
+            createdAt: '',
+          },
+        ]}
+        entities={briefUnits}
+        onOpenEntity={fn()}
+        onOpenPriority={fn()}
+      />
+    ),
   },
 };
 

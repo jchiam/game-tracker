@@ -509,6 +509,11 @@ describe('N2ePage Priority view', () => {
     const tabs = [...document.querySelectorAll('.view-btn')].map((b) => b.textContent);
     expect(tabs).toEqual(['Roster', 'Lineups', 'Priority']);
 
+    // Landing view: the Grind Brief names the same entity above the roster cards.
+    const brief = document.querySelector('.grind-brief')!;
+    expect(brief).toHaveTextContent('Priority Entity');
+    expect(brief.querySelectorAll('.stat-chip').length).toBeGreaterThan(0);
+
     fireEvent.click(screen.getByRole('button', { name: 'Priority' }));
     expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
     const row = screen.getByTitle('Open Priority Entity in the roster');
@@ -519,11 +524,145 @@ describe('N2ePage Priority view', () => {
     fireEvent.click(row);
     expect(screen.getByRole('button', { name: 'Roster' })).toHaveClass('active');
     expect(document.querySelector('.search-input')).toHaveValue('Priority Entity');
+    expect(document.querySelector('.grind-brief')).toBeNull();
 
     // The card is shown collapsed first, then expands into edit mode on its own.
     const card = document.querySelector('.game-card')!;
     expect(card).not.toHaveClass('is-editing');
     await waitFor(() => expect(card).toHaveClass('is-editing'));
     expect(vi.mocked(useParties).mock.results.at(-1)?.value.saveParty).not.toHaveBeenCalled();
+  });
+
+  it('shows no Grind Brief on the landing view without parties', () => {
+    const entity = makeChar('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [],
+      isInitialLoad: false,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <N2ePage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    expect(document.querySelector('.game-card')).not.toBeNull();
+    expect(document.querySelector('.grind-brief')).toBeNull();
+  });
+
+  it('shows no Grind Brief while the parties are loading', () => {
+    const entity = makeChar('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: true,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <N2ePage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    expect(document.querySelector('.game-card')).not.toBeNull();
+    expect(document.querySelector('.grind-brief')).toBeNull();
+  });
+
+  it('shows no Grind Brief when the parties failed to load', () => {
+    const entity = makeChar('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: false,
+      isLoadError: true,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <N2ePage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    expect(document.querySelector('.game-card')).not.toBeNull();
+    expect(document.querySelector('.grind-brief')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('opens the Priority view from the Grind Brief', () => {
+    const entity = makeChar('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: false,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <N2ePage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'All priorities' }));
+    expect(screen.getByRole('button', { name: 'Priority' })).toHaveClass('active');
+    expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
+    expect(document.querySelector('.grind-brief')).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { gapKind } from '@/utils/buildPriority';
 import { R1999_GAP_RULES as RULES, R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import type { R1999TrackedArcanist as T } from '@/types';
 
@@ -55,5 +56,15 @@ describe('R1999 gap rules', () => {
 
   it('resolves a face image', () => {
     expect(R1999_PRIORITY_CONFIG.resolveImage(make())).toContain('regulus.webp');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      resonance: 'finite',
+      euphoria: 'finite',
+      psychube: 'blocked',
+      psychubeLevel: 'finite',
+    });
   });
 });

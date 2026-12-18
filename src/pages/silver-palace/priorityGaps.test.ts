@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/data/silver-palace/implementSets', async () => ({
   ALL_SP_IMPLEMENT_SETS: (await import('@/test/spImplementSets')).SP_IMPLEMENT_SETS_FIXTURE,
 }));
+import { gapKind } from '@/utils/buildPriority';
 import { SP_GAP_RULES as RULES, SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { SpTrackedCharacter as T } from '@/types';
 
@@ -101,5 +102,15 @@ describe('SP gap rules', () => {
     expect(SP_PRIORITY_CONFIG.resolveImage(make({ variants, avatarVariant: 'female' }))).toContain(
       'rex--female.webp',
     );
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      motive: 'blocked',
+      motiveLevel: 'finite',
+      implements: 'finite',
+      implementSet: 'rng',
+    });
   });
 });
