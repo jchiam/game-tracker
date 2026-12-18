@@ -8,6 +8,7 @@ import { DiscEditorModal } from './components/DiscEditorModal';
 import { WEngineEditorModal } from './components/WEngineEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { ZZZ_PRIORITY_CONFIG } from '@/pages/zenless-zone-zero/priorityGaps';
 import { gateItemIconUrl } from '@/lib/gateItems';
@@ -194,6 +195,17 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={ZZZ_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedAgents}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

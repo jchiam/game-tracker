@@ -1,6 +1,6 @@
 import type { ZzzTrackedAgent } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   ZZZ_MAX_CORE_SKILL,
   ZZZ_MAX_LEVEL,
@@ -35,7 +35,7 @@ export const ZZZ_GAP_RULES: GapRule<ZzzTrackedAgent>[] = [
     label: (a) => (a.skillProgress === PASS_GATED ? 'Skills gated' : 'Skills'),
     icon: (a) => (a.skillProgress === PASS_GATED ? PASS_ICON : undefined),
   },
-  flagGap('wEngine', 'No W-Engine', (a) => a.wEngineId !== null),
+  equipGap('wEngine', 'No W-Engine', (a) => a.wEngineId !== null),
   levelGap(
     'wEngineLevel',
     'W-Engine Lv',

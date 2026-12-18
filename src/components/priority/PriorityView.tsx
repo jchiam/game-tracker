@@ -5,6 +5,7 @@ import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { StatChip } from '@/components/StatChip';
+import { tierClass } from '@/components/priority/tierClass';
 import '@/styles/party.css';
 import './PriorityView.css';
 
@@ -40,9 +41,6 @@ interface PriorityViewProps<E extends PriorityEntity> {
   /** Row activation — the page opens the entity in its roster view. */
   onOpenEntity: (entity: E) => void;
 }
-
-const tierClass = (tier: string | null) =>
-  tier ? `tier-banner-${tier.replace('+', 'plus')}` : 'priority-tier-untiered';
 
 /**
  * Shared Priority view for every roster-modality game: the Build Priority as

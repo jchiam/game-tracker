@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lets a test pin the equipment score; null keeps the real scorer.
+const pinned = vi.hoisted(() => ({ score: null as number | null }));
+vi.mock('@/utils/cznBuildScore', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/cznBuildScore')>();
+  return {
+    ...real,
+    calculateCznBuildScore: (...args: Parameters<typeof real.calculateCznBuildScore>) =>
+      pinned.score ?? real.calculateCznBuildScore(...args),
+  };
+});
+
+import { gapKind } from '@/utils/buildPriority';
 import {
   CZN_GAP_RULES as RULES,
   CZN_PRIORITY_CONFIG,
@@ -53,5 +66,33 @@ describe('CZN gap rules', () => {
 
   it('resolves the face crop', () => {
     expect(CZN_PRIORITY_CONFIG.resolveImage(make())).toMatch(/combatant[-_]faces\/mei-lin\.webp$/);
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      potential: 'finite',
+      partner: 'blocked',
+      partnerLevel: 'finite',
+      fragments: 'rng',
+    });
+  });
+
+  describe('equipment pass grade', () => {
+    afterEach(() => {
+      pinned.score = null;
+    });
+
+    it('opens no score gap at grade A or better', () => {
+      pinned.score = 70;
+      expect(open(make())).not.toContain('fragments');
+      pinned.score = 95;
+      expect(open(make())).not.toContain('fragments');
+    });
+
+    it('opens the score gap below grade A', () => {
+      pinned.score = 69;
+      expect(open(make())).toContain('fragments');
+    });
   });
 });

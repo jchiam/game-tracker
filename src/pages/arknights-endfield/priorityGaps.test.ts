@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { gapKind } from '@/utils/buildPriority';
 import { AE_GAP_RULES as RULES, AE_PRIORITY_CONFIG } from '@/pages/arknights-endfield/priorityGaps';
 import type { AeTrackedOperator as T } from '@/types';
 
@@ -47,5 +48,15 @@ describe('AE gap rules', () => {
   it('resolves a face image and names the Squads tab', () => {
     expect(AE_PRIORITY_CONFIG.resolveImage(make())).toContain('ember.webp');
     expect(AE_PRIORITY_CONFIG.nouns.partiesTab).toBe('Squads');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      phase: 'finite',
+      skills: 'finite',
+      weapon: 'blocked',
+      weaponLevel: 'finite',
+    });
   });
 });

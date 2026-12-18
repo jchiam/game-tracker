@@ -1,6 +1,6 @@
 import type { AeTrackedOperator } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, flagGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import {
   AE_MAX_LEVEL,
   AE_MAX_PHASE,
@@ -13,7 +13,7 @@ export const AE_GAP_RULES: GapRule<AeTrackedOperator>[] = [
   levelGap('level', 'Lv', (o) => o.level, AE_MAX_LEVEL),
   levelGap('phase', 'Phase', (o) => o.phase, AE_MAX_PHASE),
   flagGap('skills', 'Skills', (o) => o.skillsMaxed),
-  flagGap('weapon', 'No Weapon', (o) => o.weaponName !== null),
+  equipGap('weapon', 'No Weapon', (o) => o.weaponName !== null),
   levelGap(
     'weaponLevel',
     'Weapon Lv',

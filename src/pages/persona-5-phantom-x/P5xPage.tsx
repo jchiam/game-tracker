@@ -7,6 +7,7 @@ import { AddThiefModal } from './components/AddThiefModal';
 import { RevelationEditorModal } from './components/RevelationEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { P5X_PRIORITY_CONFIG } from '@/pages/persona-5-phantom-x/priorityGaps';
 import {
@@ -307,6 +308,17 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={P5X_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedThieves}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

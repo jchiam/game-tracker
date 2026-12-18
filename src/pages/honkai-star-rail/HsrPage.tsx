@@ -9,6 +9,7 @@ import { LightConeEditorModal } from './components/LightConeEditorModal';
 import { AddCharacterModal } from './components/AddCharacterModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
 import type { HsrTrackedCharacter } from '@/types';
@@ -183,6 +184,17 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={HSR_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedCharacters}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

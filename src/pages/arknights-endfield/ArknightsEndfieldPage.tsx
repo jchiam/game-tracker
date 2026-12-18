@@ -6,6 +6,7 @@ import { OperatorCard } from './components/OperatorCard';
 import { AddOperatorModal } from './components/AddOperatorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { AE_PRIORITY_CONFIG } from '@/pages/arknights-endfield/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
@@ -145,6 +146,17 @@ export function ArknightsEndfieldPage({
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={AE_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedOperators}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

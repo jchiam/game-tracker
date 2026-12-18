@@ -94,7 +94,13 @@ export function createEquipmentScore<T>(config: EquipmentScoreConfig<T>): (entit
   };
 }
 
-export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | '';
+/** Every grade a score can earn, best first. A grade's index is its rank. */
+export const SCORE_GRADES = ['S', 'A', 'B', 'C', 'D'] as const;
+
+/** A grade a score can earn — `Grade` without the empty "no score" value. */
+export type ScoreGrade = (typeof SCORE_GRADES)[number];
+
+export type Grade = ScoreGrade | '';
 
 /** Single grade scale for all games: S≥90, A≥70, B≥50, C≥30, else D; negative → ''. */
 export function getScoreGrade(score: number): Grade {

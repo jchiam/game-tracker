@@ -105,6 +105,13 @@ interface RosterPageLayoutProps {
    * the filter editor dialog. Omit for games without chips.
    */
   filters?: RosterViewFilters;
+  /**
+   * Optional strip above the roster grid — the Grind Brief (CONTEXT.md). The
+   * layout shows it only on the loaded, signed-in roster view with tracked
+   * entities and no active search or filter; the page passes nothing while its
+   * parties are loading or failed.
+   */
+  brief?: ReactNode;
   /** The mapped roster cards (rendered only when there are matches). */
   cards: ReactNode;
   /** The second-view content — parties/lineups for roster games, completion for collections. */
@@ -147,6 +154,7 @@ export function RosterPageLayout({
   sort,
   add,
   filters,
+  brief,
   cards,
   secondView,
   thirdViewLabel,
@@ -156,6 +164,17 @@ export function RosterPageLayout({
 }: RosterPageLayoutProps) {
   const editor = filters?.editor;
   const hasThirdView = thirdViewLabel !== undefined && thirdView !== undefined;
+  // The brief belongs to the settled, unnarrowed roster: any load state, an
+  // empty roster, a search term, or an active filter hides it.
+  const showBrief =
+    view === 'roster' &&
+    !!session &&
+    !isAuthLoading &&
+    !isInitialLoad &&
+    !isLoadError &&
+    hasTracked &&
+    search.value === '' &&
+    (filters?.activeCount ?? 0) === 0;
   return (
     <main className="main-content">
       <header className="hero">
@@ -266,6 +285,8 @@ export function RosterPageLayout({
           </div>
         )}
       </header>
+
+      {showBrief && brief}
 
       {view === 'roster' ? (
         <section className="roster-grid">

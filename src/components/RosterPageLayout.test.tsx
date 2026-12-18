@@ -85,3 +85,62 @@ describe('RosterPageLayout third view', () => {
     expect(screen.queryByText('third content')).not.toBeInTheDocument();
   });
 });
+
+describe('RosterPageLayout brief slot', () => {
+  const brief = <div>grind brief</div>;
+  const filters = (activeCount: number) =>
+    ({
+      accent: 'gold',
+      activeCount,
+      active: [],
+      open: vi.fn(),
+      clear: vi.fn(),
+      editor: null,
+    }) as unknown as LayoutProps['filters'];
+
+  it('renders the brief above the roster cards on the settled roster view', () => {
+    renderLayout({ brief });
+    const strip = screen.getByText('grind brief');
+    const cards = screen.getByText('roster cards');
+    expect(strip.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders no brief when none is passed', () => {
+    renderLayout();
+    expect(screen.queryByText('grind brief')).toBeNull();
+    expect(screen.getByText('roster cards')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['on the second view', { view: 'second' }],
+    ['on the third view', { view: 'third', thirdViewLabel: 'Priority', thirdView: <div>p</div> }],
+    ['when signed out', { session: null }],
+    ['while auth is resolving', { isAuthLoading: true }],
+    ['while the roster is loading', { isInitialLoad: true }],
+    ['when the roster failed to load', { isLoadError: true }],
+    ['with nothing tracked', { hasTracked: false }],
+    [
+      'while a search term is set',
+      { search: { value: 'kaf', placeholder: '', onChange: vi.fn() } },
+    ],
+    ['while a filter is active', { filters: filters(1) }],
+  ] as [string, Partial<LayoutProps>][])('hides the brief %s', (_label, overrides) => {
+    renderLayout({ brief, ...overrides });
+    expect(screen.queryByText('grind brief')).toBeNull();
+  });
+
+  it('keeps the brief when filters exist but none is active', () => {
+    renderLayout({ brief, filters: filters(0) });
+    expect(screen.getByText('grind brief')).toBeInTheDocument();
+  });
+
+  it('brings the brief back when the search is cleared', () => {
+    const { props, rerender } = renderLayout({
+      brief,
+      search: { value: 'kaf', placeholder: '', onChange: vi.fn() },
+    });
+    expect(screen.queryByText('grind brief')).toBeNull();
+    rerender(<RosterPageLayout {...props} search={{ ...props.search, value: '' }} />);
+    expect(screen.getByText('grind brief')).toBeInTheDocument();
+  });
+});

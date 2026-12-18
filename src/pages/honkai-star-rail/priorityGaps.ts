@@ -1,6 +1,6 @@
 import type { HsrTrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
 import { calculateBuildScore } from '@/utils/buildScore';
 import { getMugshotUrl } from '@/lib/imagekit';
@@ -12,7 +12,7 @@ import { getMugshotUrl } from '@/lib/imagekit';
 export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, HSR_MAX_LEVEL),
   flagGap('traces', 'Traces', (c) => c.tracesAttained),
-  flagGap('lightCone', 'No Light Cone', (c) => c.lightConeId !== null),
+  equipGap('lightCone', 'No Light Cone', (c) => c.lightConeId !== null),
   levelGap(
     'lightConeLevel',
     'Cone Lv',

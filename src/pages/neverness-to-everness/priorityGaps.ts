@@ -1,6 +1,6 @@
 import type { N2ETrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
-import { flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
+import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   N2E_ARC_MAX_LEVEL,
   N2E_CARTRIDGE_MAX_LEVEL,
@@ -20,7 +20,7 @@ const hasCartridge = (c: N2ETrackedCharacter) =>
 export const N2E_GAP_RULES: GapRule<N2ETrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, N2E_MAX_LEVEL),
   flagGap('modules', 'Modules', (c) => c.modulesConfigured),
-  flagGap('arc', 'No Arc', (c) => c.arcId !== null),
+  equipGap('arc', 'No Arc', (c) => c.arcId !== null),
   levelGap(
     'arcLevel',
     'Arc Lv',
@@ -28,7 +28,7 @@ export const N2E_GAP_RULES: GapRule<N2ETrackedCharacter>[] = [
     N2E_ARC_MAX_LEVEL,
     (c) => c.arcId !== null,
   ),
-  flagGap('cartridge', 'No Cartridge', hasCartridge),
+  equipGap('cartridge', 'No Cartridge', hasCartridge),
   levelGap(
     'cartridgeLevel',
     'Cartridge Lv',

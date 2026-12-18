@@ -6,6 +6,7 @@ import { ArcanistCard } from './components/ArcanistCard';
 import { AddArcanistModal } from './components/AddArcanistModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
@@ -235,6 +236,17 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={R1999_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedArcanists}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

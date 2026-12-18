@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// Lets a test pin the equipment score; null keeps the real scorer.
+const pinned = vi.hoisted(() => ({ score: null as number | null }));
+vi.mock('@/utils/revelationScoring', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/revelationScoring')>();
+  return {
+    ...real,
+    calculateRevelationScore: (...args: Parameters<typeof real.calculateRevelationScore>) =>
+      pinned.score ?? real.calculateRevelationScore(...args),
+  };
+});
+
+import { gapKind } from '@/utils/buildPriority';
 import {
   P5X_GAP_RULES as RULES,
   P5X_PRIORITY_CONFIG,
@@ -84,5 +97,46 @@ describe('P5X gap rules', () => {
 
   it('resolves a face image', () => {
     expect(P5X_PRIORITY_CONFIG.resolveImage(make())).toContain('ann-takamaki.webp');
+  });
+
+  it('gives every rule its gap kind', () => {
+    expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
+      level: 'finite',
+      skills: 'finite',
+      mindscape: 'finite',
+      mindscapeCore: 'finite',
+      weaponLevel: 'finite',
+      revelations: 'rng',
+    });
+  });
+
+  it('blocks the rose-gated skill rung and keeps the other rungs finite', () => {
+    const rule = RULES.find((r) => r.id === 'skills')!;
+    expect(gapKind(rule, make({ skillProgress: 1 }))).toBe('blocked');
+    expect(gapKind(rule, make({ skillProgress: 0 }))).toBe('finite');
+  });
+
+  it('blocks the Venus-gated mindscape rung and keeps the other rungs finite', () => {
+    const rule = RULES.find((r) => r.id === 'mindscape')!;
+    expect(gapKind(rule, make({ mindscapeProgress: 2 }))).toBe('blocked');
+    expect(gapKind(rule, make({ mindscapeProgress: 1 }))).toBe('finite');
+  });
+
+  describe('equipment pass grade', () => {
+    afterEach(() => {
+      pinned.score = null;
+    });
+
+    it('opens no score gap at grade A or better', () => {
+      pinned.score = 70;
+      expect(open(make())).not.toContain('revelations');
+      pinned.score = 95;
+      expect(open(make())).not.toContain('revelations');
+    });
+
+    it('opens the score gap below grade A', () => {
+      pinned.score = 69;
+      expect(open(make())).toContain('revelations');
+    });
   });
 });

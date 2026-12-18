@@ -6,6 +6,7 @@ import { CharacterCard } from './components/CharacterCard';
 import { AddCharacterModal } from './components/AddCharacterModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { N2E_PRIORITY_CONFIG } from '@/pages/neverness-to-everness/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
@@ -144,6 +145,17 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={N2E_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedCharacters}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

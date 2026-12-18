@@ -1,5 +1,22 @@
-import { describe, it, expect } from 'vitest';
-import { buildPriority, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+
+// The pass grade is a setting: tests move it to prove the rule follows it.
+const threshold = vi.hoisted(() => ({ passGrade: 'A' }));
+vi.mock('@/config/thresholds', () => ({
+  get EQUIPMENT_SCORE_PASS_GRADE() {
+    return threshold.passGrade;
+  },
+}));
+
+import {
+  buildGrindBrief,
+  buildPriority,
+  equipGap,
+  flagGap,
+  levelGap,
+  scoreGap,
+  type GapRule,
+} from '@/utils/buildPriority';
 import type { Party } from '@/types';
 
 interface Unit {
@@ -151,8 +168,8 @@ describe('buildPriority', () => {
       rules,
     );
     expect(groups[0].rows[0].gaps).toEqual([
-      { id: 'level', label: 'Lv 70/80' },
-      { id: 'weapon', label: 'Weapon' },
+      { id: 'level', label: 'Lv 70/80', kind: 'finite' },
+      { id: 'weapon', label: 'Weapon', kind: 'finite' },
     ]);
   });
 
@@ -175,14 +192,49 @@ describe('buildPriority', () => {
 describe('scoreGap', () => {
   const rule = scoreGap<{ score: number }>('score', 'Relics', (e) => e.score);
 
-  it('is open below the top grade and labelled with the current grade', () => {
-    expect(rule.isOpen({ score: 75 })).toBe(true);
-    expect(rule.label({ score: 75 })).toBe('Relics A');
+  afterEach(() => {
+    threshold.passGrade = 'A';
+  });
+
+  it('is open below the pass grade and labelled with the current grade', () => {
+    expect(rule.isOpen({ score: 69.9 })).toBe(true);
+    expect(rule.label({ score: 60 })).toBe('Relics B');
+    expect(rule.isOpen({ score: 40 })).toBe(true);
     expect(rule.isOpen({ score: 10 })).toBe(true);
   });
 
-  it('closes at the top grade', () => {
+  it('closes at the pass grade, from its lowest score, and at any better grade', () => {
+    expect(rule.isOpen({ score: 70 })).toBe(false);
+    expect(rule.isOpen({ score: 75 })).toBe(false);
     expect(rule.isOpen({ score: 90 })).toBe(false);
+    // The label still reads the current grade for a passing score.
+    expect(rule.label({ score: 75 })).toBe('Relics A');
+  });
+
+  it('follows the configured pass grade, not the letter A', () => {
+    threshold.passGrade = 'S';
+    expect(rule.isOpen({ score: 75 })).toBe(true);
+    expect(rule.isOpen({ score: 90 })).toBe(false);
+
+    threshold.passGrade = 'B';
+    expect(rule.isOpen({ score: 50 })).toBe(false);
+    expect(rule.isOpen({ score: 49 })).toBe(true);
+  });
+
+  it('drops a passing score from the priority list when nothing else is open', () => {
+    const scored: GapRule<Unit & { score: number }>[] = [
+      levelGap('level', 'Lv', (u) => u.level, 80),
+      scoreGap('relics', 'Relics', (u) => u.score),
+    ];
+    const groups = buildPriority(
+      [party('P', 'S', ['pass', 'fail'])],
+      [
+        { ...unit('pass'), score: 75 },
+        { ...unit('fail'), score: 60 },
+      ],
+      scored,
+    );
+    expect(ids(groups)).toEqual([['S', ['fail']]]);
   });
 
   it('is closed when no score can be computed', () => {
@@ -203,5 +255,163 @@ describe('levelGap', () => {
     expect(rule.label(unit('x', { level: 80 }))).toBe('Lv 80/90');
     expect(rule.isOpen(unit('x', { level: 80, skills: false }))).toBe(false);
     expect(rule.isOpen(unit('x', { level: 1, weapon: false }))).toBe(false);
+  });
+});
+
+describe('gap kind', () => {
+  const icon = { src: '/gate.webp', alt: '' };
+  const kinds = (kindRules: GapRule<Unit>[], entity: Unit) =>
+    buildPriority([party('P', 'S', [entity.id])], [entity], kindRules)[0].rows[0].gaps.map(
+      (g) => g.kind,
+    );
+
+  it('resolves finite when a rule declares neither kind nor icon', () => {
+    expect(kinds(rules, unit('x', { level: 1, skills: false }))).toEqual(['finite', 'finite']);
+  });
+
+  it('resolves blocked while the rule returns a gate icon, per entity', () => {
+    const gated: GapRule<Unit>[] = [
+      {
+        ...flagGap<Unit>('skills', 'Skills', (u) => u.skills),
+        icon: (u) => (u.level === 80 ? icon : undefined),
+      },
+    ];
+    expect(kinds(gated, unit('x', { skills: false }))).toEqual(['blocked']);
+    expect(kinds(gated, unit('x', { skills: false, level: 70 }))).toEqual(['finite']);
+  });
+
+  it('lets a declared kind win over the icon default', () => {
+    const declared: GapRule<Unit>[] = [
+      {
+        ...flagGap<Unit>('skills', 'Skills', (u) => u.skills),
+        icon: () => icon,
+        kind: () => 'rng',
+      },
+    ];
+    expect(kinds(declared, unit('x', { skills: false }))).toEqual(['rng']);
+  });
+
+  it('comes from the helper: level and flag finite, score rng, equip blocked', () => {
+    const u = unit('x');
+    expect(levelGap<Unit>('l', 'Lv', (e) => e.level, 80).kind).toBeUndefined();
+    expect(flagGap<Unit>('f', 'Skills', (e) => e.skills).kind).toBeUndefined();
+    expect(scoreGap<Unit>('s', 'Relics', () => 10).kind?.(u)).toBe('rng');
+    expect(equipGap<Unit>('e', 'No Weapon', (e) => e.weapon).kind?.(u)).toBe('blocked');
+  });
+});
+
+describe('equipGap', () => {
+  const rule = equipGap<Unit>('weapon', 'No Weapon', (u) => u.weapon);
+
+  it('is open while nothing is equipped, with a fixed label', () => {
+    expect(rule.isOpen(unit('x', { weapon: false }))).toBe(true);
+    expect(rule.label(unit('x', { weapon: false }))).toBe('No Weapon');
+    expect(rule.isOpen(unit('x'))).toBe(false);
+  });
+});
+
+describe('buildGrindBrief', () => {
+  interface Hero extends Unit {
+    score: number;
+  }
+  const hero = (id: string, over: Partial<Hero> = {}): Hero => ({
+    ...unit(id),
+    score: 95,
+    ...over,
+  });
+  const briefRules: GapRule<Hero>[] = [
+    levelGap('level', 'Lv', (h) => h.level, 80),
+    flagGap('skills', 'Skills', (h) => h.skills),
+    equipGap('weapon', 'No Weapon', (h) => h.weapon),
+    scoreGap('relics', 'Relics', (h) => h.score),
+  ];
+  const brief = (parties: Party[], heroes: Hero[], limit?: number) =>
+    buildGrindBrief(buildPriority(parties, heroes, briefRules), limit);
+  const names = (rows: ReturnType<typeof brief>) => rows.map((r) => r.entity.id);
+
+  it('drops an entity whose open gaps are all blocked, which the priority list keeps', () => {
+    const parties = [party('P', 'S+', ['bare', 'low'])];
+    const heroes = [hero('bare', { weapon: false }), hero('low', { level: 70 })];
+    expect(names(brief(parties, heroes))).toEqual(['low']);
+    expect(buildPriority(parties, heroes, briefRules)[0].rows.map((r) => r.entity.id)).toEqual([
+      'bare',
+      'low',
+    ]);
+  });
+
+  it('omits an entity with farmable gaps that is in no party', () => {
+    const rows = brief(
+      [party('P', 'S', ['in'])],
+      [hero('in', { level: 70 }), hero('out', { level: 1, score: 10 })],
+    );
+    expect(names(rows)).toEqual(['in']);
+  });
+
+  it('keeps only farmable gaps on a row, in rule order', () => {
+    const rows = brief(
+      [party('P', 'S', ['x'])],
+      [hero('x', { level: 70, weapon: false, score: 60 })],
+    );
+    expect(rows[0].gaps.map((g) => g.label)).toEqual(['Lv 70/80', 'Relics B']);
+    expect(rows[0].tier).toBe('S');
+  });
+
+  it('puts tier ahead of gap kind', () => {
+    const rows = brief(
+      [party('Top', 'S+', ['rng']), party('Mid', 'A', ['fin'])],
+      [hero('rng', { score: 60 }), hero('fin', { level: 70 })],
+    );
+    expect(names(rows)).toEqual(['rng', 'fin']);
+  });
+
+  it('puts finite work ahead of score-only work inside a tier, despite more gaps', () => {
+    const rows = brief(
+      [party('P', 'S', ['rng', 'fin'])],
+      [hero('rng', { score: 60 }), hero('fin', { level: 70, skills: false })],
+    );
+    expect(names(rows)).toEqual(['fin', 'rng']);
+  });
+
+  it('counts only farmable gaps when ordering', () => {
+    const rows = brief(
+      [party('P', 'S', ['two', 'one'])],
+      [
+        hero('two', { level: 70, skills: false }),
+        hero('one', { level: 70, weapon: false, name: 'zz' }),
+      ],
+    );
+    expect(names(rows)).toEqual(['one', 'two']);
+  });
+
+  it('breaks a tie by favorite, then name', () => {
+    const rows = brief(
+      [party('P', 'S', ['zed', 'amy', 'fav'])],
+      [
+        hero('zed', { level: 1 }),
+        hero('amy', { level: 1 }),
+        hero('fav', { level: 1, isFavorited: true }),
+      ],
+    );
+    expect(names(rows)).toEqual(['fav', 'amy', 'zed']);
+  });
+
+  it('keeps the first three by default and all of them when fewer', () => {
+    const idsOf = ['a', 'b', 'c', 'd', 'e'];
+    const heroes = idsOf.map((id) => hero(id, { level: 1 }));
+    expect(names(brief([party('P', 'S', idsOf)], heroes))).toEqual(['a', 'b', 'c']);
+    expect(names(brief([party('P', 'S', ['a', 'b'])], heroes))).toEqual(['a', 'b']);
+    expect(names(brief([party('P', 'S', idsOf)], heroes, 4))).toHaveLength(4);
+  });
+
+  it('promotes the next candidate when a listed entity finishes', () => {
+    const idsOf = ['a', 'b', 'c', 'd'];
+    const heroes = idsOf.map((id) => hero(id, { level: 1 }));
+    heroes[0] = hero('a');
+    expect(names(brief([party('P', 'S', idsOf)], heroes))).toEqual(['b', 'c', 'd']);
+  });
+
+  it('is empty with no parties or nothing farmable', () => {
+    expect(brief([], [hero('x', { level: 1 })])).toEqual([]);
+    expect(brief([party('P', 'S', ['x'])], [hero('x', { weapon: false })])).toEqual([]);
   });
 });

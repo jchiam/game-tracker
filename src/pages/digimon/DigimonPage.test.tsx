@@ -249,5 +249,6 @@ describe('DigimonPage view tabs', () => {
     const tabs = [...document.querySelectorAll('.view-btn')].map((b) => b.textContent);
     expect(tabs).toEqual(['Roster', 'Completion']);
     expect(screen.queryByRole('button', { name: 'Priority' })).not.toBeInTheDocument();
+    expect(document.querySelector('.grind-brief')).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacter
 import { ImplementEditorModal } from '@/pages/silver-palace/components/ImplementEditorModal';
 import { PartiesTab } from '@/pages/silver-palace/components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
@@ -161,6 +162,17 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
           onToggleFavorite={toggleFavoriteParty}
           session={session}
         />
+      }
+      brief={
+        isPartiesInitialLoad || isPartiesLoadError ? undefined : (
+          <GrindBrief
+            config={SP_PRIORITY_CONFIG}
+            parties={parties}
+            entities={trackedCharacters}
+            onOpenEntity={openEntity}
+            onOpenPriority={() => setView('third')}
+          />
+        )
       }
       thirdViewLabel="Priority"
       thirdView={

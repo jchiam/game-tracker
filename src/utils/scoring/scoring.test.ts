@@ -5,6 +5,7 @@ import {
   achievableSubSum,
   createEquipmentScore,
   getScoreGrade,
+  SCORE_GRADES,
   SCORE_WEIGHTS,
   type StatShape,
   type SlotScore,
@@ -232,5 +233,13 @@ describe('getScoreGrade', () => {
 
   it('maps negative to empty', () => {
     expect(getScoreGrade(-1)).toBe('');
+  });
+});
+
+describe('SCORE_GRADES', () => {
+  it('lists every earnable grade once, best first, in the order the scale yields', () => {
+    const descending = Array.from({ length: 101 }, (_, i) => getScoreGrade(100 - i));
+    expect([...SCORE_GRADES]).toEqual([...new Set(descending)]);
+    expect(SCORE_GRADES).not.toContain('');
   });
 });
