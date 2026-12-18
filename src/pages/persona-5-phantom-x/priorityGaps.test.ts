@@ -1,0 +1,88 @@
+import { describe, it, expect } from 'vitest';
+import {
+  P5X_GAP_RULES as RULES,
+  P5X_PRIORITY_CONFIG,
+} from '@/pages/persona-5-phantom-x/priorityGaps';
+import type { P5xTrackedThief as T } from '@/types';
+
+const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
+const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
+
+const make = (over: Partial<T> = {}): T => ({
+  id: 'ann-takamaki',
+  name: 'Ann Takamaki',
+  codename: 'Panther',
+  personaName: 'Carmen',
+  rarity: 5,
+  role: 'Multi-target',
+  element: 'Fire',
+  imageUrl: '/assets/persona-5-phantom-x/thieves/ann-takamaki.webp',
+  hasMindscapeCore: false,
+  isFavorited: false,
+  level: 80,
+  awareness: 0,
+  skillProgress: 2,
+  mindscapeProgress: 3,
+  mindscapeCoreProgress: 0,
+  weaponRarity: 2,
+  weaponLevel: 80,
+  weaponForge: 0,
+  revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+  revelationPreferences: {
+    heavensSetId: null,
+    spaceSetId: null,
+    mainStats: { moon: [], star: [], sky: [] },
+    subStats: [],
+    comments: '',
+  },
+  ...over,
+});
+
+describe('P5X gap rules', () => {
+  it('has no gap at awareness 0, forge 0, and a 2-star weapon when all else is maxed', () => {
+    expect(open(make())).toEqual([]);
+  });
+
+  it('opens no Mindscape Core gap for a thief without one', () => {
+    expect(open(make({ mindscapeCoreProgress: 0 }))).not.toContain('mindscapeCore');
+  });
+
+  it('opens the Mindscape Core gap for a thief that has one', () => {
+    expect(labels(make({ hasMindscapeCore: true, mindscapeCoreProgress: 1 }))).toEqual([
+      'Core 1/5',
+    ]);
+  });
+
+  it('evaluates the level gap against the cap raised by the Mindscape Core', () => {
+    const raised = make({ hasMindscapeCore: true, mindscapeCoreProgress: 5 });
+    expect(labels(raised)).toEqual(['Lv 80/100']);
+    expect(open(make({ hasMindscapeCore: true, mindscapeCoreProgress: 5, level: 100 }))).toEqual(
+      [],
+    );
+  });
+
+  it('keeps the rose-gated skill rung open with the incense icon', () => {
+    const gated = make({ skillProgress: 1 });
+    expect(labels(gated)).toEqual(['Skills gated']);
+    const rule = RULES.find((r) => r.id === 'skills')!;
+    expect(rule.icon?.(gated)?.alt).toBe('Everlasting Incense');
+    expect(rule.icon?.(make({ skillProgress: 0 }))).toBeUndefined();
+  });
+
+  it('labels each mindscape rung and marks the Venus-gated one', () => {
+    const rule = RULES.find((r) => r.id === 'mindscape')!;
+    expect(rule.label(make({ mindscapeProgress: 0 }))).toBe('Mindscape');
+    expect(rule.label(make({ mindscapeProgress: 1 }))).toBe('Inner Mindscape');
+    expect(rule.label(make({ mindscapeProgress: 2 }))).toBe('Mindscape gated');
+    expect(rule.icon?.(make({ mindscapeProgress: 2 }))?.alt).toBe('Venus Gem');
+    expect(rule.icon?.(make({ mindscapeProgress: 1 }))).toBeUndefined();
+  });
+
+  it('opens the weapon level gap below the cap', () => {
+    expect(labels(make({ weaponLevel: 40 }))).toEqual(['Weapon Lv 40/80']);
+  });
+
+  it('resolves a face image', () => {
+    expect(P5X_PRIORITY_CONFIG.resolveImage(make())).toContain('ann-takamaki.webp');
+  });
+});

@@ -9,6 +9,12 @@ export interface RosterSortMode<SortKey extends string> {
   described: string;
 }
 
+/**
+ * The roster page's view switch: the roster grid, the second view (Lineups /
+ * Completion), and the optional third view (Priority).
+ */
+export type RosterViewKey = 'roster' | 'second' | 'third';
+
 /** Minimum shape the view hook needs from a tracked entity. */
 export interface RosterViewEntity {
   id: string;
@@ -256,7 +262,7 @@ const EXIT_FALLBACK_MS = 600;
 const NO_CHIPS: never[] = [];
 
 /**
- * View state of a roster page: roster/second view switch, search term,
+ * View state of a roster page: roster/second/third view switch, search term,
  * sort toggle, add-modal visibility, filter-chip state, and the memoized
  * filtered roster. Returns `search` / `sort` / `add` / `filters` descriptors
  * plus the `noMatchMessage`, shaped exactly for `RosterPageLayout`, with the
@@ -289,10 +295,14 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
   const { allChips: chips, facetOf } = flattenEntries(entries);
   const defaultMode = sortModes[0];
 
-  const [view, setView] = useState<'roster' | 'second'>('roster');
+  const [view, setView] = useState<RosterViewKey>('roster');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>(defaultMode.key);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // Entity the Priority view asked to open: its roster card expands into edit
+  // mode on its own. Cleared when the user leaves the roster view or edits the
+  // search, so a later remount of the card never reopens it.
+  const [autoEditId, setAutoEditId] = useState<string | null>(null);
   // Applied chip keys. A change always yields a new Set, so identity doubles
   // as the "projection changed" signal below.
   const [activeKeys, setActiveKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -328,7 +338,7 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
     activeKeys: ReadonlySet<string>;
     searchTerm: string;
     sortBy: SortKey;
-    view: 'roster' | 'second';
+    view: RosterViewKey;
   } | null>(null);
 
   const liveById = useMemo(() => new Map(trackedEntities.map((e) => [e.id, e])), [trackedEntities]);
@@ -615,13 +625,34 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
   const activeMode = sortModes[activeIndex];
   const nextMode = sortModes[(activeIndex + 1) % sortModes.length];
 
+  const changeView = (next: RosterViewKey) => {
+    if (next !== 'roster') setAutoEditId(null);
+    setView(next);
+  };
+
   return {
     view,
-    setView,
+    setView: changeView,
+    /**
+     * Open an entity from another view (the Priority list): switch to the
+     * roster, search for its name, and flag its card to expand into edit mode.
+     */
+    openEntity: (entity: { id: string; name: string }) => {
+      setView('roster');
+      setSearchTerm(entity.name);
+      setAutoEditId(entity.id);
+    },
     filteredRoster,
     isAddModalOpen,
     closeAddModal: () => setIsAddModalOpen(false),
-    search: { value: searchTerm, placeholder: searchPlaceholder, onChange: setSearchTerm },
+    search: {
+      value: searchTerm,
+      placeholder: searchPlaceholder,
+      onChange: (value: string) => {
+        setAutoEditId(null);
+        setSearchTerm(value);
+      },
+    },
     sort: {
       active: sortBy === defaultMode.key,
       label: activeMode.label,
@@ -642,6 +673,8 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
       completeExit,
       /** Ghost-tag copy for a held card, or null when the card is a normal member. */
       heldReason: (id: string) => heldById.get(id) ?? null,
+      /** Whether the card should expand into edit mode on its own (see `openEntity`). */
+      shouldAutoEdit: (id: string) => autoEditId === id,
       /** Whether the card is playing its exit animation. */
       isExiting: (id: string) => exitingRef.current.has(id),
     },

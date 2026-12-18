@@ -357,6 +357,20 @@ export const LineupsTabActive: Story = {
   },
 };
 
+/** Roster-modality pages pass a third view: the Priority tab. */
+export const ThirdViewActive: Story = {
+  args: {
+    ...baseArgs,
+    view: 'third',
+    thirdViewLabel: 'Priority',
+    thirdView: (
+      <div className="empty-state">
+        <p>Nothing left to build. Every lineup member is finished.</p>
+      </div>
+    ),
+  },
+};
+
 export const SavingInProgress: Story = {
   args: {
     ...baseArgs,

@@ -1,3 +1,4 @@
+import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_CHARACTERS, type Character } from '@/data/honkai-star-rail/characters';
 import { type EquippedRelic, type RelicSet } from '@/data/honkai-star-rail/relics';
@@ -65,12 +66,14 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'element', 'path'],
   });
 
-  const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, 80] });
+  const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, HSR_MAX_LEVEL] });
   const toggleCharacterTraces = makeFieldUpdater('tracesAttained');
   const toggleFavoriteCharacter = makeFieldUpdater('isFavorited');
   const updateUseAltPortrait = makeFieldUpdater('useAltPortrait');
   const updateLightCone = makeFieldUpdater('lightConeId');
-  const updateLightConeLevel = makeFieldUpdater('lightConeLevel', { clamp: [1, 80] });
+  const updateLightConeLevel = makeFieldUpdater('lightConeLevel', {
+    clamp: [1, HSR_LIGHT_CONE_MAX_LEVEL],
+  });
   const updateLightConeSuperimposition = makeFieldUpdater('lightConeSuperimposition', {
     clamp: [1, 5],
   });

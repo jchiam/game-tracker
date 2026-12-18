@@ -1,3 +1,4 @@
+import { N2E_CARTRIDGE_MAX_LEVEL } from '@/hooks/neverness-to-everness/characterLimits';
 import { useState } from 'react';
 import type { N2ETrackedCharacter, N2ECartridgePatch } from '@/types';
 import { EquipmentEditorShell } from '@/components/EquipmentEditorShell';
@@ -180,7 +181,7 @@ export function CartridgeEditorModal({
               name="cartridge-level"
               value={currentLevel}
               min={0}
-              max={20}
+              max={N2E_CARTRIDGE_MAX_LEVEL}
               showValue
               disabled={!hasCartridge}
               onChange={(n) => onSaveCartridge({ cartridgeLevel: n })}

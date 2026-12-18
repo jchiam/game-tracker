@@ -1,3 +1,4 @@
+import { AE_MAX_LEVEL, AE_MAX_PHASE } from '@/hooks/arknights-endfield/operatorLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_OPERATORS, type AeOperator } from '@/data/arknights-endfield/operators';
@@ -48,8 +49,8 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'class', 'element', 'weapon'],
   });
 
-  const updateLevel = makeFieldUpdater('level', { clamp: [1, 90] });
-  const updatePhase = makeFieldUpdater('phase', { clamp: [0, 5] });
+  const updateLevel = makeFieldUpdater('level', { clamp: [1, AE_MAX_LEVEL] });
+  const updatePhase = makeFieldUpdater('phase', { clamp: [0, AE_MAX_PHASE] });
   const updateSkillsMaxed = makeFieldUpdater('skillsMaxed');
   const toggleFavorite = makeFieldUpdater('isFavorited');
   const updateWeaponPreferences = makeFieldUpdater('weaponPreferences', {

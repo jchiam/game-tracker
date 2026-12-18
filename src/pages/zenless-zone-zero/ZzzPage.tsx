@@ -8,6 +8,8 @@ import { DiscEditorModal } from './components/DiscEditorModal';
 import { WEngineEditorModal } from './components/WEngineEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { ZZZ_PRIORITY_CONFIG } from '@/pages/zenless-zone-zero/priorityGaps';
 import { gateItemIconUrl } from '@/lib/gateItems';
 import { GATE_ITEMS } from '@/pages/zenless-zone-zero/gateItems';
 import { calculateZzzBuildScore } from '@/utils/zzzBuildScore';
@@ -100,6 +102,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
     filters,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -167,6 +170,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
           }}
           onToggleDisc={(id, slot) => setEditingDisc({ agentId: id, anchorSlot: slot })}
           onEditCommit={() => projection.refreshBasis(agent.id)}
+          autoEdit={projection.shouldAutoEdit(agent.id)}
           onUpdateWEngine={updateWEngine}
           onUpdateWEngineLevel={updateWEngineLevel}
           onUpdateWEnginePhase={updateWEnginePhase}
@@ -189,6 +193,21 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={ZZZ_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedAgents}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

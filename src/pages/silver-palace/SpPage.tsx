@@ -6,6 +6,8 @@ import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
 import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacterModal';
 import { PartiesTab } from '@/pages/silver-palace/components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { SpTrackedCharacter } from '@/types';
 import '@/pages/silver-palace/SpPage.css';
@@ -75,6 +77,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     add,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -124,6 +127,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
             projection.refreshBasis(id);
           }}
           onEditCommit={() => projection.refreshBasis(character.id)}
+          autoEdit={projection.shouldAutoEdit(character.id)}
         />
       ))}
       secondView={
@@ -138,6 +142,21 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={SP_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedCharacters}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { getMugshotUrl } from '@/lib/imagekit';
 import { getProgressStyle } from '@/utils/progressGradient';
 
@@ -55,6 +62,13 @@ interface GameCardShellProps {
    */
   onEditCommit?: () => void;
   /**
+   * Opens edit mode on its own, shortly after turning true, so the card is
+   * seen collapsed first and then expands with the normal transition. Pages
+   * feed `projection.shouldAutoEdit(id)` — set when the Priority view opens
+   * the entity. A later manual collapse is not reopened.
+   */
+  autoEdit?: boolean;
+  /**
    * Ghost-tag copy when the card is held — its live data no longer matches
    * the active filter its basis snapshot still satisfies. Non-null dims the
    * card and renders the tag; null/omitted renders a normal card. Pages feed
@@ -66,6 +80,9 @@ interface GameCardShellProps {
   /** Fired when the exit animation completes; pages feed `projection.completeExit(id)`. */
   onExitEnd?: () => void;
 }
+
+/** How long an auto-edited card stays collapsed before it expands. */
+export const AUTO_EDIT_DELAY_MS = 500;
 
 /**
  * Shared structural shell for every game's roster card: header image with
@@ -89,6 +106,7 @@ export function GameCardShell({
   reserveSummaryRows = false,
   temperScore,
   onEditCommit,
+  autoEdit = false,
   heldReason = null,
   isExiting = false,
   onExitEnd,
@@ -96,6 +114,14 @@ export function GameCardShell({
   const [imgLoading, setImgLoading] = useState(true);
   const [imgError, setImgError] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+
+  // Auto-edit: wait out a beat in the collapsed state, then expand. The timer
+  // is tied to the flag turning true, so collapsing by hand afterwards sticks.
+  useEffect(() => {
+    if (!autoEdit) return;
+    const timer = setTimeout(() => setIsEditing(true), AUTO_EDIT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [autoEdit]);
 
   // The collapse transitions are max-height based, so both budgets are measured
   // from the real content instead of per-game constants — conditional sections

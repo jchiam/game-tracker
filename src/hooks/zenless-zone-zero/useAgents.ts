@@ -1,3 +1,9 @@
+import {
+  ZZZ_MAX_CORE_SKILL,
+  ZZZ_MAX_LEVEL,
+  ZZZ_MAX_SKILL_PROGRESS,
+  ZZZ_WENGINE_MAX_LEVEL,
+} from '@/hooks/zenless-zone-zero/agentLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_ZZZ_AGENTS, type ZzzAgent } from '@/data/zenless-zone-zero/agents';
@@ -60,13 +66,17 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'specialty', 'element'],
   });
 
-  const updateLevel = makeFieldUpdater('level', { clamp: [1, 60] });
+  const updateLevel = makeFieldUpdater('level', { clamp: [1, ZZZ_MAX_LEVEL] });
   const updateMindscape = makeFieldUpdater('mindscape', { clamp: [0, 6] });
-  const updateCoreSkill = makeFieldUpdater('coreSkill', { clamp: [0, 6] });
-  const updateSkillProgress = makeFieldUpdater('skillProgress', { clamp: [0, 2] });
+  const updateCoreSkill = makeFieldUpdater('coreSkill', { clamp: [0, ZZZ_MAX_CORE_SKILL] });
+  const updateSkillProgress = makeFieldUpdater('skillProgress', {
+    clamp: [0, ZZZ_MAX_SKILL_PROGRESS],
+  });
   const toggleFavorite = makeFieldUpdater('isFavorited');
   const updateWEngine = makeFieldUpdater('wEngineId');
-  const updateWEngineLevel = makeFieldUpdater('wEngineLevel', { clamp: [0, 60] });
+  const updateWEngineLevel = makeFieldUpdater('wEngineLevel', {
+    clamp: [0, ZZZ_WENGINE_MAX_LEVEL],
+  });
   const updateWEnginePhase = makeFieldUpdater('wEnginePhase', { clamp: [1, 5] });
   const updateWEnginePreferences = makeFieldUpdater('wEnginePreferences');
 

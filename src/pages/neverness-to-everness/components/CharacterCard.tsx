@@ -1,3 +1,4 @@
+import { N2E_ARC_MAX_LEVEL, N2E_MAX_LEVEL } from '@/hooks/neverness-to-everness/characterLimits';
 import type { N2ETrackedCharacter, N2ECartridgePatch } from '@/types';
 import { ALL_ARCS } from '@/data/neverness-to-everness/arcs';
 import { ALL_CARTRIDGES } from '@/data/neverness-to-everness/cartridges';
@@ -34,6 +35,8 @@ interface CharacterCardProps {
   ) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse and cartridge-modal close. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
 }
 
 export function CharacterCard({
@@ -47,6 +50,7 @@ export function CharacterCard({
   onToggleFavorite,
   onSaveCartridgePreferences,
   onEditCommit,
+  autoEdit,
 }: CharacterCardProps) {
   const [isCartridgeEditorOpen, setIsCartridgeEditorOpen] = useState(false);
 
@@ -91,6 +95,7 @@ export function CharacterCard({
         onToggleFavorite={(value) => onToggleFavorite(character.id!, value)}
         onRemove={(e) => onRemove(character.id!, e)}
         onEditCommit={onEditCommit}
+        autoEdit={autoEdit}
         badges={
           <>
             <GameBadge
@@ -160,7 +165,7 @@ export function CharacterCard({
                 name={`level-${character.id}`}
                 value={character.level}
                 min={1}
-                max={90}
+                max={N2E_MAX_LEVEL}
                 onChange={(n) => onUpdateLevel(character.id!, n)}
               />
             </ProgressSection>
@@ -196,7 +201,7 @@ export function CharacterCard({
             </ProgressSection>
 
             {/* ── Arc ───────────────────────────────────────────── */}
-            <ProgressSection label="Arc" value={`${character.arcLevel} / 80`}>
+            <ProgressSection label="Arc" value={`${character.arcLevel} / ${N2E_ARC_MAX_LEVEL}`}>
               <Select
                 name={`arc-${character.id}`}
                 value={character.arcId ?? ''}
@@ -213,7 +218,7 @@ export function CharacterCard({
                 name={`arc-level-${character.id}`}
                 value={character.arcLevel}
                 min={1}
-                max={80}
+                max={N2E_ARC_MAX_LEVEL}
                 onChange={(n) => onUpdateArc(character.id!, character.arcId, n, character.arcTier)}
               />
               <span className="section-sublabel">Tier</span>

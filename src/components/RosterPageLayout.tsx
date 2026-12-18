@@ -4,6 +4,7 @@ import type {
   RosterViewFilterChip,
   RosterViewFilterRow,
   RosterViewFilters,
+  RosterViewKey,
 } from '@/hooks/useRosterView';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
@@ -77,8 +78,8 @@ interface RosterPageLayoutProps {
   subtitle: string;
   /** Label for the second view tab — e.g. "Lineups" or "Parties". */
   secondViewLabel: string;
-  view: 'roster' | 'second';
-  onViewChange: (view: 'roster' | 'second') => void;
+  view: RosterViewKey;
+  onViewChange: (view: RosterViewKey) => void;
 
   // Auth / load lifecycle flags driving the roster render ladder
   session: Session | null;
@@ -108,6 +109,12 @@ interface RosterPageLayoutProps {
   cards: ReactNode;
   /** The second-view content — parties/lineups for roster games, completion for collections. */
   secondView: ReactNode;
+  /**
+   * Optional third view (Priority for roster-modality games). The tab renders
+   * only when both the label and the content are given.
+   */
+  thirdViewLabel?: string;
+  thirdView?: ReactNode;
   pendingSaveCount: number;
   /** Extra overlays the page owns — add modal, equipment editor modal, etc. */
   children?: ReactNode;
@@ -142,10 +149,13 @@ export function RosterPageLayout({
   filters,
   cards,
   secondView,
+  thirdViewLabel,
+  thirdView,
   pendingSaveCount,
   children,
 }: RosterPageLayoutProps) {
   const editor = filters?.editor;
+  const hasThirdView = thirdViewLabel !== undefined && thirdView !== undefined;
   return (
     <main className="main-content">
       <header className="hero">
@@ -165,6 +175,14 @@ export function RosterPageLayout({
           >
             {secondViewLabel}
           </button>
+          {hasThirdView && (
+            <button
+              className={`view-btn ${view === 'third' ? 'active' : ''}`}
+              onClick={() => onViewChange('third')}
+            >
+              {thirdViewLabel}
+            </button>
+          )}
         </div>
 
         {view === 'roster' && session && (
@@ -271,6 +289,8 @@ export function RosterPageLayout({
             cards
           )}
         </section>
+      ) : view === 'third' && hasThirdView ? (
+        thirdView
       ) : (
         secondView
       )}

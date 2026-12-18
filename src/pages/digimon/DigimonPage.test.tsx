@@ -241,3 +241,13 @@ describe('DigimonPage', () => {
     expect(names()).toEqual(['Alpha Product', 'Beta Product']);
   });
 });
+
+describe('DigimonPage view tabs', () => {
+  it('offers no Priority tab — collection trackers have no Build Priority', () => {
+    vi.mocked(useProducts).mockReturnValue(defaultHook);
+    renderWithProviders(<DigimonPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+    const tabs = [...document.querySelectorAll('.view-btn')].map((b) => b.textContent);
+    expect(tabs).toEqual(['Roster', 'Completion']);
+    expect(screen.queryByRole('button', { name: 'Priority' })).not.toBeInTheDocument();
+  });
+});

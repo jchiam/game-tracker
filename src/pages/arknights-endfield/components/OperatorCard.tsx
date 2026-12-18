@@ -1,3 +1,8 @@
+import {
+  AE_MAX_LEVEL,
+  AE_MAX_PHASE,
+  AE_WEAPON_MAX_LEVEL,
+} from '@/hooks/arknights-endfield/operatorLimits';
 import type { AeTrackedOperator, AeWeaponPatch } from '@/types';
 import { ALL_WEAPONS } from '@/data/arknights-endfield/weapons';
 import { ConfirmCheckbox } from '@/components/ConfirmCheckbox';
@@ -27,6 +32,8 @@ interface OperatorCardProps {
   onToggleFavorite: (id: string, value: boolean) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
 }
 
 export function OperatorCard({
@@ -39,6 +46,7 @@ export function OperatorCard({
   onUpdateWeaponPreferences,
   onToggleFavorite,
   onEditCommit,
+  autoEdit,
 }: OperatorCardProps) {
   // Weapons equippable on this operator are filtered by class (exact type match)
   const equippableWeapons = sortWeaponsForDisplay(
@@ -64,7 +72,7 @@ export function OperatorCard({
 
   // Investment chips + sliders share the cross-game rust→teal gradient
   const levelPs = getProgressStyle(operator.level, 1, 90);
-  const phasePs = getProgressStyle(operator.phase, 0, 5);
+  const phasePs = getProgressStyle(operator.phase, 0, AE_MAX_PHASE);
   const skillsPs = getProgressStyle(operator.skillsMaxed ? 1 : 0, 0, 1);
   // Weapon line: name teal when equipped / rust when empty; level colored by its own level
   const weaponNamePs = operator.weaponName
@@ -81,6 +89,7 @@ export function OperatorCard({
       onToggleFavorite={(value) => onToggleFavorite(operator.id, value)}
       onRemove={(e) => onRemove(operator.id, e)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       badges={
         <>
           <GameBadge
@@ -148,12 +157,12 @@ export function OperatorCard({
               name={`level-${operator.id}`}
               value={operator.level}
               min={1}
-              max={90}
+              max={AE_MAX_LEVEL}
               onChange={(n) => onUpdateLevel(operator.id, n)}
             />
           </ProgressSection>
 
-          <ProgressSection label="Phase" value={`${operator.phase} / 5`}>
+          <ProgressSection label="Phase" value={`${operator.phase} / ${AE_MAX_PHASE}`}>
             <SegmentedButtons
               className="phase-row"
               options={PHASE_OPTIONS}
@@ -187,7 +196,7 @@ export function OperatorCard({
               name={`weapon-level-${operator.id}`}
               value={operator.weaponLevel}
               min={1}
-              max={90}
+              max={AE_WEAPON_MAX_LEVEL}
               onChange={(n) => onUpdateWeapon(operator.id, { weaponLevel: n })}
             />
           </ProgressSection>

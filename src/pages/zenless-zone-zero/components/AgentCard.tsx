@@ -1,3 +1,9 @@
+import {
+  ZZZ_MAX_CORE_SKILL,
+  ZZZ_MAX_LEVEL,
+  ZZZ_MAX_SKILL_PROGRESS,
+  ZZZ_WENGINE_MAX_LEVEL,
+} from '@/hooks/zenless-zone-zero/agentLimits';
 import { Fragment, useState } from 'react';
 import type { ZzzTrackedAgent } from '@/types';
 import { GameBadge } from '@/components/GameBadge';
@@ -76,6 +82,8 @@ interface AgentCardProps {
   onToggleDisc: (id: string, slot: ZzzDiscSlot) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
+  /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
+  autoEdit?: boolean;
   onUpdateWEngine: (id: string, wEngineId: string | null) => void;
   onUpdateWEngineLevel: (id: string, level: number) => void;
   onUpdateWEnginePhase: (id: string, phase: number) => void;
@@ -98,6 +106,7 @@ export function AgentCard({
   onToggleFavorite,
   onToggleDisc,
   onEditCommit,
+  autoEdit,
   onUpdateWEngine,
   onUpdateWEngineLevel,
   onUpdateWEnginePhase,
@@ -116,12 +125,12 @@ export function AgentCard({
   // Investment chips + slider share the cross-game rust→teal gradient
   const levelPs = getProgressStyle(agent.level, 1, 60);
   const mindscapePs = getProgressStyle(agent.mindscape, 0, 6);
-  const coreSkillPs = getProgressStyle(agent.coreSkill, 0, 6);
+  const coreSkillPs = getProgressStyle(agent.coreSkill, 0, ZZZ_MAX_CORE_SKILL);
 
   // Skill progress collapses to one summary chip: maxed (teal) vs Pass-gated at
   // Lv11 (mid rust→teal). Untouched agents show no chip, keeping early cards clean.
   const passGated = agent.skillProgress === 1;
-  const skillsPs = getProgressStyle(agent.skillProgress, 0, 2);
+  const skillsPs = getProgressStyle(agent.skillProgress, 0, ZZZ_MAX_SKILL_PROGRESS);
 
   // W-Engine summary segments — name teal when equipped, level/Phase on the
   // shared gradient. Only same-specialty engines are offered (off-specialty
@@ -176,6 +185,7 @@ export function AgentCard({
       isFavorited={agent.isFavorited}
       onToggleFavorite={(value) => onToggleFavorite(agent.id, value)}
       onEditCommit={onEditCommit}
+      autoEdit={autoEdit}
       onRemove={(e) => onRemove(agent.id, e)}
       heldReason={heldReason}
       isExiting={isExiting}
@@ -276,7 +286,7 @@ export function AgentCard({
               name={`level-${agent.id}`}
               value={agent.level}
               min={1}
-              max={60}
+              max={ZZZ_MAX_LEVEL}
               onChange={(n) => onUpdateLevel(agent.id, n)}
             />
           </ProgressSection>
@@ -337,7 +347,7 @@ export function AgentCard({
                 name={`wengine-level-${agent.id}`}
                 value={agent.wEngineLevel}
                 min={0}
-                max={60}
+                max={ZZZ_WENGINE_MAX_LEVEL}
                 onChange={(n) => onUpdateWEngineLevel(agent.id, n)}
               />
               <span className="section-sublabel">Phase</span>

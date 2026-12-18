@@ -6,6 +6,8 @@ import { ArcanistCard } from './components/ArcanistCard';
 import { AddArcanistModal } from './components/AddArcanistModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { R1999TrackedArcanist } from '@/types';
 
@@ -159,6 +161,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     filters,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -212,6 +215,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
             projection.refreshBasis(id);
           }}
           onEditCommit={() => projection.refreshBasis(arcanist.id!)}
+          autoEdit={projection.shouldAutoEdit(arcanist.id!)}
           heldReason={projection.heldReason(arcanist.id!)}
           isExiting={projection.isExiting(arcanist.id!)}
           /* v8 ignore next -- jsdom never delivers animationend; the exit
@@ -230,6 +234,21 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={R1999_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedArcanists}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

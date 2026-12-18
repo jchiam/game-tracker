@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CznPage } from './CznPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
@@ -25,6 +25,7 @@ vi.mock('@/hooks/chaos-zero-nightmare/useParties', () => ({
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => path,
   getAvatarUrl: (path: string) => path,
+  getCznCombatantFaceUrl: (path: string) => path,
   getCznFragmentSetIconUrl: (path: string) => path,
 }));
 
@@ -606,5 +607,64 @@ describe('CznPage', () => {
     renderFacets();
     applyFilters(['Level', 'Awakening'], ['Partner', 'None equipped']);
     expect(screen.getByText(/no combatants match the active filters/i)).toBeInTheDocument();
+  });
+});
+
+describe('CznPage Priority view', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('lists a tiered party member with open gaps and opens it in the roster', async () => {
+    const entity = makeCombatant('priority-entity', 'Priority Entity');
+    vi.mocked(useCombatants).mockReturnValue({
+      ...defaultCombatantsHook,
+      trackedCombatants: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: false,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    // Third tab, after the roster and the party tab.
+    const tabs = [...document.querySelectorAll('.view-btn')].map((b) => b.textContent);
+    expect(tabs).toEqual(['Roster', 'Parties', 'Priority']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Priority' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
+    const row = screen.getByTitle('Open Priority Entity in the roster');
+    expect(row).toHaveTextContent('Alpha Team');
+    expect(row.querySelectorAll('.stat-chip').length).toBeGreaterThan(0);
+
+    // Read-only: activating the row only switches view and fills the search.
+    fireEvent.click(row);
+    expect(screen.getByRole('button', { name: 'Roster' })).toHaveClass('active');
+    expect(document.querySelector('.search-input')).toHaveValue('Priority Entity');
+
+    // The card is shown collapsed first, then expands into edit mode on its own.
+    const card = document.querySelector('.game-card')!;
+    expect(card).not.toHaveClass('is-editing');
+    await waitFor(() => expect(card).toHaveClass('is-editing'));
+    expect(vi.mocked(useParties).mock.results.at(-1)?.value.saveParty).not.toHaveBeenCalled();
   });
 });

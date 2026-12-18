@@ -7,6 +7,8 @@ import { AddThiefModal } from './components/AddThiefModal';
 import { RevelationEditorModal } from './components/RevelationEditorModal';
 import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
+import { PriorityView } from '@/components/priority/PriorityView';
+import { P5X_PRIORITY_CONFIG } from '@/pages/persona-5-phantom-x/priorityGaps';
 import {
   countEquippedRevelations,
   type RevelationSlot,
@@ -226,6 +228,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     filters,
     noMatchMessage,
     projection,
+    openEntity,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -284,6 +287,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
           onUpdateWeaponForge={updateWeaponForge}
           onOpenRevelations={(id, slot) => setEditingRev({ thiefId: id, anchorSlot: slot })}
           onEditCommit={() => projection.refreshBasis(thief.id)}
+          autoEdit={projection.shouldAutoEdit(thief.id)}
           heldReason={projection.heldReason(thief.id)}
           isExiting={projection.isExiting(thief.id)}
           /* v8 ignore next -- jsdom never delivers animationend; the exit
@@ -302,6 +306,21 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
           onDeleteParty={deleteParty}
           onToggleFavorite={toggleFavoriteParty}
           session={session}
+        />
+      }
+      thirdViewLabel="Priority"
+      thirdView={
+        <PriorityView
+          config={P5X_PRIORITY_CONFIG}
+          parties={parties}
+          entities={trackedThieves}
+          session={session}
+          isAuthLoading={isAuthLoading}
+          isLoading={isInitialLoad || isPartiesInitialLoad}
+          isLoadError={isLoadError || isPartiesLoadError}
+          onRetry={retryAll}
+          onSignIn={onSignIn}
+          onOpenEntity={openEntity}
         />
       }
       pendingSaveCount={pendingSaveCount}

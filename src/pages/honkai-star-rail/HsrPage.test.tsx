@@ -185,6 +185,25 @@ describe('HsrPage', () => {
     expect(retryLoad).not.toHaveBeenCalled();
   });
 
+  it('Priority tab Retry reloads both the roster and the parties', () => {
+    const retryLoad = vi.fn();
+    const retryParties = vi.fn();
+    vi.mocked(useCharacters).mockReturnValue({ ...defaultCharactersHook, retryLoad });
+    vi.mocked(useParties).mockReturnValue({
+      ...defaultPartiesHook,
+      isLoadError: true,
+      retryLoad: retryParties,
+    });
+    renderWithProviders(
+      <HsrPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Priority' }));
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your priorities.");
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retryParties).toHaveBeenCalledTimes(1);
+    expect(retryLoad).toHaveBeenCalledTimes(1);
+  });
+
   it('shows empty state when no characters are tracked', () => {
     const session = createMockSession();
     renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
@@ -630,5 +649,64 @@ describe('HsrPage', () => {
       'acheron',
       expect.objectContaining({ relicSetId: '101' }),
     );
+  });
+});
+
+describe('HsrPage Priority view', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('lists a tiered party member with open gaps and opens it in the roster', async () => {
+    const entity = makeChar('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: false,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <HsrPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+
+    // Third tab, after the roster and the party tab.
+    const tabs = [...document.querySelectorAll('.view-btn')].map((b) => b.textContent);
+    expect(tabs).toEqual(['Roster', 'Parties', 'Priority']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Priority' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
+    const row = screen.getByTitle('Open Priority Entity in the roster');
+    expect(row).toHaveTextContent('Alpha Team');
+    expect(row.querySelectorAll('.stat-chip').length).toBeGreaterThan(0);
+
+    // Read-only: activating the row only switches view and fills the search.
+    fireEvent.click(row);
+    expect(screen.getByRole('button', { name: 'Roster' })).toHaveClass('active');
+    expect(document.querySelector('.search-input')).toHaveValue('Priority Entity');
+
+    // The card is shown collapsed first, then expands into edit mode on its own.
+    const card = document.querySelector('.game-card')!;
+    expect(card).not.toHaveClass('is-editing');
+    await waitFor(() => expect(card).toHaveClass('is-editing'));
+    expect(vi.mocked(useParties).mock.results.at(-1)?.value.saveParty).not.toHaveBeenCalled();
   });
 });

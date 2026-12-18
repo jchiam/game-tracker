@@ -1,3 +1,4 @@
+import { N2E_MAX_LEVEL } from '@/hooks/neverness-to-everness/characterLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { type N2ECharacter } from '@/data/neverness-to-everness/characters';
@@ -63,7 +64,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     fuseKeys: ['name', 'esperType', 'arcType', 'roles'],
   });
 
-  const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, 90] });
+  const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, N2E_MAX_LEVEL] });
   const toggleFavoriteCharacter = makeFieldUpdater('isFavorited');
   const toggleModulesConfigured = makeFieldUpdater('modulesConfigured');
 
