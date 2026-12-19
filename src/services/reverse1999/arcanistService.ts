@@ -47,4 +47,5 @@ const svc = createRosterPersistence<Arcanist, R1999TrackedArcanist, R1999Arcanis
 export const loadArcanistsFromDB = svc.load;
 export const insertArcanist = svc.insert;
 export const deleteArcanist = svc.remove;
+export const restoreArcanist = svc.restore;
 export const updateArcanist = svc.update;

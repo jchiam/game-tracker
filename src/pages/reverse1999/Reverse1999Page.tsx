@@ -105,6 +105,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
   const {
     availableArcanists,
     trackedArcanists,
+    removedArcanists,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -267,6 +268,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
         <AddArcanistModal
           availableArcanists={availableArcanists}
           trackedArcanists={trackedArcanists}
+          removedArcanists={removedArcanists}
           onAddArcanist={(arcanist) => {
             addArcanist(arcanist);
             closeAddModal();

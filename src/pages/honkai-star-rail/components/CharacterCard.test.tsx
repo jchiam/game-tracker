@@ -108,6 +108,7 @@ describe('CharacterCard', () => {
     const onRemove = vi.fn();
     render(<CharacterCard char={makeChar()} {...defaultProps} onRemove={onRemove} />);
     fireEvent.click(screen.getByTitle('Remove Character'));
+    fireEvent.click(screen.getByTitle('Confirm remove Character'));
     expect(onRemove).toHaveBeenCalledWith('char-1', expect.any(Object));
   });
 

@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import Fuse from 'fuse.js';
 import { usePendingSaves } from '@/hooks/usePendingSaves';
-import { addToast } from '@/utils/toast';
+import { addToast, removeToast } from '@/utils/toast';
+import { UNDO_TOAST_MS } from '@/config/roster';
+import type { LoadedRoster } from '@/services/rosterPersistence';
 
 /**
  * Minimum shape every game's base entity must satisfy.
@@ -29,9 +31,13 @@ export interface RosterConfig<
   TPatch extends Partial<TTracked> = Partial<TTracked>,
 > {
   allEntities: TBase[];
-  loadFromDB: (userId: string) => Promise<TTracked[]>;
+  /** Live and removed (soft-deleted) entities for the profile. */
+  loadFromDB: (userId: string) => Promise<LoadedRoster<TTracked>>;
   insertEntity: (userId: string, entityId: string) => Promise<string | null>;
+  /** Soft-deletes the row: it and its children stay, marked removed. */
   deleteEntity: (dbId: string) => Promise<void>;
+  /** Clears a soft delete, making the row and its build live again. */
+  restoreEntity: (dbId: string) => Promise<void>;
   /**
    * Persist a partial update for one tracked row. Required for `applyPatch` /
    * `makeFieldUpdater`; without it patches stay local-only.
@@ -65,16 +71,32 @@ export function useRoster<
   TTracked extends RosterTracked,
   TPatch extends Partial<TTracked> = Partial<TTracked>,
 >(session: Session | null, isAuthLoading: boolean, config: RosterConfig<TBase, TTracked, TPatch>) {
-  const { allEntities, loadFromDB, insertEntity, deleteEntity, updateEntity, createTracked } =
-    config;
+  const {
+    allEntities,
+    loadFromDB,
+    insertEntity,
+    deleteEntity,
+    restoreEntity: restoreInDB,
+    updateEntity,
+    createTracked,
+  } = config;
   const [availableEntities] = useState<TBase[]>(allEntities);
   const [trackedEntities, setTrackedEntities] = useState<TTracked[]>([]);
+  // Removed (soft-deleted) entities with their full build, so a re-add or an
+  // Undo restores them optimistically with no fetch.
+  const [removedEntities, setRemovedEntities] = useState<TTracked[]>([]);
+  const removedRef = useRef<TTracked[]>([]);
+  // eslint-disable-next-line react-hooks/refs
+  removedRef.current = removedEntities;
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isLoadError, setIsLoadError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   // Track in-flight inserts to prevent race condition on rapid adds
   const pendingInserts = useRef<Set<string>>(new Set());
+  // In-flight soft deletes by entity id: a restore waits for its remove so the
+  // two writes reach the DB in order (an Undo pressed at once).
+  const pendingRemovals = useRef<Map<string, Promise<void>>>(new Map());
   // Ref always holds the latest trackedEntities to avoid stale closures in update functions
   const trackedRef = useRef<TTracked[]>([]);
   // eslint-disable-next-line react-hooks/refs
@@ -94,6 +116,7 @@ export function useRoster<
     if (!session?.user) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTrackedEntities([]);
+      setRemovedEntities([]);
       setIsInitialLoad(false);
       return;
     }
@@ -102,7 +125,8 @@ export function useRoster<
       try {
         const roster = await loadFromDB(session.user.id);
         if (isMounted) {
-          setTrackedEntities(roster);
+          setTrackedEntities(roster.live);
+          setRemovedEntities(roster.removed);
           setIsLoadError(false);
         }
       } catch (e) {
@@ -126,6 +150,11 @@ export function useRoster<
     // Check both local state AND in-flight inserts to prevent duplicates
     if (trackedRef.current.some((t) => t.id === base.id)) return;
     if (pendingInserts.current.has(base.id)) return;
+    // A removed entity comes back with its old build instead of a new row.
+    if (removedRef.current.some((t) => t.id === base.id)) {
+      await restoreEntity(base.id);
+      return;
+    }
 
     pendingInserts.current.add(base.id);
     const newEntity = createTracked(base);
@@ -143,19 +172,60 @@ export function useRoster<
     }
   };
 
+  /**
+   * Soft remove: the entity leaves the roster at once and joins the removed
+   * entities with its build; the toast offers Undo. An entity whose insert
+   * never resolved has no row, so it is only dropped locally.
+   */
   const removeEntity = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const toRemove = trackedRef.current.find((t) => t.id === id);
+    if (!toRemove) return;
     const snapshot = trackedRef.current;
     setTrackedEntities((prev) => prev.filter((t) => t.id !== id));
-    if (toRemove?.dbId) {
-      try {
-        await deleteEntity(toRemove.dbId);
-      } catch (err) {
-        console.error(err);
-        setTrackedEntities(snapshot);
-        addToast(`Failed to remove ${config.nounSingular}. Please try again.`, 'error');
-      }
+    if (!toRemove.dbId) return;
+    setRemovedEntities((prev) => [...prev.filter((t) => t.id !== id), toRemove]);
+    const undoToastId = addToast(`Removed ${toRemove.name}`, 'info', {
+      durationMs: UNDO_TOAST_MS,
+      action: { label: 'Undo', onClick: () => void restoreEntity(id) },
+    });
+    const removal = deleteEntity(toRemove.dbId);
+    pendingRemovals.current.set(id, removal);
+    try {
+      await removal;
+    } catch (err) {
+      console.error(err);
+      setTrackedEntities(snapshot);
+      setRemovedEntities((prev) => prev.filter((t) => t.id !== id));
+      removeToast(undoToastId);
+      addToast(`Failed to remove ${config.nounSingular}. Please try again.`, 'error');
+    } finally {
+      if (pendingRemovals.current.get(id) === removal) pendingRemovals.current.delete(id);
+    }
+  };
+
+  /**
+   * Brings a removed entity back with the build it had when removed — the
+   * path both Undo and re-adding take. In-flight guarded like an insert.
+   */
+  const restoreEntity = async (id: string) => {
+    const entity = removedRef.current.find((t) => t.id === id);
+    if (!entity?.dbId) return;
+    if (trackedRef.current.some((t) => t.id === id)) return;
+    if (pendingInserts.current.has(id)) return;
+    pendingInserts.current.add(id);
+    setRemovedEntities((prev) => prev.filter((t) => t.id !== id));
+    setTrackedEntities((prev) => [...prev, entity]);
+    try {
+      await pendingRemovals.current.get(id)?.catch(() => {});
+      await restoreInDB(entity.dbId);
+    } catch (err) {
+      console.error(err);
+      setTrackedEntities((prev) => prev.filter((t) => t.id !== id));
+      setRemovedEntities((prev) => [...prev, entity]);
+      addToast(`Failed to restore ${config.nounSingular}. Please try again.`, 'error');
+    } finally {
+      pendingInserts.current.delete(id);
     }
   };
 
@@ -263,6 +333,7 @@ export function useRoster<
   return {
     availableEntities,
     trackedEntities,
+    removedEntities,
     setTrackedEntities,
     trackedRef,
     isInitialLoad,
@@ -273,6 +344,7 @@ export function useRoster<
     queueAction,
     addEntity,
     removeEntity,
+    restoreEntity,
     applyPatch,
     makeFieldUpdater,
     filterRoster,

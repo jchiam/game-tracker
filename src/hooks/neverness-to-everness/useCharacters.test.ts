@@ -7,6 +7,7 @@ vi.mock('@/services/neverness-to-everness/characterService', () => ({
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),
+  restoreCharacter: vi.fn(),
   updateCharacter: vi.fn(),
   saveCartridgePreferences: vi.fn(),
 }));
@@ -27,6 +28,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 vi.mock('@/utils/cartridgeScoring', () => ({
@@ -51,7 +53,7 @@ const secondChar = ALL_CHARACTERS[1];
 describe('useCharacters', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoadCharactersFromDB.mockResolvedValue([]);
+    mockLoadCharactersFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertCharacter.mockResolvedValue('new-db-id');
     mockDeleteCharacter.mockResolvedValue(undefined);
   });
@@ -369,7 +371,9 @@ describe('useCharacters', () => {
 
   it('retryLoad clears error and reloads', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockLoadCharactersFromDB.mockRejectedValueOnce(new Error('DB down')).mockResolvedValueOnce([]);
+    mockLoadCharactersFromDB
+      .mockRejectedValueOnce(new Error('DB down'))
+      .mockResolvedValueOnce({ live: [], removed: [] });
 
     const { result } = renderHook(() => useCharacters(mockSession, false));
 

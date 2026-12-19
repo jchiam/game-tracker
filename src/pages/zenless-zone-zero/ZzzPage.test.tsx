@@ -69,6 +69,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultAgentsHook = {
+  removedAgents: [],
   availableAgents: [],
   trackedAgents: [] as ZzzTrackedAgent[],
   isInitialLoad: false,

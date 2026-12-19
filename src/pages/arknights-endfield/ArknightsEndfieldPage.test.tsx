@@ -52,6 +52,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultOperatorsHook = {
+  removedOperators: [],
   availableOperators: [],
   trackedOperators: [] as AeTrackedOperator[],
   isInitialLoad: false,

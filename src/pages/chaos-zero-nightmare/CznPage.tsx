@@ -121,6 +121,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
   const {
     availableCombatants,
     trackedCombatants,
+    removedCombatants,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -315,6 +316,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
         <AddCombatantModal
           availableCombatants={availableCombatants}
           trackedCombatants={trackedCombatants}
+          removedCombatants={removedCombatants}
           onAddCombatant={(combatant) => {
             addCombatant(combatant);
             closeAddModal();

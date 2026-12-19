@@ -13,6 +13,7 @@ import {
   loadAgentsFromDB,
   insertAgent,
   deleteAgent,
+  restoreAgent,
   updateAgent,
   upsertDisc,
   deleteDisc,
@@ -43,6 +44,7 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableAgents,
     trackedEntities: trackedAgents,
+    removedEntities: removedAgents,
     setTrackedEntities: setTrackedAgents,
     trackedRef: trackedAgentsRef,
     isInitialLoad,
@@ -59,6 +61,7 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadAgentsFromDB,
     insertEntity: insertAgent,
     deleteEntity: deleteAgent,
+    restoreEntity: restoreAgent,
     updateEntity: updateAgent,
     createTracked: createTrackedAgent,
     nounSingular: 'agent',
@@ -141,6 +144,7 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
   return {
     availableAgents,
     trackedAgents,
+    removedAgents,
     isInitialLoad,
     isLoadError,
     retryLoad,

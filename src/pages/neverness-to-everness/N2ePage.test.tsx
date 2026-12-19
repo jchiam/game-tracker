@@ -62,6 +62,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultCharactersHook = {
+  removedCharacters: [],
   availableCharacters: [],
   trackedCharacters: [],
   isInitialLoad: false,

@@ -5,6 +5,8 @@ import { AddEntityModal } from '@/components/AddEntityModal';
 interface AddArcanistModalProps {
   availableArcanists: Arcanist[];
   trackedArcanists: R1999TrackedArcanist[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedArcanists?: R1999TrackedArcanist[];
   onAddArcanist: (arcanist: Arcanist) => void;
   onClose: () => void;
 }
@@ -12,6 +14,7 @@ interface AddArcanistModalProps {
 export function AddArcanistModal({
   availableArcanists,
   trackedArcanists,
+  removedArcanists,
   onAddArcanist,
   onClose,
 }: AddArcanistModalProps) {
@@ -21,6 +24,7 @@ export function AddArcanistModal({
       entityNoun="arcanists"
       available={availableArcanists}
       tracked={trackedArcanists}
+      removed={removedArcanists}
       searchKeys={['name', 'afflatus', 'damageType']}
       getBadges={(arcanist) => [
         {

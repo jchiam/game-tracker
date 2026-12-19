@@ -41,7 +41,7 @@ describe('arcanistService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadArcanistsFromDB('user-1');
+    const result = (await service.loadArcanistsFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('r1999_tracked_arcanists');
     expect(result).toHaveLength(1);
@@ -73,7 +73,7 @@ describe('arcanistService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadArcanistsFromDB('user-1');
+    const result = (await service.loadArcanistsFromDB('user-1')).live;
 
     expect(result[0].portraitLevel).toBe(0);
     expect(result[0].resonanceLevel).toBe(0);

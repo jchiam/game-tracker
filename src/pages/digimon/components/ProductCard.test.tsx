@@ -169,6 +169,7 @@ describe('ProductCard', () => {
     fireEvent.click(screen.getByTitle('Favorite Product'));
     expect(props.onToggleFavorite).toHaveBeenCalledWith('dv-25th-color-evolution', true);
     fireEvent.click(screen.getByTitle('Remove Product'));
+    fireEvent.click(screen.getByTitle('Confirm remove Product'));
     expect(props.onRemove).toHaveBeenCalledWith('dv-25th-color-evolution', expect.any(Object));
     fireEvent.change(screen.getByPlaceholderText(/where it came from/i), {
       target: { value: 'Gift' },

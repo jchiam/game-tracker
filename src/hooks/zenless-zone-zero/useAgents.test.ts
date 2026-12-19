@@ -7,6 +7,7 @@ vi.mock('@/services/zenless-zone-zero/agentService', () => ({
   loadAgentsFromDB: vi.fn(),
   insertAgent: vi.fn(),
   deleteAgent: vi.fn(),
+  restoreAgent: vi.fn(),
   updateAgent: vi.fn(),
   upsertDisc: vi.fn(),
   deleteDisc: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 import { useAgents } from '@/hooks/zenless-zone-zero/useAgents';
@@ -72,7 +74,7 @@ function trackedFixture(index: number, overrides: Record<string, unknown>) {
 describe('useAgents', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoadAgentsFromDB.mockResolvedValue([]);
+    mockLoadAgentsFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertAgent.mockResolvedValue('new-db-id');
     mockDeleteAgent.mockResolvedValue(undefined);
     mockUpdateAgent.mockResolvedValue(undefined);
@@ -178,31 +180,40 @@ describe('useAgents', () => {
   });
 
   it('getFilteredRoster returns favorites first in level sort', async () => {
-    mockLoadAgentsFromDB.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 50 }),
-      trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
-    ]);
+    mockLoadAgentsFromDB.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 50 }),
+        trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted[0].isFavorited).toBe(true);
   });
 
   it('getFilteredRoster level sort orders non-favorited agents by level descending', async () => {
-    mockLoadAgentsFromDB.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 20 }),
-      trackedFixture(1, { dbId: 'db-2', level: 55 }),
-    ]);
+    mockLoadAgentsFromDB.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 20 }),
+        trackedFixture(1, { dbId: 'db-2', level: 55 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted.map((a) => a.level)).toEqual([55, 20]);
   });
 
   it('getFilteredRoster score sort orders by score descending, sentinel last', async () => {
-    mockLoadAgentsFromDB.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1' }),
-      trackedFixture(1, { dbId: 'db-2' }),
-      trackedFixture(2, { dbId: 'db-3' }),
-    ]);
+    mockLoadAgentsFromDB.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1' }),
+        trackedFixture(1, { dbId: 'db-2' }),
+        trackedFixture(2, { dbId: 'db-3' }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const scores: Record<string, number> = {
       [ALL_ZZZ_AGENTS[0].id]: 42,
@@ -214,10 +225,13 @@ describe('useAgents', () => {
   });
 
   it('getFilteredRoster applies the optional predicate after search and sort', async () => {
-    mockLoadAgentsFromDB.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', skillProgress: 1 }),
-      trackedFixture(1, { dbId: 'db-2', skillProgress: 2 }),
-    ]);
+    mockLoadAgentsFromDB.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', skillProgress: 1 }),
+        trackedFixture(1, { dbId: 'db-2', skillProgress: 2 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const gatedOnly = result.current.getFilteredRoster(
       '',

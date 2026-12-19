@@ -204,6 +204,7 @@ describe('AgentCard', () => {
     const user = userEvent.setup();
     render(<AgentCard {...defaultProps} />);
     await user.click(screen.getByTitle('Remove Agent'));
+    await user.click(screen.getByTitle('Confirm remove Agent'));
     expect(defaultProps.onRemove).toHaveBeenCalledWith('1011', expect.any(Object));
   });
 

@@ -67,6 +67,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultCombatantsHook = {
+  removedCombatants: [],
   availableCombatants: [],
   trackedCombatants: [] as CznTrackedCombatant[],
   isInitialLoad: false,
@@ -217,6 +218,7 @@ describe('CznPage', () => {
     );
     await user.click(screen.getByTitle('Done editing'));
     await user.click(screen.getByTitle('Remove Combatant'));
+    await user.click(screen.getByTitle('Confirm remove Combatant'));
     expect(defaultCombatantsHook.removeCombatant).toHaveBeenCalledWith(
       'mei-lin',
       expect.any(Object),

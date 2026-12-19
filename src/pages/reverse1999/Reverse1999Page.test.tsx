@@ -46,6 +46,7 @@ function makeArcanist(id: string, name: string): R1999TrackedArcanist {
 }
 
 const defaultArcanistsHook = {
+  removedArcanists: [],
   availableArcanists: [],
   trackedArcanists: [],
   isInitialLoad: false,

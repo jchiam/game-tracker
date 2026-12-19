@@ -86,10 +86,10 @@ describe('rosterPersistence', () => {
       vi.unstubAllEnvs();
     });
 
-    it('load returns empty array', async () => {
+    it('load returns an empty roster', async () => {
       const { createRosterPersistence } = await import('@/services/rosterPersistence');
       const svc = createRosterPersistence<TestBase, TestTracked, TestPatch>(baseConfig());
-      expect(await svc.load('user-1')).toEqual([]);
+      expect(await svc.load('user-1')).toEqual({ live: [], removed: [] });
     });
 
     it('insert returns null', async () => {
@@ -98,10 +98,11 @@ describe('rosterPersistence', () => {
       expect(await svc.insert('user-1', 'alpha')).toBeNull();
     });
 
-    it('remove resolves without calling supabase', async () => {
+    it('remove and restore resolve without calling supabase', async () => {
       const { createRosterPersistence } = await import('@/services/rosterPersistence');
       const svc = createRosterPersistence<TestBase, TestTracked, TestPatch>(baseConfig());
       await expect(svc.remove('db-id')).resolves.toBeUndefined();
+      await expect(svc.restore('db-id')).resolves.toBeUndefined();
     });
 
     it('update resolves without calling supabase', async () => {
@@ -174,20 +175,41 @@ describe('rosterPersistence', () => {
       await makeService().load('user-1');
 
       expect(mockFrom).toHaveBeenCalledWith('test_tracked_entities');
-      expect(builder.select).toHaveBeenCalledWith('id, entity_id, level, is_favorited');
+      expect(builder.select).toHaveBeenCalledWith('id, entity_id, level, is_favorited, deleted_at');
       expect(builder.eq).toHaveBeenCalledWith('profile_id', 'user-1');
     });
 
-    it('load returns empty array when data is null', async () => {
+    it('load returns an empty roster when data is null', async () => {
       mockFrom.mockReturnValue(createBuilder({ data: null, error: null }));
-      expect(await makeService().load('user-1')).toEqual([]);
+      expect(await makeService().load('user-1')).toEqual({ live: [], removed: [] });
+    });
+
+    it('load splits removed rows from live ones, building both the same way', async () => {
+      const rows = [
+        { id: 'db-1', entity_id: 'alpha', level: 42, is_favorited: true, deleted_at: null },
+        {
+          id: 'db-2',
+          entity_id: 'beta',
+          level: 7,
+          is_favorited: false,
+          deleted_at: '2026-12-19T00:00:00Z',
+        },
+      ];
+      mockFrom.mockReturnValue(createBuilder({ data: rows, error: null }));
+
+      const { live, removed } = await makeService().load('user-1');
+
+      expect(live.map((e) => e.id)).toEqual(['alpha']);
+      expect(removed).toEqual([
+        { id: 'beta', name: 'Beta', dbId: 'db-2', isFavorited: false, level: 7 },
+      ]);
     });
 
     it('load merges rows with the catalog via fromRow', async () => {
       const dbRow = { id: 'db-uuid-1', entity_id: 'alpha', level: 42, is_favorited: true };
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await makeService().load('user-1');
+      const { live: result } = await makeService().load('user-1');
 
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
@@ -203,7 +225,7 @@ describe('rosterPersistence', () => {
       const dbRow = { id: 'db-uuid-1', entity_id: 'unknown', level: 1, is_favorited: false };
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      expect(await makeService().load('user-1')).toHaveLength(0);
+      expect((await makeService().load('user-1')).live).toHaveLength(0);
     });
 
     it('load throws on DB error', async () => {
@@ -233,13 +255,13 @@ describe('rosterPersistence', () => {
         level: tracked.level + row.test_extra_rows.length,
       }));
 
-      const result = await makeService({
+      const { live: result } = await makeService({
         selectFragment: 'test_extra_rows ( value )',
         mapRow,
       }).load('user-1');
 
       expect(builder.select).toHaveBeenCalledWith(
-        'id, entity_id, level, is_favorited, test_extra_rows ( value )',
+        'id, entity_id, level, is_favorited, deleted_at, test_extra_rows ( value )',
       );
       expect(mapRow).toHaveBeenCalledTimes(1);
       expect(result[0].level).toBe(6);
@@ -271,15 +293,36 @@ describe('rosterPersistence', () => {
       spy.mockRestore();
     });
 
-    it('remove deletes by dbId on the configured table', async () => {
+    it('remove soft-deletes by dbId: sets deleted_at, deletes nothing', async () => {
       const builder = createBuilder({ data: null, error: null });
       mockFrom.mockReturnValue(builder);
 
       await makeService().remove('db-uuid-1');
 
       expect(mockFrom).toHaveBeenCalledWith('test_tracked_entities');
-      expect(builder.delete).toHaveBeenCalled();
+      expect(builder.delete).not.toHaveBeenCalled();
+      expect(builder.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
+      expect(Number.isNaN(Date.parse(builder.update.mock.calls[0][0].deleted_at))).toBe(false);
       expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
+    });
+
+    it('restore clears deleted_at by dbId', async () => {
+      const builder = createBuilder({ data: null, error: null });
+      mockFrom.mockReturnValue(builder);
+
+      await makeService().restore('db-uuid-1');
+
+      expect(builder.update).toHaveBeenCalledWith({ deleted_at: null });
+      expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
+    });
+
+    it('restore throws on DB error', async () => {
+      mockFrom.mockReturnValue(createBuilder({ data: null, error: { message: 'Restore failed' } }));
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await expect(makeService().restore('db-uuid-1')).rejects.toEqual({
+        message: 'Restore failed',
+      });
+      spy.mockRestore();
     });
 
     it('remove throws on DB error', async () => {

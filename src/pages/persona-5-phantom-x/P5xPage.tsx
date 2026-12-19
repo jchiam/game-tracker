@@ -159,6 +159,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
   const {
     availableThieves,
     trackedThieves,
+    removedThieves,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -339,6 +340,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
         <AddThiefModal
           availableThieves={availableThieves}
           trackedThieves={trackedThieves}
+          removedThieves={removedThieves}
           onAddThief={(thief) => {
             addThief(thief);
             closeAddModal();

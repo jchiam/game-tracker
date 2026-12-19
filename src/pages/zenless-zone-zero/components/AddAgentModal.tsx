@@ -7,6 +7,8 @@ import { getElementBadge, getRarityBadge, getSpecialtyBadge } from './agentBadge
 interface AddAgentModalProps {
   availableAgents: ZzzAgent[];
   trackedAgents: ZzzTrackedAgent[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedAgents?: ZzzTrackedAgent[];
   onAddAgent: (agent: ZzzAgent) => void;
   onClose: () => void;
 }
@@ -14,6 +16,7 @@ interface AddAgentModalProps {
 export function AddAgentModal({
   availableAgents,
   trackedAgents,
+  removedAgents,
   onAddAgent,
   onClose,
 }: AddAgentModalProps) {
@@ -23,6 +26,7 @@ export function AddAgentModal({
       entityNoun="agents"
       available={availableAgents}
       tracked={trackedAgents}
+      removed={removedAgents}
       searchKeys={['name', 'specialty', 'element']}
       resolveImage={getZzzAgentAvatarUrl}
       getBadges={(agent) => {

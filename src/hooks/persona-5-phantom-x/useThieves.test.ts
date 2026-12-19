@@ -7,6 +7,7 @@ vi.mock('@/services/persona-5-phantom-x/thiefService', () => ({
   loadThievesFromDB: vi.fn(),
   insertThief: vi.fn(),
   deleteThief: vi.fn(),
+  restoreThief: vi.fn(),
   updateThief: vi.fn(),
   upsertRevelationCard: vi.fn(),
   deleteRevelationCard: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 vi.mock('@/utils/revelationScoring', () => ({
@@ -53,7 +55,7 @@ const firstThief = ALL_THIEVES[0];
 describe('useThieves', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoadThievesFromDB.mockResolvedValue([]);
+    mockLoadThievesFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertThief.mockResolvedValue('new-db-id');
     mockDeleteThief.mockResolvedValue(undefined);
     mockUpdateThief.mockResolvedValue(undefined);
@@ -243,50 +245,53 @@ describe('useThieves', () => {
   });
 
   it('getFilteredRoster returns favorited-first sorted results', async () => {
-    mockLoadThievesFromDB.mockResolvedValue([
-      {
-        ...ALL_THIEVES[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 50,
-        awareness: 2,
-        skillProgress: 0,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+    mockLoadThievesFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_THIEVES[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 50,
+          awareness: 2,
+          skillProgress: 0,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[1],
-        dbId: 'db-2',
-        isFavorited: true,
-        level: 30,
-        awareness: 1,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[1],
+          dbId: 'db-2',
+          isFavorited: true,
+          level: 30,
+          awareness: 1,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-    ]);
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted[0].isFavorited).toBe(true);
@@ -331,50 +336,53 @@ describe('useThieves', () => {
   });
 
   it('getFilteredRoster with predicate returns only matching entities', async () => {
-    mockLoadThievesFromDB.mockResolvedValue([
-      {
-        ...ALL_THIEVES[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 50,
-        awareness: 2,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+    mockLoadThievesFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_THIEVES[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 50,
+          awareness: 2,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[1],
-        dbId: 'db-2',
-        isFavorited: false,
-        level: 30,
-        awareness: 1,
-        skillProgress: 0,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[1],
+          dbId: 'db-2',
+          isFavorited: false,
+          level: 30,
+          awareness: 1,
+          skillProgress: 0,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-    ]);
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const filtered = result.current.getFilteredRoster('', 'ALPHA', (t) => t.skillProgress === 1);
     expect(filtered).toHaveLength(1);
@@ -382,71 +390,74 @@ describe('useThieves', () => {
   });
 
   it('getFilteredRoster predicate composes with LEVEL sort', async () => {
-    mockLoadThievesFromDB.mockResolvedValue([
-      {
-        ...ALL_THIEVES[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 30,
-        awareness: 2,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+    mockLoadThievesFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_THIEVES[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 30,
+          awareness: 2,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[1],
-        dbId: 'db-2',
-        isFavorited: false,
-        level: 70,
-        awareness: 1,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[1],
+          dbId: 'db-2',
+          isFavorited: false,
+          level: 70,
+          awareness: 1,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[2],
-        dbId: 'db-3',
-        isFavorited: false,
-        level: 80,
-        awareness: 3,
-        skillProgress: 0,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[2],
+          dbId: 'db-3',
+          isFavorited: false,
+          level: 80,
+          awareness: 3,
+          skillProgress: 0,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-    ]);
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const filtered = result.current.getFilteredRoster('', 'LEVEL', (t) => t.skillProgress === 1);
     expect(filtered).toHaveLength(2);
@@ -455,50 +466,53 @@ describe('useThieves', () => {
   });
 
   it('getFilteredRoster predicate composes with search', async () => {
-    mockLoadThievesFromDB.mockResolvedValue([
-      {
-        ...ALL_THIEVES[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 50,
-        awareness: 2,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+    mockLoadThievesFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_THIEVES[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 50,
+          awareness: 2,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[1],
-        dbId: 'db-2',
-        isFavorited: false,
-        level: 30,
-        awareness: 1,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[1],
+          dbId: 'db-2',
+          isFavorited: false,
+          level: 30,
+          awareness: 1,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-    ]);
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const filtered = result.current.getFilteredRoster(
       ALL_THIEVES[0].name,
@@ -510,50 +524,53 @@ describe('useThieves', () => {
   });
 
   it('getFilteredRoster without predicate returns all', async () => {
-    mockLoadThievesFromDB.mockResolvedValue([
-      {
-        ...ALL_THIEVES[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 50,
-        awareness: 2,
-        skillProgress: 1,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+    mockLoadThievesFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_THIEVES[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 50,
+          awareness: 2,
+          skillProgress: 1,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-      {
-        ...ALL_THIEVES[1],
-        dbId: 'db-2',
-        isFavorited: false,
-        level: 30,
-        awareness: 1,
-        skillProgress: 0,
-        mindscapeProgress: 0,
-        mindscapeCoreProgress: 0,
-        weaponRarity: 2,
-        weaponLevel: 1,
-        weaponForge: 0,
-        revelations: { sun: null, moon: null, star: null, sky: null, space: null },
-        revelationPreferences: {
-          heavensSetId: null,
-          spaceSetId: null,
-          mainStats: { moon: [], star: [], sky: [] },
-          subStats: [],
-          comments: '',
+        {
+          ...ALL_THIEVES[1],
+          dbId: 'db-2',
+          isFavorited: false,
+          level: 30,
+          awareness: 1,
+          skillProgress: 0,
+          mindscapeProgress: 0,
+          mindscapeCoreProgress: 0,
+          weaponRarity: 2,
+          weaponLevel: 1,
+          weaponForge: 0,
+          revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+          revelationPreferences: {
+            heavensSetId: null,
+            spaceSetId: null,
+            mainStats: { moon: [], star: [], sky: [] },
+            subStats: [],
+            comments: '',
+          },
         },
-      },
-    ]);
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const all = result.current.getFilteredRoster('', 'ALPHA');
     expect(all).toHaveLength(2);
@@ -609,7 +626,7 @@ describe('useThieves', () => {
         comments: '',
       },
     };
-    mockLoadThievesFromDB.mockResolvedValue([tracked]);
+    mockLoadThievesFromDB.mockResolvedValue({ live: [tracked], removed: [] });
     const mockUpsert = vi.mocked(thiefService.upsertRevelationCard);
     mockUpsert.mockResolvedValue(undefined);
 
@@ -652,7 +669,7 @@ describe('useThieves', () => {
         comments: '',
       },
     };
-    mockLoadThievesFromDB.mockResolvedValue([tracked]);
+    mockLoadThievesFromDB.mockResolvedValue({ live: [tracked], removed: [] });
     const mockDelete = vi.mocked(thiefService.deleteRevelationCard);
     mockDelete.mockResolvedValue(undefined);
 
@@ -688,7 +705,7 @@ describe('useThieves', () => {
         comments: '',
       },
     };
-    mockLoadThievesFromDB.mockResolvedValue([tracked]);
+    mockLoadThievesFromDB.mockResolvedValue({ live: [tracked], removed: [] });
     const mockSave = vi.mocked(thiefService.saveRevelationPreferences);
     mockSave.mockResolvedValue(undefined);
 

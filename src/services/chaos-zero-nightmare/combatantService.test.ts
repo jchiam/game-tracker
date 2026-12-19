@@ -46,7 +46,7 @@ describe('combatantService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCombatantsFromDB('user-1');
+    const result = (await service.loadCombatantsFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('czn_tracked_combatants');
     expect(result).toHaveLength(1);
@@ -77,7 +77,7 @@ describe('combatantService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCombatantsFromDB('user-1');
+    const result = (await service.loadCombatantsFromDB('user-1')).live;
 
     expect(result[0].ego).toBe(0);
     expect(result[0].potentialAttained).toBe(false);
@@ -95,7 +95,7 @@ describe('combatantService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [legacyRow], error: null }));
 
-    const result = await service.loadCombatantsFromDB('user-1');
+    const result = (await service.loadCombatantsFromDB('user-1')).live;
 
     expect(result[0].partnerId).toBeNull();
     expect(result[0].partnerLevel).toBe(1);
@@ -178,7 +178,7 @@ describe('combatantService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const [combatant] = await service.loadCombatantsFromDB('user-1');
+    const [combatant] = (await service.loadCombatantsFromDB('user-1')).live;
 
     expect(combatant.fragments[4]).toEqual({
       setId: 'spark-of-passion',
@@ -215,7 +215,7 @@ describe('combatantService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const [combatant] = await service.loadCombatantsFromDB('user-1');
+    const [combatant] = (await service.loadCombatantsFromDB('user-1')).live;
 
     expect(combatant.fragments).toEqual({ 1: null, 2: null, 3: null, 4: null, 5: null, 6: null });
     expect(combatant.fragmentPreferences).toEqual({
@@ -426,14 +426,15 @@ describe('combatantService', () => {
     expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
   });
 
-  it('deleteCombatant targets czn_tracked_combatants by row id', async () => {
+  it('deleteCombatant targets czn_tracked_combatants by row id as a soft delete', async () => {
     const builder = createBuilder({ data: null, error: null });
     mockFrom.mockReturnValue(builder);
 
     await service.deleteCombatant('db-uuid-1');
 
     expect(mockFrom).toHaveBeenCalledWith('czn_tracked_combatants');
-    expect(builder.delete).toHaveBeenCalled();
+    expect(builder.delete).not.toHaveBeenCalled();
+    expect(builder.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
     expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
   });
 });

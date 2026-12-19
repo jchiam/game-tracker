@@ -237,6 +237,7 @@ Reference implementation: Reverse: 1999 (`src/hooks/reverse1999/useArcanists.ts`
 - All tables use UUID primary keys (`gen_random_uuid()`).
 - `profile_id TEXT NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE`.
 - Unique constraint on `(profile_id, {entity}_id)` for tracked entity tables.
+- Tracked entity tables carry `deleted_at TIMESTAMPTZ` (nullable, no default): removing an entity soft-deletes it so its build survives a restore (Roster Persistence in `CONTEXT.md`). Never hard-delete a tracked row from the client.
 - Party members: `slot_index INTEGER NOT NULL` with game-appropriate CHECK constraint + `UNIQUE(party_id, slot_index)`.
 - Enable RLS on all tables. Use user-scoped policies in the cached form `profile_id = (select auth.uid())::text`, never a bare `auth.uid()`.
 - Index `profile_id` on main tables, `party_id` on member tables.
@@ -375,6 +376,7 @@ Reuse these existing shared components — don't recreate them:
 - `RouteErrorBoundary` — app-level boundary around the lazy routes; renders `ErrorState` with Reload instead of a blank page
 - `LoadingState` — animated loading indicator for every loading surface (never render loading text in `.empty-state`)
 - `SavingToast` — shows when pendingSaveCount > 0
+- `addToast(message, type, options)` — `options` is a duration in ms or `{ durationMs?, action? }`; `action` (`{ label, onClick }`) renders one button that runs once and dismisses the toast (the roster's Undo)
 - `Modal` — base modal with overlay, close button, keyboard handling
 - `AddEntityModal` — generic entity-picker modal; per-game `Add*Modal` files are config wrappers over it
 - `ConfirmCheckbox` — checkbox with confirmation dialog

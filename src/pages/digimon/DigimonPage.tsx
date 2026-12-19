@@ -20,6 +20,7 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
   const {
     availableProducts,
     trackedProducts,
+    removedProducts,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -133,6 +134,7 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
         <AddProductModal
           availableProducts={availableProducts}
           trackedProducts={trackedProducts}
+          removedProducts={removedProducts}
           onAddProduct={addProduct}
           onClose={closeAddModal}
         />

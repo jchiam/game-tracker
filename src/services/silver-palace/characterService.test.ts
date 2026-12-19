@@ -72,7 +72,7 @@ describe('sp characterService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('sp_tracked_characters');
     expect(result).toHaveLength(1);
@@ -114,7 +114,7 @@ describe('sp characterService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result[0].psyche).toBe(0);
     expect(result[0].isFavorited).toBe(false);
@@ -130,7 +130,7 @@ describe('sp characterService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [bareRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result[0].avatarVariant).toBeNull();
     expect(result[0].motiveId).toBeNull();
@@ -214,7 +214,7 @@ describe('sp characterService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const [result] = await service.loadCharactersFromDB('user-1');
+    const [result] = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result).toMatchObject({
       implementHead: 'set-a',
@@ -241,7 +241,7 @@ describe('sp characterService', () => {
     const bareRow = { id: 'db-uuid-1', character_id: first.id, level: 10, psyche: 1 };
     mockFrom.mockReturnValue(createBuilder({ data: [bareRow], error: null }));
 
-    const [result] = await service.loadCharactersFromDB('user-1');
+    const [result] = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result.implementHead).toBeNull();
     expect(result.implementNeck).toBeNull();
@@ -274,14 +274,15 @@ describe('sp characterService', () => {
     });
   });
 
-  it('deleteCharacter targets sp_tracked_characters by row id', async () => {
+  it('deleteCharacter targets sp_tracked_characters by row id as a soft delete', async () => {
     const builder = createBuilder({ data: null, error: null });
     mockFrom.mockReturnValue(builder);
 
     await service.deleteCharacter('db-uuid-1');
 
     expect(mockFrom).toHaveBeenCalledWith('sp_tracked_characters');
-    expect(builder.delete).toHaveBeenCalled();
+    expect(builder.delete).not.toHaveBeenCalled();
+    expect(builder.update).toHaveBeenCalledWith({ deleted_at: expect.any(String) });
     expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
   });
 });

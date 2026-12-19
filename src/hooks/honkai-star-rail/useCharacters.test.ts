@@ -9,6 +9,7 @@ vi.mock('@/services/honkai-star-rail/characterService', () => ({
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),
+  restoreCharacter: vi.fn(),
   updateCharacter: vi.fn(),
   upsertRelic: vi.fn(),
   deleteRelic: vi.fn(),
@@ -123,7 +124,7 @@ describe('useCharacters', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
-    mockLoadCharactersFromDB.mockResolvedValue([]);
+    mockLoadCharactersFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertCharacter.mockResolvedValue('new-db-id');
     mockDeleteCharacter.mockResolvedValue(undefined);
     mockUpdateCharacter.mockResolvedValue(undefined);
@@ -134,9 +135,10 @@ describe('useCharacters', () => {
 
   describe('initial load', () => {
     it('loads characters from DB when session is present', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { level: 60, tracesAttained: true }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { level: 60, tracesAttained: true })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
 
@@ -181,7 +183,7 @@ describe('useCharacters', () => {
     it('clears isLoadError and reloads on retryLoad', async () => {
       mockLoadCharactersFromDB
         .mockRejectedValueOnce(new Error('DB error'))
-        .mockResolvedValueOnce([trackedChar('acheron', 'Acheron')]);
+        .mockResolvedValueOnce({ live: [trackedChar('acheron', 'Acheron')], removed: [] });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
 
@@ -244,7 +246,10 @@ describe('useCharacters', () => {
     });
 
     it('does not add a duplicate character already in state', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([trackedChar('acheron', 'Acheron')]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron')],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -332,9 +337,10 @@ describe('useCharacters', () => {
 
   describe('removeCharacter', () => {
     it('removes character from local state and calls DB delete', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'existing-db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'existing-db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -350,9 +356,10 @@ describe('useCharacters', () => {
     });
 
     it('reverts optimistic remove and shows error toast when deleteCharacter throws', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'existing-db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'existing-db-id' })],
+        removed: [],
+      });
       mockDeleteCharacter.mockRejectedValue(new Error('DB error'));
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
@@ -374,9 +381,10 @@ describe('useCharacters', () => {
 
   describe('updateCharacterLevel', () => {
     it('updates level in local state and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id', level: 1 }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id', level: 1 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -390,9 +398,10 @@ describe('useCharacters', () => {
     });
 
     it('clamps level to valid range (1-80)', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id', level: 40 }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id', level: 40 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -411,9 +420,10 @@ describe('useCharacters', () => {
 
   describe('toggleCharacterTraces', () => {
     it('toggles traces and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id', tracesAttained: false }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id', tracesAttained: false })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -429,9 +439,10 @@ describe('useCharacters', () => {
 
   describe('toggleFavoriteCharacter', () => {
     it('toggles favorite and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id', isFavorited: false }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id', isFavorited: false })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -447,12 +458,15 @@ describe('useCharacters', () => {
 
   describe('updateUseAltPortrait', () => {
     it('sets the alternate-portrait flag and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('trailblazer_harmony', 'Trailblazer (Harmony)', {
-          dbId: 'db-id',
-          useAltPortrait: false,
-        }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('trailblazer_harmony', 'Trailblazer (Harmony)', {
+            dbId: 'db-id',
+            useAltPortrait: false,
+          }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -468,9 +482,10 @@ describe('useCharacters', () => {
 
   describe('light cone updaters', () => {
     it('equips a light cone and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -484,9 +499,10 @@ describe('useCharacters', () => {
     });
 
     it('updates the ranked light cone preference list and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -502,14 +518,17 @@ describe('useCharacters', () => {
     });
 
     it('unequips by setting lightConeId to null, retaining level and superimposition', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', {
-          dbId: 'db-id',
-          lightConeId: '23024',
-          lightConeLevel: 70,
-          lightConeSuperimposition: 3,
-        }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', {
+            dbId: 'db-id',
+            lightConeId: '23024',
+            lightConeLevel: 70,
+            lightConeSuperimposition: 3,
+          }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -525,9 +544,10 @@ describe('useCharacters', () => {
     });
 
     it('clamps light cone level to 1-80', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -544,9 +564,10 @@ describe('useCharacters', () => {
     });
 
     it('clamps superimposition to 1-5 and queues DB update', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -564,9 +585,10 @@ describe('useCharacters', () => {
 
   describe('saveRelicData', () => {
     it('updates relic in local state and queues DB upsert', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -584,19 +606,22 @@ describe('useCharacters', () => {
 
   describe('removeRelicData', () => {
     it('resets relic slot to empty and queues DB delete', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', {
-          dbId: 'db-id',
-          relics: {
-            head: { setId: '101', mainStat: 'HP', subStats: [] },
-            hands: null,
-            body: null,
-            feet: null,
-            sphere: null,
-            rope: null,
-          },
-        }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', {
+            dbId: 'db-id',
+            relics: {
+              head: { setId: '101', mainStat: 'HP', subStats: [] },
+              hands: null,
+              body: null,
+              feet: null,
+              sphere: null,
+              rope: null,
+            },
+          }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -616,9 +641,10 @@ describe('useCharacters', () => {
 
   describe('saveBuildPreferences', () => {
     it('updates build preferences in local state and calls DB', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'db-id' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -648,10 +674,13 @@ describe('useCharacters', () => {
     });
 
     it('returns all characters when search term is empty', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
-        trackedChar('blade', 'Blade', { dbId: 'id-2' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
+          trackedChar('blade', 'Blade', { dbId: 'id-2' }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -661,10 +690,13 @@ describe('useCharacters', () => {
     });
 
     it('filters by search term', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
-        trackedChar('blade', 'Blade', { dbId: 'id-2' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
+          trackedChar('blade', 'Blade', { dbId: 'id-2' }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -675,10 +707,13 @@ describe('useCharacters', () => {
     });
 
     it('sorts favorites first regardless of sort mode', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'id-1', isFavorited: false }),
-        trackedChar('blade', 'Blade', { dbId: 'id-2', isFavorited: true }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', { dbId: 'id-1', isFavorited: false }),
+          trackedChar('blade', 'Blade', { dbId: 'id-2', isFavorited: true }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -689,10 +724,13 @@ describe('useCharacters', () => {
     });
 
     it('sorts by score when SCORE mode selected', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
-        trackedChar('blade', 'Blade', { dbId: 'id-2' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
+          trackedChar('blade', 'Blade', { dbId: 'id-2' }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -704,10 +742,13 @@ describe('useCharacters', () => {
     });
 
     it('falls back to alphabetical within same score tier', async () => {
-      mockLoadCharactersFromDB.mockResolvedValue([
-        trackedChar('blade', 'Blade', { dbId: 'id-2' }),
-        trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
-      ]);
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [
+          trackedChar('blade', 'Blade', { dbId: 'id-2' }),
+          trackedChar('acheron', 'Acheron', { dbId: 'id-1' }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));

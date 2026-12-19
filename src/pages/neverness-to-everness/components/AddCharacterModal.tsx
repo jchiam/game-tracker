@@ -5,6 +5,8 @@ import { AddEntityModal } from '@/components/AddEntityModal';
 interface AddCharacterModalProps {
   availableCharacters: N2ECharacter[];
   trackedCharacters: N2ETrackedCharacter[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedCharacters?: N2ETrackedCharacter[];
   onAddCharacter: (character: N2ECharacter) => void;
   onClose: () => void;
 }
@@ -12,6 +14,7 @@ interface AddCharacterModalProps {
 export function AddCharacterModal({
   availableCharacters,
   trackedCharacters,
+  removedCharacters,
   onAddCharacter,
   onClose,
 }: AddCharacterModalProps) {
@@ -21,6 +24,7 @@ export function AddCharacterModal({
       entityNoun="espers"
       available={availableCharacters}
       tracked={trackedCharacters}
+      removed={removedCharacters}
       searchKeys={['name', 'esperType', 'arcType', 'roles']}
       getBadges={(character) => [
         {

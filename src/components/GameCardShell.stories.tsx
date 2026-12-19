@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { fn, userEvent, within } from 'storybook/test';
 import { GameCardShell } from './GameCardShell';
 import { GameBadge } from './GameBadge';
 import { ProgressSection } from './ProgressSection';
@@ -76,6 +76,18 @@ export const AutoEdit: Story = {
 export const InSheet: Story = {
   args: {
     inSheet: true,
+  },
+};
+
+/**
+ * The remove control after its first press: armed, it reads "Remove?" in the
+ * danger treatment. A second press removes; a press elsewhere, Escape, or
+ * about three seconds returns it to ✕.
+ */
+export const RemoveConfirming: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /^Remove / }));
   },
 };
 

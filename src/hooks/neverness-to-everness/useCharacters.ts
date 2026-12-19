@@ -8,6 +8,7 @@ import {
   loadCharactersFromDB,
   insertCharacter,
   deleteCharacter,
+  restoreCharacter,
   updateCharacter,
   saveCartridgePreferences as apiSaveCartridgePrefs,
 } from '@/services/neverness-to-everness/characterService';
@@ -39,6 +40,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableCharacters,
     trackedEntities: trackedCharacters,
+    removedEntities: removedCharacters,
     setTrackedEntities: setTrackedCharacters,
     trackedRef: trackedCharactersRef,
     isInitialLoad,
@@ -57,6 +59,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadCharactersFromDB,
     insertEntity: insertCharacter,
     deleteEntity: deleteCharacter,
+    restoreEntity: restoreCharacter,
     updateEntity: updateCharacter,
     createTracked: createTrackedCharacter,
     nounSingular: 'character',
@@ -121,6 +124,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   return {
     availableCharacters,
     trackedCharacters,
+    removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,

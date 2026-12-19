@@ -65,6 +65,18 @@
   gap: var(--spacing-sm);
 }
 
+/* Marks an entity removed earlier: adding it brings its old build back. */
+.restores-build-tag {
+  padding: var(--spacing-2) var(--spacing-sm);
+  border: 1px solid color-mix(in srgb, var(--color-brand-primary) 60%, transparent);
+  border-radius: var(--border-radius-full);
+  background: color-mix(in srgb, var(--color-brand-primary) 25%, transparent);
+  color: var(--color-brand-primary);
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-semibold);
+  white-space: nowrap;
+}
+
 .add-btn {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid var(--color-ui-border);

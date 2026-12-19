@@ -50,6 +50,7 @@ function makeProduct(
 }
 
 const defaultHook = {
+  removedProducts: [],
   availableProducts: ALL_PRODUCTS,
   trackedProducts: [] as DgmTrackedProduct[],
   isInitialLoad: false,
@@ -155,6 +156,19 @@ describe('DigimonPage', () => {
     expect(screen.getByRole('heading', { name: /add product/i })).toBeInTheDocument();
     fireEvent.click(screen.getByText(dvc.name));
     expect(addProduct).toHaveBeenCalledWith(dvc);
+  });
+
+  it('tags a removed product "Restores build" in the add picker', () => {
+    vi.mocked(useProducts).mockReturnValue({
+      ...defaultHook,
+      removedProducts: [makeProduct(dvc.id, dvc.name)],
+    });
+    renderWithProviders(<DigimonPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+    fireEvent.click(screen.getByTitle('Add Product'));
+
+    const tags = screen.getAllByText('Restores build');
+    expect(tags).toHaveLength(1);
+    expect(tags[0].closest('.modal-list-item')).toHaveTextContent(dvc.name);
   });
 
   it('switches to the Completion view', () => {

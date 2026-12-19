@@ -47,6 +47,7 @@ vi.mock('@/services/silver-palace/characterService', () => ({
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),
+  restoreCharacter: vi.fn(),
   updateCharacter: vi.fn(),
 }));
 
@@ -68,6 +69,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 import {
@@ -115,7 +117,7 @@ function trackedFixture(index: number, overrides: Record<string, unknown>) {
 describe('useCharacters (sp)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoad.mockResolvedValue([]);
+    mockLoad.mockResolvedValue({ live: [], removed: [] });
     mockInsert.mockResolvedValue('new-db-id');
     mockDelete.mockResolvedValue(undefined);
     mockUpdate.mockResolvedValue(undefined);
@@ -148,7 +150,10 @@ describe('useCharacters (sp)', () => {
   });
 
   it('loads the tracked roster for the signed-in user', async () => {
-    mockLoad.mockResolvedValue([trackedFixture(0, { dbId: 'db-1', level: 40 })]);
+    mockLoad.mockResolvedValue({
+      live: [trackedFixture(0, { dbId: 'db-1', level: 40 })],
+      removed: [],
+    });
     const { result } = await setup();
     expect(mockLoad).toHaveBeenCalledWith(mockSession.user.id);
     expect(result.current.trackedCharacters).toHaveLength(1);
@@ -403,7 +408,7 @@ describe('useCharacters (sp)', () => {
   });
 
   it('edits stay local for a character without a dbId', async () => {
-    mockLoad.mockResolvedValue([trackedFixture(0, {})]);
+    mockLoad.mockResolvedValue({ live: [trackedFixture(0, {})], removed: [] });
     const { result } = await setup();
     act(() => result.current.updateLevel(first.id, 20));
     act(() => result.current.updateMotive(first.id, { motiveId: 'motive-a' }));
@@ -413,9 +418,10 @@ describe('useCharacters (sp)', () => {
   });
 
   it('rolls a failed write back to the value before the edit and raises a toast', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 30, motiveId: 'motive-a', motiveRank: 2 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [trackedFixture(0, { dbId: 'db-1', level: 30, motiveId: 'motive-a', motiveRank: 2 })],
+      removed: [],
+    });
     const { result } = await setup();
     mockUpdate.mockRejectedValue(new Error('DB down'));
 
@@ -433,40 +439,49 @@ describe('useCharacters (sp)', () => {
   });
 
   it('getFilteredRoster returns favorites first in level sort', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 50 }),
-      trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 50 }),
+        trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted[0].isFavorited).toBe(true);
   });
 
   it('getFilteredRoster level sort orders non-favorited characters by level descending', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 20 }),
-      trackedFixture(1, { dbId: 'db-2', level: 55 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 20 }),
+        trackedFixture(1, { dbId: 'db-2', level: 55 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted.map((c) => c.level)).toEqual([55, 20]);
   });
 
   it('getFilteredRoster alphabetical sort orders by name', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(1, { dbId: 'db-2', level: 55 }),
-      trackedFixture(0, { dbId: 'db-1', level: 20 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(1, { dbId: 'db-2', level: 55 }),
+        trackedFixture(0, { dbId: 'db-1', level: 20 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'ALPHA');
     expect(sorted.map((c) => c.id)).toEqual([first.id, second.id]);
   });
 
   it('getFilteredRoster searches by name, attribute and identity', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1' }),
-      trackedFixture(1, { dbId: 'db-2' }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [trackedFixture(0, { dbId: 'db-1' }), trackedFixture(1, { dbId: 'db-2' })],
+      removed: [],
+    });
     const { result } = await setup();
     expect(result.current.getFilteredRoster(second.name, 'ALPHA').map((c) => c.id)).toEqual([
       second.id,
@@ -480,7 +495,7 @@ describe('useCharacters (sp)', () => {
   });
 
   it('getFilteredRoster runs over a supplied entity list instead of the live roster', async () => {
-    mockLoad.mockResolvedValue([trackedFixture(0, { dbId: 'db-1' })]);
+    mockLoad.mockResolvedValue({ live: [trackedFixture(0, { dbId: 'db-1' })], removed: [] });
     const { result } = await setup();
     const basis = [trackedFixture(1, { dbId: 'db-2' })];
     expect(result.current.getFilteredRoster('', 'ALPHA', basis).map((c) => c.id)).toEqual([

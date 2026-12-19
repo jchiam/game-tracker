@@ -91,6 +91,29 @@ describe('AddEntityModal', () => {
     expect(props.onAdd).toHaveBeenCalledWith(ENTITIES[1]);
   });
 
+  describe('removed entities', () => {
+    it('tags only the removed rows with "Restores build"', () => {
+      render(<AddEntityModal {...makeProps()} removed={[{ id: 'beta' }]} />);
+      const tags = screen.getAllByText('Restores build');
+      expect(tags).toHaveLength(1);
+      expect(tags[0].closest('.modal-list-item')).toHaveTextContent('Beta');
+    });
+
+    it('adds a tagged entity through onAdd like any other', async () => {
+      const user = userEvent.setup();
+      const props = makeProps();
+      render(<AddEntityModal {...props} removed={[{ id: 'beta' }]} />);
+      await user.click(screen.getByText('Beta'));
+      expect(props.onAdd).toHaveBeenCalledWith(ENTITIES[2]);
+    });
+
+    it('shows no tag when given no removed entities', () => {
+      const { container } = render(<AddEntityModal {...makeProps()} removed={[]} />);
+      expect(screen.queryByText('Restores build')).not.toBeInTheDocument();
+      expect(container.querySelectorAll('.modal-list-item')).toHaveLength(3);
+    });
+  });
+
   it('shows the empty state with the noun and search term', async () => {
     const user = userEvent.setup();
     render(<AddEntityModal {...makeProps()} />);

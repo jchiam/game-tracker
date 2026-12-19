@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getMugshotUrl } from '@/lib/imagekit';
+import { REMOVE_CONFIRM_MS } from '@/config/roster';
 import { getProgressStyle } from '@/utils/progressGradient';
 
 interface GameCardShellProps {
@@ -228,9 +229,7 @@ export function GameCardShell({
             >
               {isFavorited ? '★' : '☆'}
             </button>
-            <button className="remove-btn" onClick={onRemove} title={`Remove ${entityNoun}`}>
-              ✕
-            </button>
+            <RemoveButton entityNoun={entityNoun} onRemove={onRemove} />
           </div>
           <div className="game-card-controls-bottom">
             <div className="game-card-badges">{badges}</div>
@@ -272,5 +271,63 @@ export function GameCardShell({
         </div>
       </div>
     </div>
+  );
+}
+
+interface RemoveButtonProps {
+  entityNoun: string;
+  onRemove: (e: React.MouseEvent) => void;
+}
+
+/**
+ * Two-step remove: the first press arms a "Remove?" confirm state, and only a
+ * press while armed calls `onRemove`. A press elsewhere, Escape, or
+ * `REMOVE_CONFIRM_MS` disarms it. Escape is taken in the capture phase so an
+ * enclosing card sheet stays open.
+ */
+function RemoveButton({ entityNoun, onRemove }: RemoveButtonProps) {
+  const [isConfirming, setIsConfirming] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isConfirming) return;
+    const disarm = () => setIsConfirming(false);
+    const timer = window.setTimeout(disarm, REMOVE_CONFIRM_MS);
+    const onPointerDown = (e: PointerEvent) => {
+      if (!buttonRef.current?.contains(e.target as Node)) disarm();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      disarm();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [isConfirming]);
+
+  const label = isConfirming ? `Confirm remove ${entityNoun}` : `Remove ${entityNoun}`;
+  return (
+    <button
+      ref={buttonRef}
+      className={`remove-btn ${isConfirming ? 'is-confirming' : ''}`}
+      onClick={(e) => {
+        if (isConfirming) {
+          setIsConfirming(false);
+          onRemove(e);
+        } else {
+          e.stopPropagation();
+          setIsConfirming(true);
+        }
+      }}
+      title={label}
+      aria-label={label}
+    >
+      {isConfirming ? 'Remove?' : '✕'}
+    </button>
   );
 }

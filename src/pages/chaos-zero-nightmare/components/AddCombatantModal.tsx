@@ -6,6 +6,8 @@ import { getClassBadge, getElementBadge, getRarityBadge } from './combatantBadge
 interface AddCombatantModalProps {
   availableCombatants: CznCombatant[];
   trackedCombatants: CznTrackedCombatant[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedCombatants?: CznTrackedCombatant[];
   onAddCombatant: (combatant: CznCombatant) => void;
   onClose: () => void;
 }
@@ -13,6 +15,7 @@ interface AddCombatantModalProps {
 export function AddCombatantModal({
   availableCombatants,
   trackedCombatants,
+  removedCombatants,
   onAddCombatant,
   onClose,
 }: AddCombatantModalProps) {
@@ -22,6 +25,7 @@ export function AddCombatantModal({
       entityNoun="combatants"
       available={availableCombatants}
       tracked={trackedCombatants}
+      removed={removedCombatants}
       searchKeys={['name', 'class', 'element']}
       getBadges={(combatant) => {
         const rarity = getRarityBadge(combatant.rarity);

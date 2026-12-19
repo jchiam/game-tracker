@@ -44,7 +44,7 @@ describe('thiefService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadThievesFromDB('user-1');
+    const result = (await service.loadThievesFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('p5x_tracked_thieves');
     expect(result).toHaveLength(1);
@@ -74,7 +74,7 @@ describe('thiefService', () => {
       build_comments: 'Focus crit rate first',
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadThievesFromDB('user-1');
+    const result = (await service.loadThievesFromDB('user-1')).live;
     expect(result[0].revelationPreferences.comments).toBe('Focus crit rate first');
   });
 
@@ -88,7 +88,7 @@ describe('thiefService', () => {
       build_comments: null,
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadThievesFromDB('user-1');
+    const result = (await service.loadThievesFromDB('user-1')).live;
     expect(result[0].revelationPreferences.comments).toBe('');
   });
 
@@ -101,7 +101,7 @@ describe('thiefService', () => {
       is_favorited: false,
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadThievesFromDB('user-1');
+    const result = (await service.loadThievesFromDB('user-1')).live;
     expect(result[0].awareness).toBe(0);
     expect(result[0].skillProgress).toBe(0);
     expect(result[0].mindscapeProgress).toBe(0);
@@ -193,7 +193,7 @@ describe('thiefService', () => {
 
     it('gives each thief a distinct subStats array reference', async () => {
       mockFrom.mockReturnValue(createBuilder({ data: twoThiefRows(), error: null }));
-      const result = await service.loadThievesFromDB('user-1');
+      const result = (await service.loadThievesFromDB('user-1')).live;
 
       expect(result[0].revelationPreferences.subStats).toHaveLength(1);
       expect(result[1].revelationPreferences.subStats).toHaveLength(1);
@@ -214,8 +214,8 @@ describe('thiefService', () => {
     it('does not accumulate substats across repeated loads', async () => {
       mockFrom.mockReturnValue(createBuilder({ data: twoThiefRows(), error: null }));
 
-      const first = await service.loadThievesFromDB('user-1');
-      const second = await service.loadThievesFromDB('user-1');
+      const first = (await service.loadThievesFromDB('user-1')).live;
+      const second = (await service.loadThievesFromDB('user-1')).live;
 
       // A thief with one stored substat row reports exactly one after each load — never 2N.
       expect(first[0].revelationPreferences.subStats).toHaveLength(1);
@@ -224,7 +224,7 @@ describe('thiefService', () => {
 
     it('mutating one thief substats does not bleed into another', async () => {
       mockFrom.mockReturnValue(createBuilder({ data: twoThiefRows(), error: null }));
-      const result = await service.loadThievesFromDB('user-1');
+      const result = (await service.loadThievesFromDB('user-1')).live;
 
       result[0].revelationPreferences.subStats.push({
         stat: 'speed',

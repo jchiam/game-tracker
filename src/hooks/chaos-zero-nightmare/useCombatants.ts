@@ -15,6 +15,7 @@ import {
   loadCombatantsFromDB,
   insertCombatant,
   deleteCombatant,
+  restoreCombatant,
   updateCombatant,
   upsertFragment,
   deleteFragment,
@@ -54,6 +55,7 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableCombatants,
     trackedEntities: trackedCombatants,
+    removedEntities: removedCombatants,
     setTrackedEntities: setTrackedCombatants,
     trackedRef: trackedCombatantsRef,
     isInitialLoad,
@@ -71,6 +73,7 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadCombatantsFromDB,
     insertEntity: insertCombatant,
     deleteEntity: deleteCombatant,
+    restoreEntity: restoreCombatant,
     updateEntity: updateCombatant,
     createTracked: createTrackedCombatant,
     nounSingular: 'combatant',
@@ -174,6 +177,7 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
   return {
     availableCombatants,
     trackedCombatants,
+    removedCombatants,
     isInitialLoad,
     isLoadError,
     retryLoad,

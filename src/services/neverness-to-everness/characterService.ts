@@ -86,6 +86,7 @@ const svc = createRosterPersistence<N2ECharacter, N2ETrackedCharacter, N2ECharac
 export const loadCharactersFromDB = svc.load;
 export const insertCharacter = svc.insert;
 export const deleteCharacter = svc.remove;
+export const restoreCharacter = svc.restore;
 export const updateCharacter = svc.update;
 
 export async function saveCartridgePreferences(

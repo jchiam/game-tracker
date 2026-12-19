@@ -381,6 +381,7 @@ describe('CombatantCard', () => {
     const user = userEvent.setup();
     render(<CombatantCard {...defaultProps} />);
     await user.click(screen.getByTitle('Remove Combatant'));
+    await user.click(screen.getByTitle('Confirm remove Combatant'));
     expect(defaultProps.onRemove).toHaveBeenCalledWith('mei-lin', expect.any(Object));
   });
 

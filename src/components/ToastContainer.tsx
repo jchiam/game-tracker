@@ -14,6 +14,17 @@ function ToastItem({ toast }: { toast: Toast }) {
     <div className={`toast toast-${toast.type}`} role="alert">
       <span className="toast-icon">{typeIcons[toast.type]}</span>
       <span className="toast-message">{toast.message}</span>
+      {toast.action && (
+        <button
+          className="toast-action"
+          onClick={() => {
+            removeToast(toast.id);
+            toast.action!.onClick();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button
         className="toast-close"
         onClick={() => removeToast(toast.id)}

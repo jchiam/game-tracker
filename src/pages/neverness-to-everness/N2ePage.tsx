@@ -22,6 +22,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
   const {
     availableCharacters,
     trackedCharacters,
+    removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -181,6 +182,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
         <AddCharacterModal
           availableCharacters={availableCharacters}
           trackedCharacters={trackedCharacters}
+          removedCharacters={removedCharacters}
           onAddCharacter={(character) => {
             addCharacter(character);
             closeAddModal();

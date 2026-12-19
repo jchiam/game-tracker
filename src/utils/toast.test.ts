@@ -86,6 +86,27 @@ describe('toast utility', () => {
       vi.useRealTimers();
     });
 
+    it('takes an options object with an action and a longer duration', async () => {
+      vi.useFakeTimers();
+      const { addToast: addToastFresh, subscribeToast: subscribeToastFresh } =
+        await import('@/utils/toast');
+      const toasts: Toast[][] = [];
+      subscribeToastFresh((t) => toasts.push([...t]));
+      const onClick = vi.fn();
+
+      addToastFresh('Removed Acheron', 'info', {
+        durationMs: 8000,
+        action: { label: 'Undo', onClick },
+      });
+
+      expect(toasts.at(-1)![0].action).toEqual({ label: 'Undo', onClick });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(toasts.at(-1)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(3500);
+      expect(toasts.at(-1)).toHaveLength(0);
+      vi.useRealTimers();
+    });
+
     it('does not auto-remove when duration is 0', async () => {
       const { addToast: addToastFresh, subscribeToast: subscribeToastFresh } =
         await import('@/utils/toast');

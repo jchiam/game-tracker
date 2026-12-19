@@ -14,6 +14,7 @@ import {
   loadThievesFromDB,
   insertThief,
   deleteThief,
+  restoreThief,
   updateThief,
   upsertRevelationCard,
   deleteRevelationCard,
@@ -48,6 +49,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableThieves,
     trackedEntities: trackedThieves,
+    removedEntities: removedThieves,
     setTrackedEntities: setTrackedThieves,
     isInitialLoad,
     isLoadError,
@@ -64,6 +66,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadThievesFromDB,
     insertEntity: insertThief,
     deleteEntity: deleteThief,
+    restoreEntity: restoreThief,
     updateEntity: updateThief,
     createTracked: createTrackedThief,
     nounSingular: 'thief',
@@ -140,6 +143,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
   return {
     availableThieves,
     trackedThieves,
+    removedThieves,
     isInitialLoad,
     isLoadError,
     retryLoad,

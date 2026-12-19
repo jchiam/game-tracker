@@ -11,6 +11,8 @@ import {
 interface AddCharacterModalProps {
   availableCharacters: SpCharacter[];
   trackedCharacters: SpTrackedCharacter[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedCharacters?: SpTrackedCharacter[];
   onAddCharacter: (character: SpCharacter) => void;
   onClose: () => void;
 }
@@ -18,6 +20,7 @@ interface AddCharacterModalProps {
 export function AddCharacterModal({
   availableCharacters,
   trackedCharacters,
+  removedCharacters,
   onAddCharacter,
   onClose,
 }: AddCharacterModalProps) {
@@ -27,6 +30,7 @@ export function AddCharacterModal({
       entityNoun="characters"
       available={availableCharacters}
       tracked={trackedCharacters}
+      removed={removedCharacters}
       searchKeys={['name', 'attribute', 'identity']}
       resolveImage={getSpCharacterAvatarUrl}
       getBadges={(character) => {
