@@ -278,3 +278,26 @@ describe('GameCardShell auto-edit', () => {
     }
   });
 });
+
+describe('GameCardShell in the card sheet', () => {
+  const card = () => document.querySelector('.game-card')!;
+
+  it('starts in edit mode at once, with no collapsed beat', () => {
+    render(<GameCardShell {...defaultProps} inSheet />);
+    expect(card()).toHaveClass('is-editing', 'in-sheet');
+    expect(screen.getByTitle('Done editing')).toBeInTheDocument();
+  });
+
+  it('fires onEditCommit from the done toggle', () => {
+    const onEditCommit = vi.fn();
+    render(<GameCardShell {...defaultProps} inSheet onEditCommit={onEditCommit} />);
+    fireEvent.click(screen.getByTitle('Done editing'));
+    expect(onEditCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not in the sheet by default', () => {
+    render(<GameCardShell {...defaultProps} />);
+    expect(card()).not.toHaveClass('in-sheet');
+    expect(card()).not.toHaveClass('is-editing');
+  });
+});

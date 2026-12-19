@@ -34,6 +34,8 @@ interface OperatorCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
 }
 
 export function OperatorCard({
@@ -47,6 +49,7 @@ export function OperatorCard({
   onToggleFavorite,
   onEditCommit,
   autoEdit,
+  inSheet,
 }: OperatorCardProps) {
   // Weapons equippable on this operator are filtered by class (exact type match)
   const equippableWeapons = sortWeaponsForDisplay(
@@ -90,6 +93,7 @@ export function OperatorCard({
       onRemove={(e) => onRemove(operator.id, e)}
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
+      inSheet={inSheet}
       badges={
         <>
           <GameBadge

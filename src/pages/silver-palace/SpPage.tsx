@@ -94,6 +94,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -105,6 +106,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     nounPlural: 'characters',
     filterRoster,
     trackedEntities: trackedCharacters,
+    compactTiles: true,
   });
 
   return (
@@ -127,9 +129,12 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((character) => (
+      cardView={cardView}
+      tileConfig={SP_PRIORITY_CONFIG}
+      renderCard={(character, shell) => (
         <CharacterCard
           key={character.id}
+          {...shell}
           character={character}
           onRemove={removeCharacter}
           onUpdateLevel={updateLevel}
@@ -145,10 +150,8 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
           onOpenImplements={(id, slot) =>
             setEditingImplements({ characterId: id, anchorSlot: slot })
           }
-          onEditCommit={() => projection.refreshBasis(character.id)}
-          autoEdit={projection.shouldAutoEdit(character.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

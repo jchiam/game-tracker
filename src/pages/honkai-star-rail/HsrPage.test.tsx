@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { mockMatchMedia } from '@/test/mocks/matchMedia';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { HsrPage } from '@/pages/honkai-star-rail/HsrPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
@@ -493,6 +494,37 @@ describe('HsrPage', () => {
     expect(screen.getByRole('heading', { name: /relics — acheron/i })).toBeInTheDocument();
     fireEvent.click(document.querySelector('.close-btn')!);
     expect(screen.queryByRole('heading', { name: /relics — acheron/i })).not.toBeInTheDocument();
+  });
+
+  // --- Compact roster: card sheet + stacked equipment editor ---
+
+  it('opens the relic editor above the card sheet, and Escape closes only the editor', () => {
+    const media = mockMatchMedia(true);
+    try {
+      const session = createMockSession();
+      const chars = [makeChar('acheron', 'Acheron')];
+      vi.mocked(useCharacters).mockReturnValue({
+        ...defaultCharactersHook,
+        trackedCharacters: chars,
+        getFilteredRoster: vi.fn().mockReturnValue(chars),
+      });
+      renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /^Acheron, Level/ }));
+      const sheet = screen.getByRole('dialog', { name: 'Acheron' });
+      fireEvent.click(screen.getByTitle(/^Head/));
+      const editor = screen
+        .getByRole('heading', { name: /relics — acheron/i })
+        .closest('.modal-overlay')!;
+      // DOM order is paint order at equal z-index: the editor follows the sheet.
+      expect(sheet.closest('.modal-overlay')!.compareDocumentPosition(editor)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('heading', { name: /relics — acheron/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Acheron' })).toBeInTheDocument();
+    } finally {
+      media.restore();
+    }
   });
 
   // --- LightConeEditorModal integration ---

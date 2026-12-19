@@ -250,6 +250,9 @@ export function flagGap<TEntity>(
   return { id, isOpen: (entity) => !done(entity), label: () => label };
 }
 
+/** Rules built by `equipGap`, so contract tests can tell equipment-presence rules apart. */
+const equipGapRules = new WeakSet<object>();
+
 /**
  * Missing-equipment rule: open while the slot holds nothing. Blocked — an
  * item has to be obtained and equipped, which no amount of farming does.
@@ -259,5 +262,65 @@ export function equipGap<TEntity>(
   label: string,
   equipped: (entity: TEntity) => boolean,
 ): GapRule<TEntity> {
-  return { id, isOpen: (entity) => !equipped(entity), label: () => label, kind: () => 'blocked' };
+  const rule: GapRule<TEntity> = {
+    id,
+    isOpen: (entity) => !equipped(entity),
+    label: () => label,
+    kind: () => 'blocked',
+  };
+  equipGapRules.add(rule);
+  return rule;
+}
+
+/** Whether `rule` is a missing-equipment rule built by `equipGap`. */
+export function isEquipGap<TEntity>(rule: GapRule<TEntity>): boolean {
+  return equipGapRules.has(rule);
+}
+
+/**
+ * Per-game glance configuration for the compact roster's tiles (Glance Ladder
+ * in CONTEXT.md). Declared next to the game's Gap Rules.
+ */
+export interface GlanceConfig<TEntity> {
+  /**
+   * Gap Rule ids in glance order. Only grindable ladders: never `level`, an
+   * equipment level, or an `equipGap` rule (a contract test enforces this).
+   */
+  order: readonly string[];
+  /** The tile's level value. */
+  level: (entity: TEntity) => number;
+  /**
+   * Equipment-match score (0–100, negative when none can be computed) for the
+   * tile's grade corner and temper edge — the same function the card's score
+   * badge uses. Omitted for games that do not score equipment.
+   */
+  score?: (entity: TEntity) => number;
+}
+
+/** What a tile shows in its ladder line. */
+export type GlanceLadder =
+  { kind: 'ladder'; id: string; label: string; icon?: InlineIcon } | { kind: 'built' };
+
+/** Text a tile shows when no ladder in its glance order is open. */
+export const GLANCE_BUILT_LABEL = 'Built ✓';
+
+/**
+ * Glance Ladder derivation (CONTEXT.md): the first rule in `order` that is
+ * open for the entity, with the label and gate icon its Grind Brief chip
+ * shows; `built` when none is. A rule that does not apply to the entity is
+ * never open, so it is skipped. Ids naming no rule are skipped too — the
+ * glance-order contract test keeps that from happening. Pure.
+ */
+export function resolveGlance<TEntity>(
+  entity: TEntity,
+  rules: readonly GapRule<TEntity>[],
+  order: readonly string[],
+): GlanceLadder {
+  for (const id of order) {
+    const rule = rules.find((r) => r.id === id);
+    if (!rule || !rule.isOpen(entity)) continue;
+    const icon = rule.icon?.(entity);
+    return { kind: 'ladder', id, label: rule.label(entity), ...(icon ? { icon } : {}) };
+  }
+  return { kind: 'built' };
 }

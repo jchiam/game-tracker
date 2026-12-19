@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-import { RosterPageLayout } from './RosterPageLayout';
+import { RosterPageLayout, type RosterPageLayoutProps } from './RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 import { levelGap, scoreGap } from '@/utils/buildPriority';
@@ -8,11 +8,19 @@ import type { RosterViewFilterRow, RosterViewFilters } from '@/hooks/useRosterVi
 import { getItemIconUrl } from '@/lib/imagekit';
 import type { Session } from '@supabase/supabase-js';
 
+/**
+ * The layout is generic over its entity; the stories bind it to `SampleUnit`
+ * so card, tile, and sheet args type-check without casts.
+ */
+function SampleRosterPageLayout(props: RosterPageLayoutProps<SampleUnit>) {
+  return <RosterPageLayout {...props} />;
+}
+
 const meta = {
   title: 'Components/RosterPageLayout',
-  component: RosterPageLayout,
+  component: SampleRosterPageLayout,
   tags: ['autodocs'],
-} satisfies Meta<typeof RosterPageLayout>;
+} satisfies Meta<typeof SampleRosterPageLayout>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -31,14 +39,16 @@ const briefUnits: BriefUnit[] = [
   { id: 'robin', name: 'Robin', isFavorited: false, level: 60, score: 40 },
 ];
 
+// Inline placeholder so the stories need no CDN art.
+const PLACEHOLDER_FACE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' fill='%23555'/%3E%3C/svg%3E";
+
 const briefConfig: PriorityViewConfig<BriefUnit> = {
   rules: [
     levelGap('level', 'Lv', (u) => u.level, 80),
     scoreGap('relics', 'Relics', (u) => u.score),
   ],
-  // Inline placeholder so the story needs no CDN art.
-  resolveImage: () =>
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Crect width='44' height='44' fill='%23555'/%3E%3C/svg%3E",
+  resolveImage: () => PLACEHOLDER_FACE,
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };
 
@@ -56,6 +66,70 @@ const mockSession = {
     created_at: new Date().toISOString(),
   },
 } as unknown as Session;
+
+interface SampleUnit {
+  id: string;
+  name: string;
+  isFavorited: boolean;
+  level: number;
+  score: number;
+  detail: string;
+}
+
+const sampleUnits: SampleUnit[] = [
+  { id: 'kafka', name: 'Kafka', isFavorited: false, level: 80, score: 64, detail: 'Lv 80 / E0' },
+  {
+    id: 'acheron',
+    name: 'Acheron',
+    isFavorited: false,
+    level: 80,
+    score: 88,
+    detail: 'Lv 80 / E2',
+  },
+];
+
+/** A static `useRosterView` card descriptor — the stories drive it by hand. */
+function cardViewOf<E extends { id: string }>(
+  entities: E[],
+  isCompact: boolean,
+  sheetEntity: E | null,
+) {
+  return {
+    entities,
+    isCompact,
+    cardProps: (_id: string, inSheet = false) => ({
+      autoEdit: false,
+      onEditCommit: fn(),
+      heldReason: null,
+      isExiting: false,
+      onExitEnd: fn(),
+      inSheet,
+    }),
+    openSheet: fn(),
+    sheetEntity,
+    closeSheet: fn(),
+  };
+}
+
+/** Placeholder card — the layout's grid only needs something card-shaped. */
+const renderSampleCard = (unit: SampleUnit) => (
+  <div
+    key={unit.id}
+    className="game-card"
+    style={{
+      height: '180px',
+      padding: '16px',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+    }}
+  >
+    <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--color-text-primary)' }}>
+      {unit.name}
+    </h3>
+    <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>{unit.detail}</div>
+  </div>
+);
 
 const baseArgs = {
   title: 'Honkai Star Rail',
@@ -89,63 +163,8 @@ const baseArgs = {
     onClick: fn(),
     disabled: false,
   },
-  cards: (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-        gap: '16px',
-        width: '100%',
-      }}
-    >
-      <div
-        className="game-card"
-        style={{
-          height: '180px',
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid var(--color-ui-border)',
-          borderRadius: '12px',
-          padding: '16px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div>
-          <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--color-text-primary)' }}>
-            Kafka
-          </h3>
-          <span style={{ fontSize: '0.8rem', color: 'var(--color-brand-primary)' }}>
-            5★ Nihility • Lightning
-          </span>
-        </div>
-        <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Lv 80 / E0</div>
-      </div>
-      <div
-        className="game-card"
-        style={{
-          height: '180px',
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid var(--color-ui-border)',
-          borderRadius: '12px',
-          padding: '16px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div>
-          <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--color-text-primary)' }}>
-            Acheron
-          </h3>
-          <span style={{ fontSize: '0.8rem', color: 'var(--color-brand-primary)' }}>
-            5★ Nihility • Lightning
-          </span>
-        </div>
-        <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Lv 80 / E2</div>
-      </div>
-    </div>
-  ),
+  cardView: cardViewOf(sampleUnits, false, null),
+  renderCard: renderSampleCard,
   secondView: (
     <div
       style={{
@@ -208,6 +227,44 @@ export const NoMatches: Story = {
       ...baseArgs.search,
       value: 'NonExistentCharacter',
     },
+  },
+};
+
+const tileUnits: SampleUnit[] = [
+  ...sampleUnits,
+  { id: 'robin', name: 'Robin', isFavorited: false, level: 60, score: 40, detail: 'Lv 60 / E0' },
+  { id: 'sunday', name: 'Sunday', isFavorited: false, level: 80, score: 95, detail: 'Lv 80 / E1' },
+];
+
+const tileConfig: PriorityViewConfig<SampleUnit> = {
+  rules: [
+    levelGap('level', 'Lv', (u) => u.level, 80),
+    scoreGap('relics', 'Relics', (u) => u.score),
+  ],
+  resolveImage: () => PLACEHOLDER_FACE,
+  nouns: briefConfig.nouns,
+  glance: { order: ['relics'], level: (u) => u.level, score: (u) => u.score },
+};
+
+/**
+ * The compact roster (`shared-compact-roster`): at phone width a page passing
+ * `tileConfig` renders three columns of read-only tiles — level, Glance
+ * Ladder, grade corner — instead of full cards. `cardView.isCompact` comes
+ * from the view hook; here it is forced on.
+ */
+export const CompactRoster: Story = {
+  args: {
+    ...baseArgs,
+    cardView: cardViewOf(tileUnits, true, null),
+    tileConfig: tileConfig,
+  },
+};
+
+/** A tile tapped: the entity's full card in the bottom-anchored card sheet. */
+export const CardSheetOpen: Story = {
+  args: {
+    ...CompactRoster.args,
+    cardView: cardViewOf(tileUnits, true, tileUnits[1]),
   },
 };
 

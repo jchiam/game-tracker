@@ -82,6 +82,7 @@ export function ArknightsEndfieldPage({
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -93,6 +94,7 @@ export function ArknightsEndfieldPage({
     nounPlural: 'operators',
     filterRoster,
     trackedEntities: trackedOperators,
+    compactTiles: true,
   });
 
   return (
@@ -115,9 +117,12 @@ export function ArknightsEndfieldPage({
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((operator) => (
+      cardView={cardView}
+      tileConfig={AE_PRIORITY_CONFIG}
+      renderCard={(operator, shell) => (
         <OperatorCard
           key={operator.id}
+          {...shell}
           operator={operator}
           onRemove={removeOperator}
           onUpdateLevel={updateLevel}
@@ -130,10 +135,8 @@ export function ArknightsEndfieldPage({
             toggleFavorite(id, value);
             projection.refreshBasis(id);
           }}
-          onEditCommit={() => projection.refreshBasis(operator.id)}
-          autoEdit={projection.shouldAutoEdit(operator.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

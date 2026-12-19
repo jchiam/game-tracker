@@ -45,6 +45,8 @@ interface CharacterCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
 }
 
 const PORTRAIT_OPTIONS = [
@@ -67,6 +69,7 @@ export function CharacterCard({
   onUpdateUseAltPortrait,
   onEditCommit,
   autoEdit,
+  inSheet,
 }: CharacterCardProps) {
   // The scorer owns the insufficient-data decision: -1 when neither the relic
   // side nor the Light Cone preference side has enough data.
@@ -129,6 +132,7 @@ export function CharacterCard({
       onRemove={(e) => onRemove(char.id, e)}
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
+      inSheet={inSheet}
       badges={
         <>
           <GameBadge label={char.element} variant="element" modifier={char.element.toLowerCase()} />

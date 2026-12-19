@@ -1,9 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps } from 'react';
+import { useCallback, useState, type ComponentProps } from 'react';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { createMockSession } from '@/test/mocks/supabase';
+import { mockMatchMedia } from '@/test/mocks/matchMedia';
+import { useRosterView } from '@/hooks/useRosterView';
+import { flagGap, levelGap } from '@/utils/buildPriority';
+import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 
 type LayoutProps = ComponentProps<typeof RosterPageLayout>;
 
@@ -27,7 +31,22 @@ function renderLayout(overrides: Partial<LayoutProps> = {}) {
     search: { value: '', placeholder: 'Search...', onChange: vi.fn() },
     sort: { active: true, label: 'AZ', title: 'Sorted', onToggle: vi.fn() },
     add: { title: 'Add Thing', onClick: vi.fn(), disabled: false },
-    cards: <div>roster cards</div>,
+    cardView: {
+      entities: [{ id: 'x', name: 'X', isFavorited: false }],
+      isCompact: false,
+      cardProps: () => ({
+        autoEdit: false,
+        onEditCommit: vi.fn(),
+        heldReason: null,
+        isExiting: false,
+        onExitEnd: vi.fn(),
+        inSheet: false,
+      }),
+      openSheet: vi.fn(),
+      sheetEntity: null,
+      closeSheet: vi.fn(),
+    },
+    renderCard: (entity) => <div key={entity.id}>roster cards</div>,
     secondView: <div>second content</div>,
     pendingSaveCount: 0,
     ...overrides,
@@ -142,5 +161,169 @@ describe('RosterPageLayout brief slot', () => {
     expect(screen.queryByText('grind brief')).toBeNull();
     rerender(<RosterPageLayout {...props} search={{ ...props.search, value: '' }} />);
     expect(screen.getByText('grind brief')).toBeInTheDocument();
+  });
+});
+
+// --- Cards, tiles, and the card sheet (shared-compact-roster) -------------
+
+interface Unit {
+  id: string;
+  name: string;
+  isFavorited: boolean;
+  level: number;
+  traces: boolean;
+}
+
+const UNITS: Unit[] = [
+  { id: 'a', name: 'Alpha', isFavorited: false, level: 80, traces: false },
+  { id: 'b', name: 'Beta', isFavorited: false, level: 60, traces: true },
+];
+
+const TILE_CONFIG: PriorityViewConfig<Unit> = {
+  rules: [
+    levelGap('level', 'Lv', (u) => u.level, 80),
+    flagGap('traces', 'Traces', (u) => u.traces),
+  ],
+  glance: { order: ['traces'], level: (u) => u.level },
+  resolveImage: (u) => `/faces/${u.id}.webp`,
+  nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
+};
+
+/** A page in miniature: the real view hook over a mutable roster, plus the layout. */
+function Harness({
+  withTiles = true,
+  priority = false,
+}: {
+  withTiles?: boolean;
+  priority?: boolean;
+}) {
+  const [units, setUnits] = useState(UNITS);
+  const filterRoster = useCallback(
+    (_t: string, _s: 'ALPHA', _p: unknown, entities?: Unit[]) => entities ?? units,
+    [units],
+  );
+  const view = useRosterView<'ALPHA', Unit>({
+    sortModes: [{ key: 'ALPHA', label: 'AZ', described: 'alphabetically' }],
+    searchPlaceholder: 'Search...',
+    addTitle: 'Add',
+    addDisabled: false,
+    nounPlural: 'units',
+    filterRoster,
+    trackedEntities: units,
+    compactTiles: withTiles,
+  });
+  return (
+    <RosterPageLayout
+      title="Game"
+      subtitle="Sub"
+      secondViewLabel="Lineups"
+      view={view.view}
+      onViewChange={view.setView}
+      session={createMockSession()}
+      isAuthLoading={false}
+      isInitialLoad={false}
+      isLoadError={false}
+      onRetry={vi.fn()}
+      onSignIn={vi.fn()}
+      hasTracked={units.length > 0}
+      hasMatches={view.filteredRoster.length > 0}
+      emptyMessage="Empty"
+      noMatchMessage="No match"
+      search={view.search}
+      sort={view.sort}
+      add={view.add}
+      cardView={view.cardView}
+      tileConfig={withTiles ? TILE_CONFIG : undefined}
+      renderCard={(unit, shell) => (
+        <div key={unit.id} data-testid={`card-${unit.id}`} data-editing={String(shell.inSheet)}>
+          card {unit.name}
+          <button onClick={() => setUnits((prev) => prev.filter((u) => u.id !== unit.id))}>
+            Remove {unit.name}
+          </button>
+          <button onClick={shell.onEditCommit}>Done {unit.name}</button>
+        </div>
+      )}
+      secondView={<div>second</div>}
+      thirdViewLabel="Priority"
+      thirdView={
+        priority ? (
+          <button onClick={() => view.openEntity(UNITS[0])}>Open Alpha</button>
+        ) : (
+          <div>third</div>
+        )
+      }
+      pendingSaveCount={0}
+    />
+  );
+}
+
+describe('RosterPageLayout cards and compact roster', () => {
+  let media: ReturnType<typeof mockMatchMedia>;
+  afterEach(() => media.restore());
+
+  it('renders full cards through renderCard above the breakpoint', () => {
+    media = mockMatchMedia(false);
+    render(<Harness />);
+    expect(screen.getByTestId('card-a')).toBeInTheDocument();
+    expect(document.querySelector('.roster-tile')).toBeNull();
+  });
+
+  it('renders tiles at phone width, with level and glance ladder', () => {
+    media = mockMatchMedia(true);
+    render(<Harness />);
+    expect(screen.queryByTestId('card-a')).toBeNull();
+    expect(document.querySelector('.roster-grid')).toHaveClass('is-compact');
+    expect(screen.getByRole('button', { name: 'Alpha, Level 80, Traces' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Beta, Level 60, Built ✓' })).toBeInTheDocument();
+  });
+
+  it('keeps cards at phone width when no tile config is given', () => {
+    media = mockMatchMedia(true);
+    render(<Harness withTiles={false} />);
+    expect(screen.getByTestId('card-a')).toBeInTheDocument();
+    expect(document.querySelector('.roster-tile')).toBeNull();
+  });
+
+  it('opens the card sheet in edit mode from a tile, and Escape closes it', async () => {
+    media = mockMatchMedia(true);
+    const user = userEvent.setup();
+    render(<Harness />);
+    const tile = screen.getByRole('button', { name: /^Alpha/ });
+    await user.click(tile);
+    const sheet = screen.getByRole('dialog', { name: 'Alpha' });
+    expect(sheet).toHaveClass('is-sheet');
+    expect(screen.getByTestId('card-a')).toHaveAttribute('data-editing', 'true');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(tile).toHaveFocus();
+  });
+
+  it('closes the sheet from the card done toggle', async () => {
+    media = mockMatchMedia(true);
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: /^Alpha/ }));
+    await user.click(screen.getByRole('button', { name: 'Done Alpha' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes the sheet and drops the tile when the entity is removed from it', async () => {
+    media = mockMatchMedia(true);
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole('button', { name: /^Alpha/ }));
+    await user.click(screen.getByRole('button', { name: 'Remove Alpha' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Alpha/ })).toBeNull();
+  });
+
+  it('opens the sheet over the Priority view from a row', async () => {
+    media = mockMatchMedia(true);
+    const user = userEvent.setup();
+    render(<Harness priority />);
+    await user.click(screen.getByRole('button', { name: 'Priority' }));
+    await user.click(screen.getByRole('button', { name: 'Open Alpha' }));
+    expect(screen.getByRole('dialog', { name: 'Alpha' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Alpha' })).toBeInTheDocument();
   });
 });

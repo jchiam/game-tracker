@@ -69,6 +69,16 @@ export const AutoEdit: Story = {
   },
 };
 
+/**
+ * Shown in the compact roster's card sheet: the card opens straight into edit
+ * mode, and its done toggle closes the sheet (`onEditCommit`).
+ */
+export const InSheet: Story = {
+  args: {
+    inSheet: true,
+  },
+};
+
 export const Favorited: Story = {
   args: {
     isFavorited: true,

@@ -29,6 +29,12 @@ export const CZN_GAP_RULES: GapRule<CznTrackedCombatant>[] = [
 
 export const CZN_PRIORITY_CONFIG: PriorityViewConfig<CznTrackedCombatant> = {
   rules: CZN_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['potential', 'fragments'],
+    level: (e) => e.level,
+    score: calculateCznBuildScore,
+  },
   resolveImage: (c) => getCznCombatantFaceUrl(c.imageUrl),
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };

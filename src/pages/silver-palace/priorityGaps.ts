@@ -51,6 +51,11 @@ export const SP_GAP_RULES: GapRule<SpTrackedCharacter>[] = [
 
 export const SP_PRIORITY_CONFIG: PriorityViewConfig<SpTrackedCharacter> = {
   rules: SP_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['implements', 'implementSet'],
+    level: (e) => e.level,
+  },
   resolveImage: (c) => getMugshotUrl(resolveCharacterImage(c, c.avatarVariant)),
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };

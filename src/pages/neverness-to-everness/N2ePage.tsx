@@ -79,6 +79,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -91,6 +92,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     nounPlural: 'espers',
     filterRoster,
     trackedEntities: trackedCharacters,
+    compactTiles: true,
   });
 
   return (
@@ -113,9 +115,12 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((character) => (
+      cardView={cardView}
+      tileConfig={N2E_PRIORITY_CONFIG}
+      renderCard={(character, shell) => (
         <CharacterCard
           key={character.id!}
+          {...shell}
           character={character}
           onRemove={removeCharacter}
           onUpdateLevel={updateCharacterLevel}
@@ -129,10 +134,8 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
             projection.refreshBasis(id);
           }}
           onSaveCartridgePreferences={saveCartridgePreferences}
-          onEditCommit={() => projection.refreshBasis(character.id!)}
-          autoEdit={projection.shouldAutoEdit(character.id!)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

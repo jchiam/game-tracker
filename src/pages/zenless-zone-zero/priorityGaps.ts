@@ -48,6 +48,12 @@ export const ZZZ_GAP_RULES: GapRule<ZzzTrackedAgent>[] = [
 
 export const ZZZ_PRIORITY_CONFIG: PriorityViewConfig<ZzzTrackedAgent> = {
   rules: ZZZ_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['skills', 'coreSkill', 'discs'],
+    level: (e) => e.level,
+    score: calculateZzzBuildScore,
+  },
   resolveImage: (a) => getZzzAgentMugshotUrl(a.imageUrl),
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };

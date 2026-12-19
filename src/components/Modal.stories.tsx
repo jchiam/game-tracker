@@ -73,3 +73,24 @@ export const WithForm: Story = {
     ),
   },
 };
+
+export const Sheet: Story = {
+  args: {
+    onClose: fn(),
+    title: 'Card Sheet',
+    variant: 'sheet',
+    bodyClassName: 'modal-body',
+    children: (
+      <>
+        <p>
+          <code>variant="sheet"</code> anchors the dialog to the bottom edge at full width — the
+          compact roster opens a tracked entity's full card in it. Best viewed in a phone-width
+          viewport.
+        </p>
+        {Array.from({ length: 16 }, (_, i) => (
+          <p key={i}>Card section {i + 1}</p>
+        ))}
+      </>
+    ),
+  },
+};

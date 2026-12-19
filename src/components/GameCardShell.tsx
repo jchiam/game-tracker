@@ -69,6 +69,12 @@ interface GameCardShellProps {
    */
   autoEdit?: boolean;
   /**
+   * The card is shown in the compact roster's card sheet: it starts in edit
+   * mode at once (no collapsed beat — there is no grid card to see first), and
+   * its done-toggle commit closes the sheet through `onEditCommit`.
+   */
+  inSheet?: boolean;
+  /**
    * Ghost-tag copy when the card is held — its live data no longer matches
    * the active filter its basis snapshot still satisfies. Non-null dims the
    * card and renders the tag; null/omitted renders a normal card. Pages feed
@@ -107,13 +113,14 @@ export function GameCardShell({
   temperScore,
   onEditCommit,
   autoEdit = false,
+  inSheet = false,
   heldReason = null,
   isExiting = false,
   onExitEnd,
 }: GameCardShellProps) {
   const [imgLoading, setImgLoading] = useState(true);
   const [imgError, setImgError] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(inSheet);
 
   // Auto-edit: wait out a beat in the collapsed state, then expand. The timer
   // is tied to the flag turning true, so collapsing by hand afterwards sticks.
@@ -165,7 +172,7 @@ export function GameCardShell({
 
   return (
     <div
-      className={`game-card ${isEditing ? 'is-editing' : ''} ${
+      className={`game-card ${isEditing ? 'is-editing' : ''} ${inSheet ? 'in-sheet' : ''} ${
         reserveSummaryRows ? 'reserve-summary-rows' : ''
       } ${hasTemperEdge ? 'has-temper-edge' : ''} ${heldReason ? 'is-held' : ''} ${
         isExiting ? 'is-exiting' : ''

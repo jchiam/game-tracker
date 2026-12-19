@@ -57,6 +57,7 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
     add,
     noMatchMessage,
     projection,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -97,7 +98,8 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((product) => (
+      cardView={cardView}
+      renderCard={(product, shell) => (
         <ProductCard
           key={product.id}
           product={product}
@@ -111,9 +113,9 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
             toggleFavorite(id, value);
             projection.refreshBasis(id);
           }}
-          onEditCommit={() => projection.refreshBasis(product.id)}
+          onEditCommit={shell.onEditCommit}
         />
-      ))}
+      )}
       secondView={
         <CompletionView
           trackedProducts={trackedProducts}

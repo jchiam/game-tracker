@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { COMPACT_ROSTER_QUERY } from '@/config/layout';
 
 export interface RosterSortMode<SortKey extends string> {
   /** Key passed to `filterRoster` while this mode is active. */
@@ -254,6 +256,42 @@ export interface RosterViewConfig<SortKey extends string, TEntity extends Roster
    * CONTEXT.md).
    */
   trackedEntities: TEntity[];
+  /**
+   * Opt into the compact roster (`shared-compact-roster`): at phone width the
+   * grid renders tiles and entities open in the card sheet. Roster-modality
+   * pages set it; collection-modality pages leave it off and keep cards.
+   */
+  compactTiles?: boolean;
+}
+
+/**
+ * Shell wiring for one rendered card (`GameCardShell` props), produced by
+ * `useRosterView`'s `cardProps` so pages never hand-write projection wiring.
+ */
+export interface RosterCardProps {
+  autoEdit: boolean;
+  onEditCommit: () => void;
+  heldReason: string | null;
+  isExiting: boolean;
+  onExitEnd: () => void;
+  /** True for the card shown in the card sheet — it opens straight into edit mode. */
+  inSheet: boolean;
+}
+
+/**
+ * Everything `RosterPageLayout` needs to render the roster as cards or, in
+ * the compact roster, as tiles plus the card sheet — produced by
+ * `useRosterView` as `cardView`.
+ */
+export interface RosterCardView<TEntity> {
+  /** The filtered roster, in projection order. */
+  entities: TEntity[];
+  isCompact: boolean;
+  cardProps: (id: string, inSheet?: boolean) => RosterCardProps;
+  openSheet: (id: string) => void;
+  /** The live entity whose card sheet is open, or null. */
+  sheetEntity: TEntity | null;
+  closeSheet: () => void;
 }
 
 /** Fallback removal delay when no `animationend` arrives for an exiting card. */
@@ -303,6 +341,11 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
   // mode on its own. Cleared when the user leaves the roster view or edits the
   // search, so a later remount of the card never reopens it.
   const [autoEditId, setAutoEditId] = useState<string | null>(null);
+  // Compact roster: the viewport decides, for pages that opt in.
+  const isCompactWidth = useMediaQuery(COMPACT_ROSTER_QUERY);
+  const isCompact = config.compactTiles === true && isCompactWidth;
+  // Entity whose card sheet is open (compact roster only).
+  const [sheetId, setSheetId] = useState<string | null>(null);
   // Applied chip keys. A change always yields a new Set, so identity doubles
   // as the "projection changed" signal below.
   const [activeKeys, setActiveKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -489,6 +532,29 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
     setProjectionVersion((v) => v + 1);
   }, []);
 
+  /**
+   * Close the card sheet — a per-entity release point, run exactly once per
+   * close whichever way the sheet was dismissed.
+   */
+  const closeSheet = () => {
+    if (sheetId !== null) refreshBasis(sheetId);
+    setSheetId(null);
+  };
+
+  // The sheet follows its entity and the viewport (React's adjust-state-
+  // during-render pattern): it closes when the entity leaves the tracked
+  // roster (removed from inside the sheet — its basis is already dropped), or
+  // as a normal release when the viewport widens past the compact breakpoint,
+  // so no basis is left stale.
+  if (sheetId !== null && (!isCompact || !liveById.has(sheetId))) {
+    // refreshBasis only queues the id and bumps projectionVersion; the queue
+    // is processed by the projection memo, as for any other release.
+    // eslint-disable-next-line react-hooks/refs
+    if (liveById.has(sheetId)) refreshBasis(sheetId);
+    setSheetId(null);
+  }
+  const sheetEntity = sheetId !== null ? (liveById.get(sheetId) ?? null) : null;
+
   // Keep one fallback timer per exiting id, declaratively: ensure a timer for
   // every exiting id, clear timers whose id stopped exiting, all cleared on
   // unmount.
@@ -625,6 +691,16 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
   const activeMode = sortModes[activeIndex];
   const nextMode = sortModes[(activeIndex + 1) % sortModes.length];
 
+  const cardProps = (id: string, inSheet = false): RosterCardProps => ({
+    autoEdit: !inSheet && autoEditId === id,
+    onEditCommit: inSheet ? closeSheet : () => refreshBasis(id),
+    heldReason: heldById.get(id) ?? null,
+    isExiting: exitingRef.current.has(id),
+    onExitEnd: () => completeExit(id),
+    inSheet,
+  });
+  const openSheet = (id: string) => setSheetId(id);
+
   const changeView = (next: RosterViewKey) => {
     if (next !== 'roster') setAutoEditId(null);
     setView(next);
@@ -634,14 +710,42 @@ export function useRosterView<SortKey extends string, TEntity extends RosterView
     view,
     setView: changeView,
     /**
-     * Open an entity from another view (the Priority list): switch to the
-     * roster, search for its name, and flag its card to expand into edit mode.
+     * Open an entity from another view (the Priority list, the Grind Brief):
+     * switch to the roster, search for its name, and flag its card to expand
+     * into edit mode. In the compact roster it opens the card sheet over the
+     * current view instead, leaving view, search, and marks untouched.
      */
     openEntity: (entity: { id: string; name: string }) => {
+      if (isCompact) {
+        setSheetId(entity.id);
+        return;
+      }
       setView('roster');
       setSearchTerm(entity.name);
       setAutoEditId(entity.id);
     },
+    /** Whether the compact roster (tiles + card sheet) is active. */
+    isCompact,
+    /** Open the card sheet for an entity (a tile's activation). */
+    openSheet,
+    /** The live entity whose card sheet is open, or null. */
+    sheetEntity,
+    closeSheet,
+    /**
+     * Shell wiring for a rendered card: the grid card's projection wiring, or
+     * — for the card in the sheet — edit mode from the start and a done-toggle
+     * that closes the sheet (its single release point).
+     */
+    cardProps,
+    /** Card/tile/sheet descriptor for `RosterPageLayout`. */
+    cardView: {
+      entities: filteredRoster,
+      isCompact,
+      cardProps,
+      openSheet,
+      sheetEntity,
+      closeSheet,
+    } satisfies RosterCardView<TEntity>,
     filteredRoster,
     isAddModalOpen,
     closeAddModal: () => setIsAddModalOpen(false),
