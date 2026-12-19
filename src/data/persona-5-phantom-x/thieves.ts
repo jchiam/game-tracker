@@ -46,7 +46,7 @@ export const ALL_THIEVES: P5xThief[] = [
     role: 'Buffer',
     element: 'Electric',
     imageUrl: '/assets/persona-5-phantom-x/thieves/ayaka-sakai.webp',
-    hasMindscapeCore: false,
+    hasMindscapeCore: true,
   },
   {
     id: 'kotone-montagne-variant',
