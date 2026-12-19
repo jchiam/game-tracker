@@ -42,4 +42,5 @@ const svc = createRosterPersistence<AeOperator, AeTrackedOperator, AeOperatorPat
 export const loadOperatorsFromDB = svc.load;
 export const insertOperator = svc.insert;
 export const deleteOperator = svc.remove;
+export const restoreOperator = svc.restore;
 export const updateOperator = svc.update;

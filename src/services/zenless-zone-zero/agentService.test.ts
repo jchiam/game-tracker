@@ -39,7 +39,7 @@ describe('agentService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadAgentsFromDB('user-1');
+    const result = (await service.loadAgentsFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('zzz_tracked_agents');
     expect(result).toHaveLength(1);
@@ -82,7 +82,7 @@ describe('agentService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadAgentsFromDB('user-1');
+    const result = (await service.loadAgentsFromDB('user-1')).live;
 
     expect(result[0].skillProgress).toBe(1);
   });
@@ -101,7 +101,7 @@ describe('agentService', () => {
       wengine_preferences: ['14110', '13005'],
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadAgentsFromDB('user-1');
+    const result = (await service.loadAgentsFromDB('user-1')).live;
     expect(result[0].wEngineId).toBe('14110');
     expect(result[0].wEngineLevel).toBe(60);
     expect(result[0].wEnginePhase).toBe(5);
@@ -150,7 +150,7 @@ describe('agentService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadAgentsFromDB('user-1');
+    const result = (await service.loadAgentsFromDB('user-1')).live;
     const agent = result[0];
 
     expect(agent.discs[4]).toEqual({
@@ -184,7 +184,7 @@ describe('agentService', () => {
       is_favorited: false,
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadAgentsFromDB('user-1');
+    const result = (await service.loadAgentsFromDB('user-1')).live;
     expect(result[0].mindscape).toBe(0);
     expect(result[0].coreSkill).toBe(0);
   });

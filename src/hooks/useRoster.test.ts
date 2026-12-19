@@ -7,6 +7,8 @@ import {
   type RosterConfig,
 } from '@/hooks/useRoster';
 import type { Session } from '@supabase/supabase-js';
+import type { LoadedRoster } from '@/services/rosterPersistence';
+import { UNDO_TOAST_MS } from '@/config/roster';
 import * as toastUtils from '@/utils/toast';
 
 vi.mock('@/hooks/usePendingSaves', () => ({
@@ -71,18 +73,22 @@ const mockSession: Session = {
 } as Session;
 
 describe('useRoster', () => {
-  let mockLoadFromDB: Mock<(userId: string) => Promise<TestTracked[]>>;
+  let mockLoadFromDB: Mock<(userId: string) => Promise<LoadedRoster<TestTracked>>>;
   let mockInsertEntity: Mock<(userId: string, entityId: string) => Promise<string | null>>;
   let mockDeleteEntity: Mock<(dbId: string) => Promise<void>>;
+  let mockRestoreEntity: Mock<(dbId: string) => Promise<void>>;
   let config: RosterConfig<TestBase, TestTracked>;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoadFromDB = vi.fn<(userId: string) => Promise<TestTracked[]>>().mockResolvedValue([]);
+    mockLoadFromDB = vi
+      .fn<(userId: string) => Promise<LoadedRoster<TestTracked>>>()
+      .mockResolvedValue({ live: [], removed: [] });
     mockInsertEntity = vi
       .fn<(userId: string, entityId: string) => Promise<string | null>>()
       .mockResolvedValue('generated-db-id');
     mockDeleteEntity = vi.fn<(dbId: string) => Promise<void>>().mockResolvedValue(undefined);
+    mockRestoreEntity = vi.fn<(dbId: string) => Promise<void>>().mockResolvedValue(undefined);
 
     config = {
       allEntities: [
@@ -92,6 +98,7 @@ describe('useRoster', () => {
       loadFromDB: mockLoadFromDB,
       insertEntity: mockInsertEntity,
       deleteEntity: mockDeleteEntity,
+      restoreEntity: mockRestoreEntity,
       createTracked: (base) => ({
         id: base.id,
         name: base.name,
@@ -106,9 +113,10 @@ describe('useRoster', () => {
 
   describe('initial load', () => {
     it('loads roster from DB when session is present', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: true, dbId: 'db-id-1' },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: true, dbId: 'db-id-1' }],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -159,9 +167,10 @@ describe('useRoster', () => {
     });
 
     it('clears load error and reloads on retryLoad', async () => {
-      mockLoadFromDB
-        .mockRejectedValueOnce(new Error('Fetch failed'))
-        .mockResolvedValueOnce([{ id: 'char-1', name: 'Char One', isFavorited: false }]);
+      mockLoadFromDB.mockRejectedValueOnce(new Error('Fetch failed')).mockResolvedValueOnce({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: false }],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -208,9 +217,10 @@ describe('useRoster', () => {
     });
 
     it('does not add duplicate entity already in state', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-1' },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-1' }],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -287,9 +297,10 @@ describe('useRoster', () => {
     });
 
     it('removes entity optimistically and invokes DB delete', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1' },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1' }],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -308,9 +319,10 @@ describe('useRoster', () => {
     });
 
     it('reverts optimistic remove on DB delete error', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1' },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1' }],
+        removed: [],
+      });
       mockDeleteEntity.mockRejectedValue(new Error('Delete error'));
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
@@ -333,6 +345,173 @@ describe('useRoster', () => {
     });
   });
 
+  describe('soft remove, restore, and Undo', () => {
+    const event = { stopPropagation: vi.fn() } as any;
+    const built = {
+      id: 'char-1',
+      name: 'Char One',
+      isFavorited: true,
+      dbId: 'db-id-1',
+      extraValue: 7,
+    };
+
+    beforeEach(() => {
+      vi.spyOn(toastUtils, 'addToast').mockImplementation(() => 'toast-id');
+      vi.spyOn(toastUtils, 'removeToast').mockImplementation(() => {});
+    });
+
+    async function renderLoaded(roster: LoadedRoster<TestTracked>) {
+      mockLoadFromDB.mockResolvedValue(roster);
+      const hook = renderHook(() => useRoster(mockSession, false, config));
+      await waitFor(() => expect(hook.result.current.isInitialLoad).toBe(false));
+      return hook;
+    }
+
+    function undoAction() {
+      const call = vi
+        .mocked(toastUtils.addToast)
+        .mock.calls.find(([message]) => message === 'Removed Char One');
+      const options = call?.[2];
+      if (!options || typeof options === 'number' || !options.action) throw new Error('no Undo');
+      return options.action;
+    }
+
+    it('exposes the removed entities loaded with the roster', async () => {
+      const { result } = await renderLoaded({ live: [], removed: [built] });
+      expect(result.current.trackedEntities).toEqual([]);
+      expect(result.current.removedEntities).toEqual([built]);
+    });
+
+    it('moves a removed entity, build intact, into the removed entities', async () => {
+      const { result } = await renderLoaded({ live: [built], removed: [] });
+
+      await act(async () => {
+        await result.current.removeEntity('char-1', event);
+      });
+
+      expect(result.current.trackedEntities).toEqual([]);
+      expect(result.current.removedEntities).toEqual([built]);
+      expect(mockDeleteEntity).toHaveBeenCalledWith('db-id-1');
+    });
+
+    it('shows "Removed {name}" with an Undo action that restores the entity', async () => {
+      const { result } = await renderLoaded({ live: [built], removed: [] });
+      await act(async () => {
+        await result.current.removeEntity('char-1', event);
+      });
+
+      const action = undoAction();
+      expect(action.label).toBe('Undo');
+      expect(toastUtils.addToast).toHaveBeenCalledWith('Removed Char One', 'info', {
+        durationMs: UNDO_TOAST_MS,
+        action,
+      });
+
+      await act(async () => {
+        action.onClick();
+      });
+
+      await waitFor(() => expect(result.current.trackedEntities).toEqual([built]));
+      expect(result.current.removedEntities).toEqual([]);
+      expect(mockRestoreEntity).toHaveBeenCalledWith('db-id-1');
+    });
+
+    it('restores the old build instead of inserting when a removed entity is re-added', async () => {
+      const { result } = await renderLoaded({ live: [], removed: [built] });
+
+      await act(async () => {
+        await result.current.addEntity({ id: 'char-1', name: 'Char One' });
+      });
+
+      expect(result.current.trackedEntities).toEqual([built]);
+      expect(result.current.removedEntities).toEqual([]);
+      expect(mockRestoreEntity).toHaveBeenCalledWith('db-id-1');
+      expect(mockInsertEntity).not.toHaveBeenCalled();
+    });
+
+    it('ignores a second restore while the first is in flight', async () => {
+      let resolve!: () => void;
+      mockRestoreEntity.mockReturnValue(new Promise<void>((r) => (resolve = r)));
+      const { result } = await renderLoaded({ live: [], removed: [built] });
+
+      await act(async () => {
+        void result.current.addEntity({ id: 'char-1', name: 'Char One' });
+        void result.current.restoreEntity('char-1');
+      });
+      await act(async () => resolve());
+
+      expect(mockRestoreEntity).toHaveBeenCalledTimes(1);
+      expect(result.current.trackedEntities).toEqual([built]);
+    });
+
+    it('puts the entity back into the removed entities when the restore fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockRestoreEntity.mockRejectedValue(new Error('Restore error'));
+      const { result } = await renderLoaded({ live: [], removed: [built] });
+
+      await act(async () => {
+        await result.current.addEntity({ id: 'char-1', name: 'Char One' });
+      });
+
+      expect(result.current.trackedEntities).toEqual([]);
+      expect(result.current.removedEntities).toEqual([built]);
+      expect(mockInsertEntity).not.toHaveBeenCalled();
+      expect(toastUtils.addToast).toHaveBeenCalledWith(
+        'Failed to restore test item. Please try again.',
+        'error',
+      );
+    });
+
+    it('waits for an in-flight remove before restoring, so the writes stay in order', async () => {
+      let resolveRemove!: () => void;
+      mockDeleteEntity.mockReturnValue(new Promise<void>((r) => (resolveRemove = r)));
+      const { result } = await renderLoaded({ live: [built], removed: [] });
+
+      await act(async () => {
+        void result.current.removeEntity('char-1', event);
+      });
+      await act(async () => {
+        undoAction().onClick();
+      });
+      expect(mockRestoreEntity).not.toHaveBeenCalled();
+
+      await act(async () => resolveRemove());
+
+      await waitFor(() => expect(mockRestoreEntity).toHaveBeenCalledWith('db-id-1'));
+      expect(result.current.trackedEntities).toEqual([built]);
+    });
+
+    it('drops an entity with no dbId locally: no write, no Undo, not kept', async () => {
+      const { result } = await renderLoaded({
+        live: [{ id: 'char-1', name: 'Char One', isFavorited: false }],
+        removed: [],
+      });
+
+      await act(async () => {
+        await result.current.removeEntity('char-1', event);
+      });
+
+      expect(result.current.trackedEntities).toEqual([]);
+      expect(result.current.removedEntities).toEqual([]);
+      expect(mockDeleteEntity).not.toHaveBeenCalled();
+      expect(toastUtils.addToast).not.toHaveBeenCalled();
+    });
+
+    it('takes the entity back out of the removed entities when the remove fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockDeleteEntity.mockRejectedValue(new Error('Delete error'));
+      const { result } = await renderLoaded({ live: [built], removed: [] });
+
+      await act(async () => {
+        await result.current.removeEntity('char-1', event);
+      });
+
+      expect(result.current.trackedEntities).toEqual([built]);
+      expect(result.current.removedEntities).toEqual([]);
+      expect(toastUtils.removeToast).toHaveBeenCalledWith('toast-id');
+    });
+  });
+
   describe('applyPatch / makeFieldUpdater', () => {
     let mockUpdateEntity: Mock<(dbId: string, patch: Partial<TestTracked>) => Promise<void>>;
 
@@ -341,10 +520,13 @@ describe('useRoster', () => {
         .fn<(dbId: string, patch: Partial<TestTracked>) => Promise<void>>()
         .mockResolvedValue(undefined);
       config.updateEntity = mockUpdateEntity;
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1', extraValue: 0 },
-        { id: 'char-2', name: 'Char Two', isFavorited: false, extraValue: 0 }, // no dbId yet
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1', extraValue: 0 },
+          { id: 'char-2', name: 'Char Two', isFavorited: false, extraValue: 0 }, // no dbId yet
+        ],
+        removed: [],
+      });
     });
 
     it('applies patch optimistically and flushes it to updateEntity', async () => {
@@ -480,10 +662,13 @@ describe('useRoster', () => {
 
   describe('filterRoster', () => {
     it('filters elements via Fuse.js search', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false },
-        { id: 'char-2', name: 'Char Two', isFavorited: false },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Char One', isFavorited: false },
+          { id: 'char-2', name: 'Char Two', isFavorited: false },
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -497,11 +682,14 @@ describe('useRoster', () => {
     });
 
     it('sorts favorited items first, then alphabetically', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Beta', isFavorited: false },
-        { id: 'char-2', name: 'Gamma', isFavorited: true },
-        { id: 'char-3', name: 'Alpha', isFavorited: false },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Beta', isFavorited: false },
+          { id: 'char-2', name: 'Gamma', isFavorited: true },
+          { id: 'char-3', name: 'Alpha', isFavorited: false },
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -516,10 +704,13 @@ describe('useRoster', () => {
     });
 
     it('respects secondary sorting compare function', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Beta', isFavorited: false, extraValue: 10 },
-        { id: 'char-2', name: 'Alpha', isFavorited: false, extraValue: 20 },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Beta', isFavorited: false, extraValue: 10 },
+          { id: 'char-2', name: 'Alpha', isFavorited: false, extraValue: 20 },
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
 
@@ -538,9 +729,12 @@ describe('useRoster', () => {
 
     it('is referentially stable across entity edits', async () => {
       config.updateEntity = vi.fn().mockResolvedValue(undefined);
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1', extraValue: 0 },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Char One', isFavorited: false, dbId: 'db-id-1', extraValue: 0 },
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
@@ -556,10 +750,13 @@ describe('useRoster', () => {
     });
 
     it('projects over the entities override instead of live state when given', async () => {
-      mockLoadFromDB.mockResolvedValue([
-        { id: 'char-1', name: 'Beta', isFavorited: false },
-        { id: 'char-2', name: 'Alpha', isFavorited: false },
-      ]);
+      mockLoadFromDB.mockResolvedValue({
+        live: [
+          { id: 'char-1', name: 'Beta', isFavorited: false },
+          { id: 'char-2', name: 'Alpha', isFavorited: false },
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useRoster(mockSession, false, config));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));

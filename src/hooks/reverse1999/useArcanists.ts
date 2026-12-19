@@ -11,6 +11,7 @@ import {
   loadArcanistsFromDB,
   insertArcanist,
   deleteArcanist,
+  restoreArcanist,
   updateArcanist,
 } from '@/services/reverse1999/arcanistService';
 import { useRoster } from '@/hooks/useRoster';
@@ -33,6 +34,7 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableArcanists,
     trackedEntities: trackedArcanists,
+    removedEntities: removedArcanists,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -47,6 +49,7 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadArcanistsFromDB,
     insertEntity: insertArcanist,
     deleteEntity: deleteArcanist,
+    restoreEntity: restoreArcanist,
     updateEntity: updateArcanist,
     createTracked: createTrackedArcanist,
     nounSingular: 'arcanist',
@@ -86,6 +89,7 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
   return {
     availableArcanists,
     trackedArcanists,
+    removedArcanists,
     isInitialLoad,
     isLoadError,
     retryLoad,

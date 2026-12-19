@@ -26,6 +26,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     availableCharacters,
     availableRelicSets,
     trackedCharacters,
+    removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -252,6 +253,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
         <AddCharacterModal
           availableCharacters={availableCharacters}
           trackedCharacters={trackedCharacters}
+          removedCharacters={removedCharacters}
           onAddCharacter={handleAddCharacter}
           onClose={closeAddModal}
         />

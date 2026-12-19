@@ -7,6 +7,8 @@ import { lineModifier } from '@/pages/digimon/lineModifier';
 interface AddProductModalProps {
   availableProducts: DgmProduct[];
   trackedProducts: DgmTrackedProduct[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedProducts?: DgmTrackedProduct[];
   onAddProduct: (product: DgmProduct) => void;
   onClose: () => void;
 }
@@ -15,6 +17,7 @@ interface AddProductModalProps {
 export function AddProductModal({
   availableProducts,
   trackedProducts,
+  removedProducts,
   onAddProduct,
   onClose,
 }: AddProductModalProps) {
@@ -24,6 +27,7 @@ export function AddProductModal({
       entityNoun="products"
       available={availableProducts.map((p) => ({ ...p, imageUrl: p.variants[0].imageUrl }))}
       tracked={trackedProducts}
+      removed={removedProducts}
       searchKeys={['name', 'line', 'series', 'variants.colorway']}
       resolveImage={getDeviceImageUrl}
       getBadges={(product) => [

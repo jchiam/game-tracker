@@ -25,6 +25,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
   const {
     availableCharacters,
     trackedCharacters,
+    removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -215,6 +216,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
         <AddCharacterModal
           availableCharacters={availableCharacters}
           trackedCharacters={trackedCharacters}
+          removedCharacters={removedCharacters}
           onAddCharacter={(character) => {
             addCharacter(character);
             closeAddModal();

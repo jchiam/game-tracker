@@ -117,6 +117,7 @@ const svc = createRosterPersistence<P5xThief, P5xTrackedThief, P5xThiefPatch>({
 export const loadThievesFromDB = svc.load;
 export const insertThief = svc.insert;
 export const deleteThief = svc.remove;
+export const restoreThief = svc.restore;
 export const updateThief = svc.update;
 
 // --- Revelation Cards ---

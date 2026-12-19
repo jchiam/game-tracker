@@ -10,6 +10,7 @@ vi.mock('@/services/reverse1999/arcanistService', () => ({
   loadArcanistsFromDB: vi.fn(),
   insertArcanist: vi.fn(),
   deleteArcanist: vi.fn(),
+  restoreArcanist: vi.fn(),
   updateArcanist: vi.fn(),
 }));
 
@@ -115,7 +116,7 @@ describe('useArcanists', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
-    mockLoadArcanistsFromDB.mockResolvedValue([]);
+    mockLoadArcanistsFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertArcanist.mockResolvedValue('new-db-id');
     mockDeleteArcanist.mockResolvedValue(undefined);
     mockUpdateArcanist.mockResolvedValue(undefined);
@@ -123,9 +124,10 @@ describe('useArcanists', () => {
 
   describe('initial load', () => {
     it('loads arcanists from DB when session is present', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { level: 30, isFavorited: true }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { level: 30, isFavorited: true })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -177,7 +179,7 @@ describe('useArcanists', () => {
     it('clears isLoadError and reloads on retryLoad', async () => {
       mockLoadArcanistsFromDB
         .mockRejectedValueOnce(new Error('DB error'))
-        .mockResolvedValueOnce([trackedArcanist('37', '37')]);
+        .mockResolvedValueOnce({ live: [trackedArcanist('37', '37')], removed: [] });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -226,7 +228,10 @@ describe('useArcanists', () => {
     });
 
     it('does not add a duplicate arcanist already in local state', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([trackedArcanist('37', '37')]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37')],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -328,9 +333,10 @@ describe('useArcanists', () => {
 
   describe('removeArcanist', () => {
     it('removes arcanist from local state and DB', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id' }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id' })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -350,9 +356,10 @@ describe('useArcanists', () => {
 
     it('reverts optimistic remove and shows error toast when deleteArcanist throws', async () => {
       vi.spyOn(toastUtils, 'addToast').mockImplementation(() => 'test-id');
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id' }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id' })],
+        removed: [],
+      });
       mockDeleteArcanist.mockRejectedValue(new Error('DB error'));
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
@@ -377,9 +384,10 @@ describe('useArcanists', () => {
 
   describe('updateArcanistLevel', () => {
     it('updates level in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', level: 1 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', level: 1 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -398,9 +406,10 @@ describe('useArcanists', () => {
     });
 
     it('clamps level to valid range (1-60)', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', level: 30 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', level: 30 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -424,9 +433,10 @@ describe('useArcanists', () => {
 
   describe('updatePortraitLevel', () => {
     it('updates portrait level in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', portraitLevel: 0 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', portraitLevel: 0 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -445,9 +455,10 @@ describe('useArcanists', () => {
     });
 
     it('can reset portrait level to 0', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', portraitLevel: 4 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', portraitLevel: 4 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -468,9 +479,10 @@ describe('useArcanists', () => {
 
   describe('updateResonanceLevel', () => {
     it('updates resonance level in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', resonanceLevel: 0 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', resonanceLevel: 0 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -489,9 +501,10 @@ describe('useArcanists', () => {
     });
 
     it('clamps resonance level to valid range (0-15)', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', resonanceLevel: 5 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', resonanceLevel: 5 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -515,13 +528,16 @@ describe('useArcanists', () => {
 
   describe('updatePsychube', () => {
     it('updates psychube in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', {
-          dbId: 'existing-db-id',
-          psychubeName: null,
-          psychubeLevel: 0,
-        }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', {
+            dbId: 'existing-db-id',
+            psychubeName: null,
+            psychubeLevel: 0,
+          }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -542,13 +558,16 @@ describe('useArcanists', () => {
     });
 
     it('can clear psychube by setting id to null', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', {
-          dbId: 'existing-db-id',
-          psychubeName: 'Across the Acheron',
-          psychubeLevel: 5,
-        }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', {
+            dbId: 'existing-db-id',
+            psychubeName: 'Across the Acheron',
+            psychubeLevel: 5,
+          }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -571,9 +590,10 @@ describe('useArcanists', () => {
 
   describe('updateEuphoriaStage', () => {
     it('updates euphoria stage in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', euphoriaStage: 0 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', euphoriaStage: 0 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -592,9 +612,10 @@ describe('useArcanists', () => {
     });
 
     it('clamps euphoria stage to valid range (0-4)', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', euphoriaStage: 2 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', euphoriaStage: 2 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -618,9 +639,10 @@ describe('useArcanists', () => {
 
   describe('updatePsychubeAmplification', () => {
     it('updates psychube amplification in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', psychubeAmplification: 1 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', psychubeAmplification: 1 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -639,9 +661,10 @@ describe('useArcanists', () => {
     });
 
     it('clamps psychube amplification to valid range (1-5)', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', psychubeAmplification: 3 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', psychubeAmplification: 3 })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -665,9 +688,10 @@ describe('useArcanists', () => {
 
   describe('toggleFavoriteArcanist', () => {
     it('toggles favorite in local state and queues DB update', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'existing-db-id', isFavorited: false }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id', isFavorited: false })],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -688,10 +712,13 @@ describe('useArcanists', () => {
 
   describe('getFilteredRoster', () => {
     it('filters arcanists by search term', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'id-1' }),
-        trackedArcanist('6', '6', { dbId: 'id-2' }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', { dbId: 'id-1' }),
+          trackedArcanist('6', '6', { dbId: 'id-2' }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -706,10 +733,13 @@ describe('useArcanists', () => {
     });
 
     it('sorts favorites first', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'id-1', isFavorited: false }),
-        trackedArcanist('6', '6', { dbId: 'id-2', isFavorited: true }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', { dbId: 'id-1', isFavorited: false }),
+          trackedArcanist('6', '6', { dbId: 'id-2', isFavorited: true }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -724,12 +754,15 @@ describe('useArcanists', () => {
     });
 
     it('resonance-gate predicate excludes un-started (0) and maxed (15), keeps in-progress', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'id-1', resonanceLevel: 0 }),
-        trackedArcanist('6', '6', { dbId: 'id-2', resonanceLevel: 1 }),
-        trackedArcanist('42', '42', { dbId: 'id-3', resonanceLevel: 14 }),
-        trackedArcanist('99', '99', { dbId: 'id-4', resonanceLevel: 15 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', { dbId: 'id-1', resonanceLevel: 0 }),
+          trackedArcanist('6', '6', { dbId: 'id-2', resonanceLevel: 1 }),
+          trackedArcanist('42', '42', { dbId: 'id-3', resonanceLevel: 14 }),
+          trackedArcanist('99', '99', { dbId: 'id-4', resonanceLevel: 15 }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 
@@ -747,10 +780,13 @@ describe('useArcanists', () => {
     });
 
     it('no predicate returns all arcanists', async () => {
-      mockLoadArcanistsFromDB.mockResolvedValue([
-        trackedArcanist('37', '37', { dbId: 'id-1', resonanceLevel: 0 }),
-        trackedArcanist('6', '6', { dbId: 'id-2', resonanceLevel: 15 }),
-      ]);
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [
+          trackedArcanist('37', '37', { dbId: 'id-1', resonanceLevel: 0 }),
+          trackedArcanist('6', '6', { dbId: 'id-2', resonanceLevel: 15 }),
+        ],
+        removed: [],
+      });
 
       const { result } = renderHook(() => useArcanists(mockSession, false));
 

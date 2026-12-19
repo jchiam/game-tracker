@@ -7,6 +7,7 @@ vi.mock('@/services/arknights-endfield/operatorService', () => ({
   loadOperatorsFromDB: vi.fn(),
   insertOperator: vi.fn(),
   deleteOperator: vi.fn(),
+  restoreOperator: vi.fn(),
   updateOperator: vi.fn(),
 }));
 
@@ -26,6 +27,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 import { useOperators } from '@/hooks/arknights-endfield/useOperators';
@@ -45,7 +47,7 @@ const firstOp = ALL_OPERATORS[0];
 describe('useOperators', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoadOperatorsFromDB.mockResolvedValue([]);
+    mockLoadOperatorsFromDB.mockResolvedValue({ live: [], removed: [] });
     mockInsertOperator.mockResolvedValue('new-db-id');
     mockDeleteOperator.mockResolvedValue(undefined);
     mockUpdateOperator.mockResolvedValue(undefined);
@@ -176,30 +178,33 @@ describe('useOperators', () => {
   });
 
   it('getFilteredRoster returns sorted results', async () => {
-    mockLoadOperatorsFromDB.mockResolvedValue([
-      {
-        ...ALL_OPERATORS[0],
-        dbId: 'db-1',
-        isFavorited: false,
-        level: 50,
-        phase: 2,
-        skillsMaxed: false,
-        weaponName: null,
-        weaponLevel: 1,
-        weaponPreferences: [],
-      },
-      {
-        ...ALL_OPERATORS[1],
-        dbId: 'db-2',
-        isFavorited: true,
-        level: 30,
-        phase: 1,
-        skillsMaxed: true,
-        weaponName: null,
-        weaponLevel: 1,
-        weaponPreferences: [],
-      },
-    ]);
+    mockLoadOperatorsFromDB.mockResolvedValue({
+      live: [
+        {
+          ...ALL_OPERATORS[0],
+          dbId: 'db-1',
+          isFavorited: false,
+          level: 50,
+          phase: 2,
+          skillsMaxed: false,
+          weaponName: null,
+          weaponLevel: 1,
+          weaponPreferences: [],
+        },
+        {
+          ...ALL_OPERATORS[1],
+          dbId: 'db-2',
+          isFavorited: true,
+          level: 30,
+          phase: 1,
+          skillsMaxed: true,
+          weaponName: null,
+          weaponLevel: 1,
+          weaponPreferences: [],
+        },
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted[0].isFavorited).toBe(true);

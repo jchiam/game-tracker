@@ -48,7 +48,7 @@ describe('characterService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('n2e_tracked_characters');
     expect(result).toHaveLength(1);
@@ -85,7 +85,7 @@ describe('characterService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result[0].cartridgeMainStat).toBe('Cosmos DMG Bonus');
     // 'Break Intensity' is unchanged (identity); the rest are remapped.
@@ -116,7 +116,7 @@ describe('characterService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadCharactersFromDB('user-1');
+    const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result).toHaveLength(1);
     expect(result[0].cartridgePreferences.mainStats).toEqual([

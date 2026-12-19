@@ -67,6 +67,13 @@ export const WithTrackedExcluded: Story = {
   },
 };
 
+/** Rows removed from the roster earlier carry the "Restores build" tag. */
+export const WithRemovedTagged: Story = {
+  args: {
+    removed: [{ id: 'firefly' }],
+  },
+};
+
 export const EmptyCatalog: Story = {
   args: {
     available: [],

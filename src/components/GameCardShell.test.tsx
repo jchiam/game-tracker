@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { AUTO_EDIT_DELAY_MS, GameCardShell } from '@/components/GameCardShell';
 import { getProgressStyle } from '@/utils/progressGradient';
+import { REMOVE_CONFIRM_MS } from '@/config/roster';
 
 vi.mock('@/lib/imagekit', () => ({
   getMugshotUrl: (path: string) => `https://ik.imagekit.io/test${path}`,
@@ -119,11 +120,77 @@ describe('GameCardShell', () => {
     expect(screen.getByTitle('Unfavorite Character')).toHaveClass('active');
   });
 
-  it('calls onRemove with the click event', () => {
-    const onRemove = vi.fn();
-    render(<GameCardShell {...defaultProps} onRemove={onRemove} />);
-    fireEvent.click(screen.getByTitle('Remove Character'));
-    expect(onRemove).toHaveBeenCalledWith(expect.any(Object));
+  describe('confirming remove', () => {
+    function renderShell(props: Partial<typeof defaultProps> & { inSheet?: boolean } = {}) {
+      const onRemove = vi.fn();
+      render(<GameCardShell {...defaultProps} onRemove={onRemove} {...props} />);
+      return onRemove;
+    }
+
+    it('arms on the first press: reads "Remove?", renames itself, does not remove', () => {
+      const onRemove = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+
+      const armed = screen.getByRole('button', { name: 'Confirm remove Character' });
+      expect(armed).toHaveTextContent('Remove?');
+      expect(armed).toHaveClass('remove-btn', 'is-confirming');
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes on the second press, once, with the click event', () => {
+      const onRemove = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm remove Character' }));
+
+      expect(onRemove).toHaveBeenCalledTimes(1);
+      expect(onRemove).toHaveBeenCalledWith(expect.any(Object));
+    });
+
+    it('disarms after REMOVE_CONFIRM_MS without removing', () => {
+      vi.useFakeTimers();
+      const onRemove = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+      act(() => vi.advanceTimersByTime(REMOVE_CONFIRM_MS));
+
+      expect(screen.getByRole('button', { name: 'Remove Character' })).toHaveTextContent('✕');
+      expect(onRemove).not.toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
+    it('disarms on a press elsewhere', () => {
+      const onRemove = renderShell();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+      fireEvent.pointerDown(screen.getByText('Test Entity'));
+
+      expect(screen.getByRole('button', { name: 'Remove Character' })).toBeInTheDocument();
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+
+    it('disarms on Escape and keeps the key from an enclosing sheet', () => {
+      const onSheetKey = vi.fn();
+      document.addEventListener('keydown', onSheetKey);
+      const onRemove = renderShell({ inSheet: true });
+      const button = screen.getByRole('button', { name: 'Remove Character' });
+      fireEvent.click(button);
+      fireEvent.keyDown(button, { key: 'Escape' });
+
+      expect(screen.getByRole('button', { name: 'Remove Character' })).toBeInTheDocument();
+      expect(onSheetKey).not.toHaveBeenCalled();
+      expect(onRemove).not.toHaveBeenCalled();
+      document.removeEventListener('keydown', onSheetKey);
+    });
+
+    it('lets Escape through to the sheet when not armed', () => {
+      const onSheetKey = vi.fn();
+      document.addEventListener('keydown', onSheetKey);
+      renderShell({ inSheet: true });
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Remove Character' }), {
+        key: 'Escape',
+      });
+
+      expect(onSheetKey).toHaveBeenCalled();
+      document.removeEventListener('keydown', onSheetKey);
+    });
   });
 
   // --- Edit toggle / collapse ---

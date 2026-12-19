@@ -8,6 +8,8 @@ const toModifier = (value: string) => value.toLowerCase().replace(/\s+/g, '-');
 interface AddThiefModalProps {
   availableThieves: P5xThief[];
   trackedThieves: P5xTrackedThief[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedThieves?: P5xTrackedThief[];
   onAddThief: (thief: P5xThief) => void;
   onClose: () => void;
 }
@@ -15,6 +17,7 @@ interface AddThiefModalProps {
 export function AddThiefModal({
   availableThieves,
   trackedThieves,
+  removedThieves,
   onAddThief,
   onClose,
 }: AddThiefModalProps) {
@@ -24,6 +27,7 @@ export function AddThiefModal({
       entityNoun="phantom thieves"
       available={availableThieves}
       tracked={trackedThieves}
+      removed={removedThieves}
       searchKeys={['name', 'codename', 'personaName', 'role', 'element']}
       getBadges={(thief) => [
         { label: thief.role, variant: 'p5x-role', modifier: toModifier(thief.role) },

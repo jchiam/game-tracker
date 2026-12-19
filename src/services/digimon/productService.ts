@@ -61,6 +61,7 @@ const svc = createRosterPersistence<DgmProduct, DgmTrackedProduct, DgmProductPat
 export const loadProductsFromDB = svc.load;
 export const insertProduct = svc.insert;
 export const deleteProduct = svc.remove;
+export const restoreProduct = svc.restore;
 export const updateProduct = svc.update;
 
 /** Single-row upsert of one variant's wishlist flag and copy counts, resolved on (tracked_product_id, variant_id). */

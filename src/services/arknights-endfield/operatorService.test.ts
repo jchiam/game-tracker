@@ -40,7 +40,7 @@ describe('operatorService', () => {
 
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadOperatorsFromDB('user-1');
+    const result = (await service.loadOperatorsFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('ae_tracked_operators');
     expect(result).toHaveLength(1);
@@ -67,7 +67,7 @@ describe('operatorService', () => {
       is_favorited: false,
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
-    const result = await service.loadOperatorsFromDB('user-1');
+    const result = (await service.loadOperatorsFromDB('user-1')).live;
     expect(result[0].weaponPreferences).toEqual([]);
   });
 

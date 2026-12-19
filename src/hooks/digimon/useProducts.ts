@@ -6,6 +6,7 @@ import {
   loadProductsFromDB,
   insertProduct,
   deleteProduct,
+  restoreProduct,
   updateProduct,
   upsertVariant,
   deleteVariant,
@@ -41,6 +42,7 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableProducts,
     trackedEntities: trackedProducts,
+    removedEntities: removedProducts,
     setTrackedEntities: setTrackedProducts,
     trackedRef,
     isInitialLoad,
@@ -57,6 +59,7 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadProductsFromDB,
     insertEntity: insertProduct,
     deleteEntity: deleteProduct,
+    restoreEntity: restoreProduct,
     updateEntity: updateProduct,
     createTracked: createTrackedProduct,
     nounSingular: 'product',
@@ -144,6 +147,7 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
   return {
     availableProducts,
     trackedProducts,
+    removedProducts,
     isInitialLoad,
     isLoadError,
     retryLoad,

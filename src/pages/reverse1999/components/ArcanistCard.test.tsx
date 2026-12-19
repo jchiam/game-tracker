@@ -120,6 +120,7 @@ describe('ArcanistCard', () => {
     const onRemove = vi.fn();
     render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} onRemove={onRemove} />);
     fireEvent.click(screen.getByTitle('Remove Arcanist'));
+    fireEvent.click(screen.getByTitle('Confirm remove Arcanist'));
     expect(onRemove).toHaveBeenCalledWith('arc-1', expect.any(Object));
   });
 

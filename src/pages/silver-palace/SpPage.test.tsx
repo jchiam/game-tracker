@@ -107,6 +107,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultCharactersHook = {
+  removedCharacters: [],
   availableCharacters: [],
   trackedCharacters: [] as SpTrackedCharacter[],
   isInitialLoad: false,
@@ -271,6 +272,7 @@ describe('SpPage', () => {
     expect(defaultCharactersHook.updateMotivePreferences).toHaveBeenCalledWith('rex', ['aurora']);
     await user.click(screen.getByTitle('Done editing'));
     await user.click(screen.getByTitle('Remove Character'));
+    await user.click(screen.getByTitle('Confirm remove Character'));
     expect(defaultCharactersHook.removeCharacter).toHaveBeenCalledWith('rex', expect.any(Object));
   });
 

@@ -7,6 +7,7 @@ vi.mock('@/services/chaos-zero-nightmare/combatantService', () => ({
   loadCombatantsFromDB: vi.fn(),
   insertCombatant: vi.fn(),
   deleteCombatant: vi.fn(),
+  restoreCombatant: vi.fn(),
   updateCombatant: vi.fn(),
   upsertFragment: vi.fn(),
   deleteFragment: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 import {
@@ -76,7 +78,7 @@ function trackedFixture(index: number, overrides: Record<string, unknown>) {
 describe('useCombatants', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoad.mockResolvedValue([]);
+    mockLoad.mockResolvedValue({ live: [], removed: [] });
     mockInsert.mockResolvedValue('new-db-id');
     mockDelete.mockResolvedValue(undefined);
     mockUpdate.mockResolvedValue(undefined);
@@ -169,7 +171,7 @@ describe('useCombatants', () => {
   });
 
   it('fragment writes are no-ops against the DB for a combatant without a dbId', async () => {
-    mockLoad.mockResolvedValue([trackedFixture(0, {})]); // no dbId
+    mockLoad.mockResolvedValue({ live: [trackedFixture(0, {})], removed: [] }); // no dbId
     const { result } = await setup();
     const piece = { setId: 'black-wing', mainStat: 'Flat ATK', subStats: [] };
     await act(async () => {
@@ -182,10 +184,10 @@ describe('useCombatants', () => {
   });
 
   it('getFilteredRoster score sort orders by the supplied scorer descending', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1' }),
-      trackedFixture(1, { dbId: 'db-2' }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [trackedFixture(0, { dbId: 'db-1' }), trackedFixture(1, { dbId: 'db-2' })],
+      removed: [],
+    });
     const { result } = await setup();
     const scoreFor = (c: { id: string }) => (c.id === ALL_CZN_COMBATANTS[1].id ? 90 : -1);
     const sorted = result.current.getFilteredRoster('', 'SCORE', scoreFor);
@@ -294,30 +296,36 @@ describe('useCombatants', () => {
   });
 
   it('getFilteredRoster returns favorites first in level sort', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 50 }),
-      trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 50 }),
+        trackedFixture(1, { dbId: 'db-2', isFavorited: true, level: 30 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted[0].isFavorited).toBe(true);
   });
 
   it('getFilteredRoster level sort orders non-favorited combatants by level descending', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', level: 20 }),
-      trackedFixture(1, { dbId: 'db-2', level: 55 }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 20 }),
+        trackedFixture(1, { dbId: 'db-2', level: 55 }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const sorted = result.current.getFilteredRoster('', 'LEVEL');
     expect(sorted.map((c) => c.level)).toEqual([55, 20]);
   });
 
   it('getFilteredRoster searches by class and element', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1' }),
-      trackedFixture(1, { dbId: 'db-2' }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [trackedFixture(0, { dbId: 'db-1' }), trackedFixture(1, { dbId: 'db-2' })],
+      removed: [],
+    });
     const { result } = await setup();
     const byClass = result.current.getFilteredRoster(ALL_CZN_COMBATANTS[0].class, 'ALPHA');
     expect(byClass.some((c) => c.class === ALL_CZN_COMBATANTS[0].class)).toBe(true);
@@ -326,10 +334,13 @@ describe('useCombatants', () => {
   });
 
   it('getFilteredRoster applies the optional predicate after search and sort', async () => {
-    mockLoad.mockResolvedValue([
-      trackedFixture(0, { dbId: 'db-1', potentialAttained: true }),
-      trackedFixture(1, { dbId: 'db-2', potentialAttained: false }),
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', potentialAttained: true }),
+        trackedFixture(1, { dbId: 'db-2', potentialAttained: false }),
+      ],
+      removed: [],
+    });
     const { result } = await setup();
     const attained = result.current.getFilteredRoster(
       '',

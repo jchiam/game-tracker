@@ -7,6 +7,7 @@ vi.mock('@/services/digimon/productService', () => ({
   loadProductsFromDB: vi.fn(),
   insertProduct: vi.fn(),
   deleteProduct: vi.fn(),
+  restoreProduct: vi.fn(),
   updateProduct: vi.fn(),
   upsertVariant: vi.fn(),
   deleteVariant: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('@/hooks/usePendingSaves', () => ({
 
 vi.mock('@/utils/toast', () => ({
   addToast: vi.fn(),
+  removeToast: vi.fn(),
 }));
 
 import { useProducts } from '@/hooks/digimon/useProducts';
@@ -48,7 +50,7 @@ const anime = dvc.variants[0].id;
 describe('useProducts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockLoad.mockResolvedValue([]);
+    mockLoad.mockResolvedValue({ live: [], removed: [] });
     mockInsert.mockResolvedValue('new-db-id');
     mockUpdate.mockResolvedValue(undefined);
     mockUpsertVariant.mockResolvedValue(undefined);
@@ -237,16 +239,20 @@ describe('useProducts', () => {
       progress: [],
       variantState: {},
     });
-    mockLoad.mockResolvedValue([tracked(late), tracked(early), tracked(mid, true)]);
+    mockLoad.mockResolvedValue({
+      live: [tracked(late), tracked(early), tracked(mid, true)],
+      removed: [],
+    });
     const { result } = await setup();
     const ids = result.current.getFilteredRoster('', 'YEAR').map((p) => p.id);
     expect(ids).toEqual([mid.id, early.id, late.id]);
   });
 
   it('searches variant colourways', async () => {
-    mockLoad.mockResolvedValue([
-      { ...dvc, isFavorited: false, notes: '', progress: [], variantState: {} },
-    ]);
+    mockLoad.mockResolvedValue({
+      live: [{ ...dvc, isFavorited: false, notes: '', progress: [], variantState: {} }],
+      removed: [],
+    });
     const { result } = await setup();
     expect(result.current.getFilteredRoster('Yagami', 'ALPHA').map((p) => p.id)).toEqual([dvc.id]);
     expect(result.current.getFilteredRoster('Pendulum', 'ALPHA')).toEqual([]);

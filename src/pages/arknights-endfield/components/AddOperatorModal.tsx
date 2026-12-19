@@ -5,6 +5,8 @@ import { AddEntityModal } from '@/components/AddEntityModal';
 interface AddOperatorModalProps {
   availableOperators: AeOperator[];
   trackedOperators: AeTrackedOperator[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedOperators?: AeTrackedOperator[];
   onAddOperator: (operator: AeOperator) => void;
   onClose: () => void;
 }
@@ -12,6 +14,7 @@ interface AddOperatorModalProps {
 export function AddOperatorModal({
   availableOperators,
   trackedOperators,
+  removedOperators,
   onAddOperator,
   onClose,
 }: AddOperatorModalProps) {
@@ -21,6 +24,7 @@ export function AddOperatorModal({
       entityNoun="operators"
       available={availableOperators}
       tracked={trackedOperators}
+      removed={removedOperators}
       searchKeys={['name', 'class', 'element', 'weapon']}
       getBadges={(operator) => [
         { label: operator.class, variant: 'ae-class', modifier: operator.class.toLowerCase() },

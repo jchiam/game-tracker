@@ -73,4 +73,22 @@ describe('ToastContainer', () => {
     render(<ToastContainer />);
     expect(mockSubscribe).toHaveBeenCalledTimes(1);
   });
+
+  it('renders an action button that runs once and dismisses the toast', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    setupToasts([
+      { id: 't1', message: 'Removed Acheron', type: 'info', action: { label: 'Undo', onClick } },
+    ]);
+    render(<ToastContainer />);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(mockRemove).toHaveBeenCalledWith('t1');
+  });
+
+  it('renders no action button on a plain toast', () => {
+    setupToasts([{ id: 't1', message: 'Saved', type: 'success' }]);
+    render(<ToastContainer />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
 });

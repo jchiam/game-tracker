@@ -7,6 +7,7 @@ import {
   loadOperatorsFromDB,
   insertOperator,
   deleteOperator,
+  restoreOperator,
   updateOperator,
 } from '@/services/arknights-endfield/operatorService';
 import { useRoster } from '@/hooks/useRoster';
@@ -28,6 +29,7 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableOperators,
     trackedEntities: trackedOperators,
+    removedEntities: removedOperators,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -42,6 +44,7 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadOperatorsFromDB,
     insertEntity: insertOperator,
     deleteEntity: deleteOperator,
+    restoreEntity: restoreOperator,
     updateEntity: updateOperator,
     createTracked: createTrackedOperator,
     nounSingular: 'operator',
@@ -79,6 +82,7 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
   return {
     availableOperators,
     trackedOperators,
+    removedOperators,
     isInitialLoad,
     isLoadError,
     retryLoad,

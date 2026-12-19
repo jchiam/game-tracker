@@ -530,6 +530,7 @@ describe('ThiefCard', () => {
     const user = userEvent.setup();
     render(<ThiefCard {...defaultProps} />);
     await user.click(screen.getByTitle('Remove Phantom Thief'));
+    await user.click(screen.getByTitle('Confirm remove Phantom Thief'));
     expect(defaultProps.onRemove).toHaveBeenCalledWith('ann-takamaki', expect.anything());
   });
 

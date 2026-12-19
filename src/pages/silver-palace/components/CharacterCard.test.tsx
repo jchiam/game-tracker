@@ -783,6 +783,7 @@ describe('CharacterCard', () => {
     const user = userEvent.setup();
     render(<CharacterCard {...defaultProps} />);
     await user.click(screen.getByTitle('Remove Character'));
+    await user.click(screen.getByTitle('Confirm remove Character'));
     expect(defaultProps.onRemove).toHaveBeenCalledWith('rex', expect.any(Object));
   });
 

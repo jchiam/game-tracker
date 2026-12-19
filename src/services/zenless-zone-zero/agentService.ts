@@ -112,6 +112,7 @@ const svc = createRosterPersistence<ZzzAgent, ZzzTrackedAgent, ZzzAgentPatch>({
 export const loadAgentsFromDB = svc.load;
 export const insertAgent = svc.insert;
 export const deleteAgent = svc.remove;
+export const restoreAgent = svc.restore;
 export const updateAgent = svc.update;
 
 // --- Equipped Drive Discs ---

@@ -23,6 +23,11 @@ interface AddEntityModalProps<T extends PickerEntity> {
   entityNoun: string;
   available: T[];
   tracked: readonly { id: string }[];
+  /**
+   * Entities removed from the roster earlier (soft-deleted, build kept). Their
+   * rows show a "Restores build" tag; adding one goes through `onAdd` as usual.
+   */
+  removed?: readonly { id: string }[];
   searchKeys: string[];
   getBadges: (entity: T) => EntityBadgeDescriptor[];
   /**
@@ -40,6 +45,7 @@ export function AddEntityModal<T extends PickerEntity>({
   entityNoun,
   available,
   tracked,
+  removed,
   searchKeys,
   getBadges,
   resolveImage = getAvatarUrl,
@@ -52,6 +58,8 @@ export function AddEntityModal<T extends PickerEntity>({
     () => available.filter((entity) => !tracked.some((t) => t.id === entity.id)),
     [available, tracked],
   );
+
+  const removedIds = useMemo(() => new Set(removed?.map((r) => r.id)), [removed]);
 
   const fuse = useMemo(
     () => new Fuse(untracked, { keys: searchKeys, threshold: 0.3 }),
@@ -105,6 +113,9 @@ export function AddEntityModal<T extends PickerEntity>({
                         modifier={badge.modifier}
                       />
                     ))}
+                    {removedIds.has(entity.id) && (
+                      <span className="restores-build-tag">Restores build</span>
+                    )}
                   </div>
                 </div>
               </div>

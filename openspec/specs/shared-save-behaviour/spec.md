@@ -48,8 +48,13 @@ The system SHALL revert optimistic state to the pre-update snapshot and show an 
 
 #### Scenario: DB write failure on remove
 
-- **WHEN** a delete call rejects after optimistic remove
+- **WHEN** a soft delete rejects after optimistic remove
 - **THEN** entity is restored to the roster and an error toast is shown
+
+#### Scenario: DB write failure on restore
+
+- **WHEN** a restore (re-add or Undo of a removed entity) rejects after the optimistic restore
+- **THEN** entity leaves the roster, returns to the removed entities with its build, and an error toast is shown
 
 ### Requirement: Saving indicator
 
@@ -92,3 +97,22 @@ The system SHALL perform every write that touches more than one row — preferen
 
 - **WHEN** a preference chain, equipped slot, or party is saved
 - **THEN** exactly one request reaches Supabase for the write (a party save additionally reloads the list)
+
+### Requirement: Toasts can carry one action
+
+A notification toast SHALL accept at most one action, given as a label and a handler, and an optional display duration. The action SHALL render as a keyboard-reachable button inside the toast. Activating it SHALL run the handler once and dismiss the toast. A toast without an action SHALL render and time out as before.
+
+#### Scenario: Action runs and dismisses
+
+- **WHEN** a toast with an action labelled "Undo" is shown and the user activates the button
+- **THEN** the handler runs once and the toast is dismissed
+
+#### Scenario: Action toast stays longer
+
+- **WHEN** a toast is shown with a longer display duration than the default
+- **THEN** it stays visible for that duration before it is dismissed
+
+#### Scenario: Plain toast unchanged
+
+- **WHEN** a toast is shown with no action
+- **THEN** it renders with no button and is dismissed after the default duration

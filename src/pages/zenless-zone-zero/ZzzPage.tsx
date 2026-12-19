@@ -41,6 +41,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
   const {
     availableAgents,
     trackedAgents,
+    removedAgents,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -251,6 +252,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
         <AddAgentModal
           availableAgents={availableAgents}
           trackedAgents={trackedAgents}
+          removedAgents={removedAgents}
           onAddAgent={(agent) => {
             addAgent(agent);
             closeAddModal();

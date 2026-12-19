@@ -29,17 +29,34 @@ export interface RosterPersistenceConfig<TBase extends { id: string }, TTracked,
   };
 }
 
+/**
+ * A loaded roster (Roster Persistence in CONTEXT.md): live entities, and the
+ * removed (soft-deleted) ones with their full build, kept so a re-add or an
+ * Undo restores them without another fetch.
+ */
+export interface LoadedRoster<TTracked> {
+  live: TTracked[];
+  removed: TTracked[];
+}
+
 export function createRosterPersistence<
   TBase extends { id: string },
   TTracked,
   TPatch extends object,
 >(config: RosterPersistenceConfig<TBase, TTracked, TPatch>) {
+  // `deleted_at` splits live from removed rows; games never select it themselves.
+  const ownSelect = `${config.select}, deleted_at`;
   const selectStatement = config.extras
-    ? `${config.select}, ${config.extras.selectFragment}`
-    : config.select;
+    ? `${ownSelect}, ${config.extras.selectFragment}`
+    : ownSelect;
 
-  async function load(userId: string): Promise<TTracked[]> {
-    if (!DB_ENABLED || !import.meta.env.VITE_SUPABASE_ANON_KEY) return [];
+  /**
+   * Every row for the profile, live and removed, in one query: a removed row
+   * keeps its children, so it is built exactly like a live one.
+   */
+  async function load(userId: string): Promise<LoadedRoster<TTracked>> {
+    const roster: LoadedRoster<TTracked> = { live: [], removed: [] };
+    if (!DB_ENABLED || !import.meta.env.VITE_SUPABASE_ANON_KEY) return roster;
 
     const { data, error } = await supabase
       .from(config.table)
@@ -51,16 +68,14 @@ export function createRosterPersistence<
       throw error;
     }
 
-    if (!data || data.length === 0) return [];
-
-    return data
-      .map((row: any) => {
-        const base = config.catalog.find((entry) => entry.id === row[config.entityIdColumn]);
-        if (!base) return null;
-        const tracked = config.fromRow(row, base);
-        return config.extras ? config.extras.mapRow(row, tracked) : tracked;
-      })
-      .filter(Boolean) as TTracked[];
+    for (const row of (data ?? []) as any[]) {
+      const base = config.catalog.find((entry) => entry.id === row[config.entityIdColumn]);
+      if (!base) continue;
+      const tracked = config.fromRow(row, base);
+      const entity = config.extras ? config.extras.mapRow(row, tracked) : tracked;
+      (row.deleted_at ? roster.removed : roster.live).push(entity);
+    }
+    return roster;
   }
 
   // The user_profiles row the FK needs is provisioned by the on_auth_user_created
@@ -83,11 +98,24 @@ export function createRosterPersistence<
     return data?.id ?? null;
   }
 
+  /** Soft delete: the row and its children stay, marked removed. */
   async function remove(dbId: string): Promise<void> {
+    await setDeletedAt(dbId, new Date().toISOString(), 'DB Delete Failed:');
+  }
+
+  /** Clears a removal, so the row and its build are live again. */
+  async function restore(dbId: string): Promise<void> {
+    await setDeletedAt(dbId, null, 'DB Restore Failed:');
+  }
+
+  async function setDeletedAt(dbId: string, value: string | null, failure: string) {
     if (!DB_ENABLED) return;
-    const { error } = await supabase.from(config.table).delete().eq('id', dbId);
+    const { error } = await supabase
+      .from(config.table)
+      .update({ deleted_at: value })
+      .eq('id', dbId);
     if (error) {
-      console.error('DB Delete Failed:', error);
+      console.error(failure, error);
       throw error;
     }
   }
@@ -105,7 +133,7 @@ export function createRosterPersistence<
     }
   }
 
-  return { load, insert, remove, update };
+  return { load, insert, remove, restore, update };
 }
 
 /**

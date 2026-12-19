@@ -26,6 +26,7 @@ export function ArknightsEndfieldPage({
   const {
     availableOperators,
     trackedOperators,
+    removedOperators,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -182,6 +183,7 @@ export function ArknightsEndfieldPage({
         <AddOperatorModal
           availableOperators={availableOperators}
           trackedOperators={trackedOperators}
+          removedOperators={removedOperators}
           onAddOperator={(operator) => {
             addOperator(operator);
             closeAddModal();

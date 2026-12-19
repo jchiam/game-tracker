@@ -5,6 +5,8 @@ import { AddEntityModal } from '@/components/AddEntityModal';
 interface AddCharacterModalProps {
   availableCharacters: Character[];
   trackedCharacters: HsrTrackedCharacter[];
+  /** Entities removed earlier; their rows show the "Restores build" tag. */
+  removedCharacters?: HsrTrackedCharacter[];
   onAddCharacter: (char: Character) => void;
   onClose: () => void;
 }
@@ -12,6 +14,7 @@ interface AddCharacterModalProps {
 export function AddCharacterModal({
   availableCharacters,
   trackedCharacters,
+  removedCharacters,
   onAddCharacter,
   onClose,
 }: AddCharacterModalProps) {
@@ -21,6 +24,7 @@ export function AddCharacterModal({
       entityNoun="characters"
       available={availableCharacters}
       tracked={trackedCharacters}
+      removed={removedCharacters}
       searchKeys={['name', 'element', 'path']}
       getBadges={(char) => [
         { label: char.element, variant: 'element', modifier: char.element.toLowerCase() },

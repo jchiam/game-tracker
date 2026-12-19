@@ -165,6 +165,7 @@ describe('OperatorCard', () => {
     const user = userEvent.setup();
     render(<OperatorCard {...defaultProps} />);
     await user.click(screen.getByTitle('Remove Operator'));
+    await user.click(screen.getByTitle('Confirm remove Operator'));
     expect(defaultProps.onRemove).toHaveBeenCalledWith('ember', expect.any(Object));
   });
 

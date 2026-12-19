@@ -71,7 +71,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(mockFrom).toHaveBeenCalledWith('hsr_tracked_characters');
       expect(result).toHaveLength(1);
@@ -104,7 +104,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].lightConeId).toBe('23024');
       expect(result[0].lightConeLevel).toBe(80);
@@ -128,10 +128,10 @@ describe('characterService', () => {
       mockFrom.mockReturnValue(
         createBuilder({ data: [makeRow({ use_alt_portrait: true })], error: null }),
       );
-      expect((await service.loadCharactersFromDB('user-1'))[0].useAltPortrait).toBe(true);
+      expect((await service.loadCharactersFromDB('user-1')).live[0].useAltPortrait).toBe(true);
 
       mockFrom.mockReturnValue(createBuilder({ data: [makeRow({})], error: null }));
-      expect((await service.loadCharactersFromDB('user-1'))[0].useAltPortrait).toBe(false);
+      expect((await service.loadCharactersFromDB('user-1')).live[0].useAltPortrait).toBe(false);
     });
 
     it('loadCharactersFromDB maps equipped relics correctly', async () => {
@@ -157,7 +157,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].relics.head).toEqual({
         setId: '101',
@@ -185,7 +185,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].buildPreferences.mainStats.body).toEqual([
         { stat: 'CRIT Rate', operator: null, orderIndex: 0 },
@@ -213,7 +213,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].buildPreferences.relicSetId).toBe('108');
       expect(result[0].buildPreferences.planarSetId).toBe('301');
@@ -235,7 +235,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].lightConePreferences).toEqual(['23024', '21001']);
     });
@@ -256,7 +256,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].lightConePreferences).toEqual([]);
     });
@@ -276,7 +276,7 @@ describe('characterService', () => {
 
       mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-      const result = await service.loadCharactersFromDB('user-1');
+      const result = (await service.loadCharactersFromDB('user-1')).live;
 
       expect(result[0].buildPreferences.relicSetId).toBeNull();
       expect(result[0].buildPreferences.planarSetId).toBeNull();

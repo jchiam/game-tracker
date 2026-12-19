@@ -54,6 +54,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultCharactersHook = {
+  removedCharacters: [],
   availableCharacters: [],
   availableRelicSets: [],
   trackedCharacters: [],
@@ -477,6 +478,31 @@ describe('HsrPage', () => {
     await waitFor(() => {
       expect(screen.queryByRole('heading', { name: /add character/i })).not.toBeInTheDocument();
     });
+  });
+
+  it('tags a removed character "Restores build" in the add picker', () => {
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      availableCharacters: [
+        {
+          id: 'acheron',
+          name: 'Acheron',
+          element: 'Thunder',
+          path: 'Nihility',
+          imageUrl: '/a.webp',
+        },
+        { id: 'seele', name: 'Seele', element: 'Quantum', path: 'The Hunt', imageUrl: '/s.webp' },
+      ],
+      removedCharacters: [makeChar('acheron', 'Acheron')],
+    });
+    renderWithProviders(
+      <HsrPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByTitle('Add Character'));
+
+    const tags = screen.getAllByText('Restores build');
+    expect(tags).toHaveLength(1);
+    expect(tags[0].closest('.modal-list-item')).toHaveTextContent('Acheron');
   });
 
   // --- RelicEditorModal: close button dismisses the modal ---

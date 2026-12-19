@@ -77,6 +77,7 @@ function makeParty(id: string, name: string): Party {
 }
 
 const defaultThievesHook = {
+  removedThieves: [],
   availableThieves: [],
   trackedThieves: [] as P5xTrackedThief[],
   isInitialLoad: false,

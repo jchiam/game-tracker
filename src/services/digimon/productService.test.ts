@@ -39,7 +39,7 @@ describe('productService', () => {
     };
     mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
 
-    const result = await service.loadProductsFromDB('user-1');
+    const result = (await service.loadProductsFromDB('user-1')).live;
 
     expect(mockFrom).toHaveBeenCalledWith('dgm_tracked_products');
     expect(result).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('productService', () => {
         error: null,
       }),
     );
-    const result = await service.loadProductsFromDB('user-1');
+    const result = (await service.loadProductsFromDB('user-1')).live;
     expect(result).toHaveLength(1);
     expect(result[0].dbId).toBe('db-2');
     expect(result[0].notes).toBe('');

@@ -342,10 +342,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .remove-btn:hover {
   color: var(--color-ui-danger);
+}
+
+/* Armed by a first press: widens to read "Remove?" in the danger treatment. */
+.remove-btn.is-confirming {
+  width: auto;
+  min-width: 28px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid color-mix(in srgb, var(--color-ui-danger) 60%, transparent);
+  background-color: color-mix(in srgb, var(--color-ui-danger) 25%, transparent);
+  color: var(--color-text-primary);
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-semibold);
 }
 
 /* ─── Edit toggle button ─────────────────────────────────────────── */

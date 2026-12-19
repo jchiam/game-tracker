@@ -109,6 +109,7 @@ const svc = createRosterPersistence<CznCombatant, CznTrackedCombatant, CznCombat
 export const loadCombatantsFromDB = svc.load;
 export const insertCombatant = svc.insert;
 export const deleteCombatant = svc.remove;
+export const restoreCombatant = svc.restore;
 export const updateCombatant = svc.update;
 
 // --- Equipped Memory Fragments ---

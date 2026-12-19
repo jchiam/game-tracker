@@ -6,6 +6,7 @@ import {
   loadCharactersFromDB,
   insertCharacter,
   deleteCharacter,
+  restoreCharacter,
   updateCharacter,
 } from '@/services/silver-palace/characterService';
 import { useRoster } from '@/hooks/useRoster';
@@ -52,6 +53,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   const {
     availableEntities: availableCharacters,
     trackedEntities: trackedCharacters,
+    removedEntities: removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,
@@ -66,6 +68,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     loadFromDB: loadCharactersFromDB,
     insertEntity: insertCharacter,
     deleteEntity: deleteCharacter,
+    restoreEntity: restoreCharacter,
     updateEntity: updateCharacter,
     createTracked: createTrackedCharacter,
     nounSingular: 'character',
@@ -133,6 +136,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   return {
     availableCharacters,
     trackedCharacters,
+    removedCharacters,
     isInitialLoad,
     isLoadError,
     retryLoad,

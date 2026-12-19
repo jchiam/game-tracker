@@ -101,6 +101,7 @@ const svc = createRosterPersistence<Character, HsrTrackedCharacter, HsrCharacter
 export const loadCharactersFromDB = svc.load;
 export const insertCharacter = svc.insert;
 export const deleteCharacter = svc.remove;
+export const restoreCharacter = svc.restore;
 export const updateCharacter = svc.update;
 
 export async function upsertRelic(
