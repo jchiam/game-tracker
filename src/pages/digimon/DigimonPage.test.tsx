@@ -4,6 +4,7 @@ import { DigimonPage } from './DigimonPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import type { DgmTrackedProduct } from '@/types';
 import { ALL_PRODUCTS } from '@/data/digimon/products';
+import { mockMatchMedia } from '@/test/mocks/matchMedia';
 
 vi.mock('@/hooks/digimon/useProducts', () => ({
   useProducts: vi.fn(),
@@ -71,6 +72,26 @@ describe('DigimonPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useProducts).mockReturnValue(defaultHook);
+  });
+
+  it('keeps full product cards at phone width (collection modality has no compact roster)', () => {
+    const media = mockMatchMedia(true);
+    try {
+      const products = [makeProduct('a', 'Alpha Product')];
+      vi.mocked(useProducts).mockReturnValue({
+        ...defaultHook,
+        trackedProducts: products,
+        getFilteredRoster: vi.fn().mockReturnValue(products),
+      });
+      const { container } = renderWithProviders(
+        <DigimonPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
+      );
+      expect(container.querySelector('.game-card-name')).toHaveTextContent('Alpha Product');
+      expect(container.querySelector('.roster-tile')).toBeNull();
+      expect(container.querySelector('.roster-grid')).not.toHaveClass('is-compact');
+    } finally {
+      media.restore();
+    }
   });
 
   it('shows sign-in check while auth is loading', () => {

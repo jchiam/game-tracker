@@ -37,6 +37,11 @@ export const R1999_GAP_RULES: GapRule<R1999TrackedArcanist>[] = [
 
 export const R1999_PRIORITY_CONFIG: PriorityViewConfig<R1999TrackedArcanist> = {
   rules: R1999_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['resonance', 'euphoria'],
+    level: (e) => e.level,
+  },
   resolveImage: (a) => getMugshotUrl(a.imageUrl),
   nouns: { partiesLower: 'lineups', partiesTab: 'Lineups' },
 };

@@ -163,6 +163,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -176,6 +177,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     filterAccent: 'var(--color-r1999-accent)',
     filterRoster,
     trackedEntities: trackedArcanists,
+    compactTiles: true,
   });
 
   return (
@@ -199,9 +201,12 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((arcanist) => (
+      cardView={cardView}
+      tileConfig={R1999_PRIORITY_CONFIG}
+      renderCard={(arcanist, shell) => (
         <ArcanistCard
           key={arcanist.id!}
+          {...shell}
           arcanist={arcanist}
           onRemove={removeArcanist}
           onUpdateLevel={updateArcanistLevel}
@@ -215,15 +220,8 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
             toggleFavoriteArcanist(id, value);
             projection.refreshBasis(id);
           }}
-          onEditCommit={() => projection.refreshBasis(arcanist.id!)}
-          autoEdit={projection.shouldAutoEdit(arcanist.id!)}
-          heldReason={projection.heldReason(arcanist.id!)}
-          isExiting={projection.isExiting(arcanist.id!)}
-          /* v8 ignore next -- jsdom never delivers animationend; the exit
-             fallback timer covers eviction in tests */
-          onExitEnd={() => projection.completeExit(arcanist.id!)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

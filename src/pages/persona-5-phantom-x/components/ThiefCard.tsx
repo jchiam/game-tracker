@@ -122,6 +122,8 @@ interface ThiefCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
   /** Ghost-tag copy while the card is held; null renders a normal card. */
   heldReason?: string | null;
   /** Plays the exit animation after an evicting release. */
@@ -145,6 +147,7 @@ export function ThiefCard({
   onOpenRevelations,
   onEditCommit,
   autoEdit,
+  inSheet,
   heldReason,
   isExiting,
   onExitEnd,
@@ -217,6 +220,7 @@ export function ThiefCard({
       onRemove={(e) => onRemove(thief.id, e)}
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
+      inSheet={inSheet}
       heldReason={heldReason}
       isExiting={isExiting}
       onExitEnd={onExitEnd}

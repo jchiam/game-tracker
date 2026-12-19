@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   useRosterView,
@@ -7,6 +7,7 @@ import {
   type RosterFilterFacet,
   type RosterViewConfig,
 } from '@/hooks/useRosterView';
+import { mockMatchMedia } from '@/test/mocks/matchMedia';
 
 type SortKey = 'ALPHA' | 'LEVEL';
 
@@ -114,6 +115,7 @@ function setupProjection(opts: {
   initial: Ent[];
   predicate?: (e: Ent) => boolean;
   chips?: RosterFilterEntry<Ent>[];
+  compactTiles?: boolean;
 }) {
   const liveRef = { current: opts.initial };
   const filterRoster = makeFilter(liveRef, opts.predicate);
@@ -129,6 +131,7 @@ function setupProjection(opts: {
         addDisabled: false,
         nounPlural: 'things',
         filterChips: opts.chips,
+        compactTiles: opts.compactTiles,
         filterRoster: props.filterRoster,
         trackedEntities: props.tracked,
       }),
@@ -1135,6 +1138,194 @@ describe('useRosterView', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+  describe('compact roster and card sheet', () => {
+    let media: ReturnType<typeof mockMatchMedia>;
+    afterEach(() => media.restore());
+    const inProgress = (e: Ent) => e.level < 10;
+
+    it('is compact only for opted-in pages at phone width', () => {
+      media = mockMatchMedia(true);
+      const optedIn = setupProjection({ initial: [ent('a', 'Alpha', 5)], compactTiles: true });
+      const optedOut = setupProjection({ initial: [ent('a', 'Alpha', 5)] });
+      expect(optedIn.result.current.isCompact).toBe(true);
+      expect(optedOut.result.current.isCompact).toBe(false);
+    });
+
+    it('is not compact above the breakpoint, and follows a viewport change', () => {
+      media = mockMatchMedia(false);
+      const { result } = setupProjection({ initial: [ent('a', 'Alpha', 5)], compactTiles: true });
+      expect(result.current.isCompact).toBe(false);
+      act(() => media.setMatches(true));
+      expect(result.current.isCompact).toBe(true);
+    });
+
+    it('keeps search, filters, sort, and order across a viewport switch', () => {
+      media = mockMatchMedia(false);
+      const { result, toggle } = setupProjection({
+        initial: [
+          ent('a', 'Alpha', 5),
+          ent('b', 'Beta', 3),
+          ent('c', 'Alder', 12),
+          ent('d', 'Alma', 8),
+        ],
+        chips: [inProgressChip],
+        compactTiles: true,
+      });
+      act(() => result.current.search.onChange('Al'));
+      toggle('progress');
+      act(() => result.current.sort.onToggle()); // LEVEL
+      const before = result.current.filteredRoster.map((e) => e.id);
+      expect(before).toEqual(['d', 'a']);
+      act(() => media.setMatches(true));
+      expect(result.current.isCompact).toBe(true);
+      expect(result.current.search.value).toBe('Al');
+      expect(result.current.filters!.active.map((a) => a.key)).toEqual(['progress']);
+      expect(result.current.sort.label).toBe('Lv');
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(before);
+    });
+
+    it('openSheet yields the live entity, and closeSheet clears it', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5)],
+        compactTiles: true,
+      });
+      act(() => result.current.openSheet('a'));
+      act(() => setLive([ent('a', 'Alpha', 7)]));
+      expect(result.current.sheetEntity).toEqual(ent('a', 'Alpha', 7));
+      act(() => result.current.closeSheet());
+      expect(result.current.sheetEntity).toBeNull();
+    });
+
+    it('opening an entity in compact mode opens the sheet over the current view', () => {
+      media = mockMatchMedia(true);
+      const { result } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+        compactTiles: true,
+      });
+      act(() => result.current.setView('third'));
+      act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+      expect(result.current.view).toBe('third');
+      expect(result.current.search.value).toBe('');
+      expect(result.current.projection.shouldAutoEdit('a')).toBe(false);
+      expect(result.current.sheetEntity?.id).toBe('a');
+    });
+
+    it('opening an entity above the breakpoint keeps the roster-search behaviour', () => {
+      media = mockMatchMedia(false);
+      const { result } = setupProjection({
+        initial: [ent('a', 'Alpha', 5)],
+        compactTiles: true,
+      });
+      act(() => result.current.setView('third'));
+      act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+      expect(result.current.view).toBe('roster');
+      expect(result.current.search.value).toBe('Alpha');
+      expect(result.current.sheetEntity).toBeNull();
+    });
+
+    it('an edit while the sheet is open keeps the tile in place; closing releases it', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+        compactTiles: true,
+      });
+      act(() => result.current.sort.onToggle()); // LEVEL: a(5), b(3)
+      act(() => result.current.openSheet('b'));
+      act(() => setLive([ent('a', 'Alpha', 5), ent('b', 'Beta', 8)]));
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+      act(() => result.current.closeSheet());
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['b', 'a']);
+    });
+
+    it('closing the sheet of a no-longer-matching entity plays its exit', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5)],
+        predicate: inProgress,
+        compactTiles: true,
+      });
+      act(() => result.current.openSheet('a'));
+      act(() => setLive([ent('a', 'Alpha', 15)]));
+      act(() => result.current.closeSheet());
+      expect(result.current.projection.isExiting('a')).toBe(true);
+    });
+
+    it('holds the tile under an active chip while the sheet is open, then plays its exit', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive, toggle } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+        chips: [inProgressChip],
+        compactTiles: true,
+      });
+      toggle('progress');
+      act(() => result.current.openSheet('a'));
+      act(() => setLive([ent('a', 'Alpha', 15), ent('b', 'Beta', 3)]));
+      // The tile stays, dimmed with the held reason; the sheet still shows it.
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['a', 'b']);
+      expect(result.current.cardProps('a').heldReason).toMatch(/no longer matches/);
+      expect(result.current.sheetEntity?.level).toBe(15);
+      act(() => result.current.closeSheet());
+      expect(result.current.cardProps('a').isExiting).toBe(true);
+    });
+
+    it('closes the sheet when its entity is removed', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+        compactTiles: true,
+      });
+      act(() => result.current.openSheet('a'));
+      act(() => setLive([ent('b', 'Beta', 3)]));
+      expect(result.current.sheetEntity).toBeNull();
+      act(() => setLive([ent('a', 'Alpha', 5), ent('b', 'Beta', 3)]));
+      expect(result.current.sheetEntity).toBeNull();
+    });
+
+    it('closes the sheet as a release when the viewport widens', () => {
+      media = mockMatchMedia(true);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+        compactTiles: true,
+      });
+      act(() => result.current.sort.onToggle()); // LEVEL: a(5), b(3)
+      act(() => result.current.openSheet('b'));
+      act(() => setLive([ent('a', 'Alpha', 5), ent('b', 'Beta', 8)]));
+      act(() => media.setMatches(false));
+      expect(result.current.sheetEntity).toBeNull();
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['b', 'a']);
+      act(() => media.setMatches(true));
+      expect(result.current.sheetEntity).toBeNull();
+    });
+
+    it('cardProps wires a grid card to the projection', () => {
+      media = mockMatchMedia(false);
+      const { result, setLive } = setupProjection({
+        initial: [ent('a', 'Alpha', 5), ent('b', 'Beta', 3)],
+      });
+      act(() => result.current.openEntity({ id: 'a', name: 'Alpha' }));
+      const props = result.current.cardProps('a');
+      expect(props).toMatchObject({ autoEdit: true, inSheet: false, heldReason: null });
+      act(() => result.current.search.onChange(''));
+      act(() => result.current.sort.onToggle());
+      act(() => setLive([ent('a', 'Alpha', 5), ent('b', 'Beta', 8)]));
+      act(() => result.current.cardProps('b').onEditCommit());
+      expect(result.current.filteredRoster.map((e) => e.id)).toEqual(['b', 'a']);
+    });
+
+    it('cardProps for the sheet opens in edit mode and its commit closes the sheet', () => {
+      media = mockMatchMedia(true);
+      const { result } = setupProjection({
+        initial: [ent('a', 'Alpha', 5)],
+        compactTiles: true,
+      });
+      act(() => result.current.openSheet('a'));
+      const props = result.current.cardProps('a', true);
+      expect(props).toMatchObject({ autoEdit: false, inSheet: true });
+      act(() => props.onEditCommit());
+      expect(result.current.sheetEntity).toBeNull();
     });
   });
 });

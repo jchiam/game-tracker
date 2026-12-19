@@ -104,6 +104,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -118,6 +119,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
     filterAccent: 'var(--color-zzz-rarity-s)',
     filterRoster,
     trackedEntities: trackedAgents,
+    compactTiles: true,
   });
 
   const [editingDisc, setEditingDisc] = useState<{
@@ -155,9 +157,12 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((agent) => (
+      cardView={cardView}
+      tileConfig={ZZZ_PRIORITY_CONFIG}
+      renderCard={(agent, shell) => (
         <AgentCard
           key={agent.id}
+          {...shell}
           agent={agent}
           onRemove={removeAgent}
           onUpdateLevel={updateLevel}
@@ -170,19 +175,12 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
             projection.refreshBasis(id);
           }}
           onToggleDisc={(id, slot) => setEditingDisc({ agentId: id, anchorSlot: slot })}
-          onEditCommit={() => projection.refreshBasis(agent.id)}
-          autoEdit={projection.shouldAutoEdit(agent.id)}
           onUpdateWEngine={updateWEngine}
           onUpdateWEngineLevel={updateWEngineLevel}
           onUpdateWEnginePhase={updateWEnginePhase}
           onEditWEnginePrefs={setEditingWEnginePrefsFor}
-          heldReason={projection.heldReason(agent.id)}
-          isExiting={projection.isExiting(agent.id)}
-          /* v8 ignore next -- jsdom never delivers animationend; the exit
-             fallback timer covers eviction in tests */
-          onExitEnd={() => projection.completeExit(agent.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

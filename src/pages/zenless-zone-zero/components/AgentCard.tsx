@@ -84,6 +84,8 @@ interface AgentCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
   onUpdateWEngine: (id: string, wEngineId: string | null) => void;
   onUpdateWEngineLevel: (id: string, level: number) => void;
   onUpdateWEnginePhase: (id: string, phase: number) => void;
@@ -107,6 +109,7 @@ export function AgentCard({
   onToggleDisc,
   onEditCommit,
   autoEdit,
+  inSheet,
   onUpdateWEngine,
   onUpdateWEngineLevel,
   onUpdateWEnginePhase,
@@ -186,6 +189,7 @@ export function AgentCard({
       onToggleFavorite={(value) => onToggleFavorite(agent.id, value)}
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
+      inSheet={inSheet}
       onRemove={(e) => onRemove(agent.id, e)}
       heldReason={heldReason}
       isExiting={isExiting}

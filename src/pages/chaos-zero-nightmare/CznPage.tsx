@@ -180,6 +180,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -194,6 +195,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     filterAccent: 'var(--color-czn-rarity5)',
     filterRoster,
     trackedEntities: trackedCombatants,
+    compactTiles: true,
   });
 
   const [editingFragment, setEditingFragment] = useState<{
@@ -226,9 +228,12 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((combatant) => (
+      cardView={cardView}
+      tileConfig={CZN_PRIORITY_CONFIG}
+      renderCard={(combatant, shell) => (
         <CombatantCard
           key={combatant.id}
+          {...shell}
           combatant={combatant}
           onRemove={removeCombatant}
           onUpdateLevel={updateLevel}
@@ -242,15 +247,8 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
             projection.refreshBasis(id);
           }}
           onToggleFragment={(id, slot) => setEditingFragment({ combatantId: id, anchorSlot: slot })}
-          onEditCommit={() => projection.refreshBasis(combatant.id)}
-          autoEdit={projection.shouldAutoEdit(combatant.id)}
-          heldReason={projection.heldReason(combatant.id)}
-          isExiting={projection.isExiting(combatant.id)}
-          /* v8 ignore next -- jsdom never delivers animationend; the exit
-             fallback timer covers eviction in tests */
-          onExitEnd={() => projection.completeExit(combatant.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

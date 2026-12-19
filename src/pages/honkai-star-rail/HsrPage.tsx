@@ -97,6 +97,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'SCORE', label: '★', described: 'by Build Score' },
@@ -108,6 +109,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     nounPlural: 'characters',
     filterRoster,
     trackedEntities: trackedCharacters,
+    compactTiles: true,
   });
 
   const [editingRelic, setEditingRelic] = useState<{
@@ -149,9 +151,12 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((char) => (
+      cardView={cardView}
+      tileConfig={HSR_PRIORITY_CONFIG}
+      renderCard={(char, shell) => (
         <CharacterCard
           key={char.id}
+          {...shell}
           char={char}
           availableRelicSets={availableRelicSets}
           onRemove={removeCharacter}
@@ -168,10 +173,8 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
           onUpdateLightConeSuperimposition={updateLightConeSuperimposition}
           onEditLightConePrefs={setEditingConePrefsCharId}
           onUpdateUseAltPortrait={updateUseAltPortrait}
-          onEditCommit={() => projection.refreshBasis(char.id)}
-          autoEdit={projection.shouldAutoEdit(char.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

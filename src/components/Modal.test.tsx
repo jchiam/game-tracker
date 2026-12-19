@@ -117,4 +117,84 @@ describe('Modal', () => {
     );
     expect(container.querySelector('.modal-content.custom-modal')).toBeInTheDocument();
   });
+
+  it('closes only the topmost of two stacked modals on Escape', () => {
+    const lower = vi.fn();
+    const upper = vi.fn();
+    render(
+      <>
+        <Modal title="Lower" onClose={lower}>
+          <p>Lower</p>
+        </Modal>
+        <Modal title="Upper" onClose={upper}>
+          <p>Upper</p>
+        </Modal>
+      </>,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(upper).toHaveBeenCalledTimes(1);
+    expect(lower).not.toHaveBeenCalled();
+  });
+
+  it('keeps the upper modal topmost when the lower one re-renders', () => {
+    const upper = vi.fn();
+    const renderPair = (lower: () => void) => (
+      <>
+        <Modal title="Lower" onClose={lower}>
+          <p>Lower</p>
+        </Modal>
+        <Modal title="Upper" onClose={upper}>
+          <p>Upper</p>
+        </Modal>
+      </>
+    );
+    const firstLower = vi.fn();
+    const secondLower = vi.fn();
+    const { rerender } = render(renderPair(firstLower));
+    rerender(renderPair(secondLower));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(upper).toHaveBeenCalledTimes(1);
+    expect(firstLower).not.toHaveBeenCalled();
+    expect(secondLower).not.toHaveBeenCalled();
+  });
+
+  it('hands Escape back to the lower modal once the upper one closes', () => {
+    const lower = vi.fn();
+    const { rerender } = render(
+      <>
+        <Modal title="Lower" onClose={lower}>
+          <p>Lower</p>
+        </Modal>
+        <Modal title="Upper" onClose={vi.fn()}>
+          <p>Upper</p>
+        </Modal>
+      </>,
+    );
+    rerender(
+      <Modal title="Lower" onClose={lower}>
+        <p>Lower</p>
+      </Modal>,
+    );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(lower).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks overlay and content with is-sheet for the sheet variant', () => {
+    const { container } = render(
+      <Modal title="Sheet" onClose={vi.fn()} variant="sheet">
+        <p>Content</p>
+      </Modal>,
+    );
+    expect(container.querySelector('.modal-overlay.is-sheet')).toBeInTheDocument();
+    expect(container.querySelector('.modal-content.is-sheet')).toBeInTheDocument();
+  });
+
+  it('exposes the dialog by its title', () => {
+    render(
+      <Modal title="Named" onClose={vi.fn()}>
+        <p>Content</p>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Named' })).toBeInTheDocument();
+  });
 });

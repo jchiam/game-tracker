@@ -41,6 +41,12 @@ export const N2E_GAP_RULES: GapRule<N2ETrackedCharacter>[] = [
 
 export const N2E_PRIORITY_CONFIG: PriorityViewConfig<N2ETrackedCharacter> = {
   rules: N2E_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['modules', 'cartridgeScore'],
+    level: (e) => e.level,
+    score: calculateCartridgeScore,
+  },
   resolveImage: (c) => getMugshotUrl(c.imageUrl),
   nouns: { partiesLower: 'lineups', partiesTab: 'Lineups' },
 };

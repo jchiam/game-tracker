@@ -13,7 +13,9 @@ import {
   buildPriority,
   equipGap,
   flagGap,
+  isEquipGap,
   levelGap,
+  resolveGlance,
   scoreGap,
   type GapRule,
 } from '@/utils/buildPriority';
@@ -307,6 +309,83 @@ describe('equipGap', () => {
     expect(rule.isOpen(unit('x', { weapon: false }))).toBe(true);
     expect(rule.label(unit('x', { weapon: false }))).toBe('No Weapon');
     expect(rule.isOpen(unit('x'))).toBe(false);
+  });
+
+  it('is recognised as an equipment-presence rule; other helpers are not', () => {
+    expect(isEquipGap(rule)).toBe(true);
+    expect(isEquipGap(flagGap<Unit>('skills', 'Skills', (u) => u.skills))).toBe(false);
+    expect(isEquipGap(levelGap<Unit>('level', 'Lv', (u) => u.level, 80))).toBe(false);
+  });
+});
+
+describe('resolveGlance', () => {
+  const gate = { src: '/gate.webp', alt: 'Gate item' };
+  const glanceRules: GapRule<Unit>[] = [
+    ...rules,
+    {
+      id: 'gated',
+      isOpen: (u) => !u.skills,
+      label: () => 'Skills gated',
+      icon: () => gate,
+    },
+    levelGap(
+      'euphoria',
+      'Euphoria',
+      (u) => u.level,
+      90,
+      (u) => u.isFavorited,
+    ),
+  ];
+
+  it('returns the first open rule in glance order with its chip label', () => {
+    expect(resolveGlance(unit('x', { skills: false }), glanceRules, ['skills', 'weapon'])).toEqual({
+      kind: 'ladder',
+      id: 'skills',
+      label: 'Skills',
+    });
+  });
+
+  it('follows glance order, not rule declaration order', () => {
+    const u = unit('x', { skills: false, weapon: false });
+    expect(resolveGlance(u, glanceRules, ['weapon', 'skills'])).toMatchObject({ id: 'weapon' });
+    expect(resolveGlance(u, glanceRules, ['skills', 'weapon'])).toMatchObject({ id: 'skills' });
+  });
+
+  it('moves to the next ladder once an earlier one closes', () => {
+    expect(resolveGlance(unit('x', { weapon: false }), glanceRules, ['skills', 'weapon'])).toEqual({
+      kind: 'ladder',
+      id: 'weapon',
+      label: 'Weapon',
+    });
+  });
+
+  it('skips a rule that does not apply to the entity', () => {
+    // Euphoria applies only to favorited units here; this one is not favorited.
+    expect(
+      resolveGlance(unit('x', { weapon: false }), glanceRules, ['euphoria', 'weapon']),
+    ).toEqual({ kind: 'ladder', id: 'weapon', label: 'Weapon' });
+  });
+
+  it('passes the gate item icon through', () => {
+    expect(resolveGlance(unit('x', { skills: false }), glanceRules, ['gated'])).toEqual({
+      kind: 'ladder',
+      id: 'gated',
+      label: 'Skills gated',
+      icon: gate,
+    });
+  });
+
+  it('reports built when every ladder in the order is closed', () => {
+    // The open level gap is outside the order, so it does not count.
+    expect(resolveGlance(unit('x', { level: 70 }), glanceRules, ['skills', 'weapon'])).toEqual({
+      kind: 'built',
+    });
+  });
+
+  it('skips an id that names no rule', () => {
+    expect(resolveGlance(unit('x', { weapon: false }), glanceRules, ['missing', 'weapon'])).toEqual(
+      { kind: 'ladder', id: 'weapon', label: 'Weapon' },
+    );
   });
 });
 

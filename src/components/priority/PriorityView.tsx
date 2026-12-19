@@ -1,6 +1,11 @@
 import type { Session } from '@supabase/supabase-js';
 import type { Party } from '@/types';
-import { buildPriority, type GapRule, type PriorityEntity } from '@/utils/buildPriority';
+import {
+  buildPriority,
+  type GapRule,
+  type GlanceConfig,
+  type PriorityEntity,
+} from '@/utils/buildPriority';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
@@ -16,8 +21,14 @@ import './PriorityView.css';
 export interface PriorityViewConfig<E extends PriorityEntity> {
   /** The game's Gap Rules, in chip order. */
   rules: GapRule<E>[];
-  /** Resolves the face image shown on a row. */
+  /** Resolves the face image shown on a row (and on a compact roster tile). */
   resolveImage: (entity: E) => string;
+  /**
+   * Compact roster tile content (`shared-compact-roster`): glance order over
+   * `rules` ids, level, and optional equipment score. Every roster-modality
+   * game declares it.
+   */
+  glance?: GlanceConfig<E>;
   nouns: {
     /** Lowercase plural party noun: 'lineups' | 'parties'. */
     partiesLower: string;

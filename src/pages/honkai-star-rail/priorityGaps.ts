@@ -25,6 +25,12 @@ export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
 
 export const HSR_PRIORITY_CONFIG: PriorityViewConfig<HsrTrackedCharacter> = {
   rules: HSR_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['traces', 'relics'],
+    level: (e) => e.level,
+    score: calculateBuildScore,
+  },
   resolveImage: (c) => getMugshotUrl(c.imageUrl),
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };

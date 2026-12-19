@@ -74,6 +74,8 @@ interface CharacterCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
 }
 
 export function CharacterCard({
@@ -88,6 +90,7 @@ export function CharacterCard({
   onOpenImplements,
   onEditCommit,
   autoEdit,
+  inSheet,
 }: CharacterCardProps) {
   const rarity = getRarityBadge(character.rarity);
   const attribute = getAttributeBadge(character.attribute);
@@ -162,6 +165,7 @@ export function CharacterCard({
       onToggleFavorite={(value) => onToggleFavorite(character.id, value)}
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
+      inSheet={inSheet}
       onRemove={(e) => onRemove(character.id, e)}
       badges={
         <>

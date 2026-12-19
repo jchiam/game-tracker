@@ -1,0 +1,190 @@
+# shared-compact-roster Specification
+
+## Purpose
+
+Gives roster-modality game pages a phone-width roster layout: a dense grid of read-only tiles showing each tracked entity's level and next grindable ladder, with the full roster card opened in a sheet for quick updates.
+
+## Requirements
+
+### Requirement: Compact layout at phone width
+
+Every roster-modality game page SHALL render its Roster view as the compact layout when the viewport is 640px wide or narrower, and as the full card grid when it is wider. The layout SHALL follow the viewport alone, with no stored preference. Collection-modality trackers SHALL keep the full card grid at every width.
+
+#### Scenario: Phone width shows tiles
+
+- **WHEN** a roster-modality game page's Roster view is shown in a 390px-wide viewport
+- **THEN** the roster renders as tiles and no full roster card is in the grid
+
+#### Scenario: Wider viewport shows cards
+
+- **WHEN** the same page is shown in a 1024px-wide viewport
+- **THEN** the roster renders as full roster cards, exactly as before this change
+
+#### Scenario: Resizing switches layout
+
+- **WHEN** the viewport is resized from 1024px to 390px wide
+- **THEN** the grid switches from cards to tiles without a reload, and the roster's search, filters, sort, and order are unchanged
+
+#### Scenario: Collection tracker unaffected
+
+- **WHEN** the Digimon Virtual Pets page is shown in a 390px-wide viewport
+- **THEN** it renders its full product cards
+
+### Requirement: Tile grid density
+
+The compact layout SHALL arrange tiles in three equal columns. The roster controls (search, sort, add, filters) and the Grind Brief SHALL remain above the tiles and behave as in the full layout.
+
+#### Scenario: Three tiles per row
+
+- **WHEN** nine entities are tracked and the compact layout is shown
+- **THEN** the tiles form three rows of three
+
+### Requirement: Tile content
+
+A tile SHALL show the entity's portrait, its name, its level, and its glance ladder. A game that scores equipment SHALL show that score's grade on the tile, and a card that wears the anodized temper edge SHALL wear it on the tile. A tile SHALL NOT show badges, summary lines, or a favorite, remove, or edit control.
+
+#### Scenario: Scored game tile
+
+- **WHEN** an HSR character at level 80 with open traces and a relic score of grade B is shown as a tile
+- **THEN** the tile shows its portrait, name, `Lv80`, the traces ladder, the grade B, and the temper edge
+
+#### Scenario: Unscored game tile
+
+- **WHEN** an R1999 arcanist is shown as a tile
+- **THEN** the tile shows no score grade and no temper edge
+
+#### Scenario: No controls on the tile
+
+- **WHEN** any tile is rendered
+- **THEN** it contains no favorite, remove, or edit control and no badge
+
+### Requirement: Glance ladder is the first open ladder
+
+Each roster-modality game SHALL declare a glance order: an ordered list of its Gap Rules. A tile's glance ladder SHALL be the first rule in that order whose gap is open for the entity. Rules that do not apply to the entity SHALL be skipped. The ladder SHALL be shown with the same label, value, and gate-item icon its gap chip shows in the Grind Brief.
+
+#### Scenario: First open ladder shown
+
+- **WHEN** a P5X thief has skills maxed and Mindscape open
+- **THEN** its tile shows the Mindscape ladder
+
+#### Scenario: Earlier ladder takes precedence
+
+- **WHEN** a P5X thief has skills open and Mindscape open
+- **THEN** its tile shows the skills ladder
+
+#### Scenario: Inapplicable rule skipped
+
+- **WHEN** a P5X thief without a Mindscape Core has skills and Mindscape maxed and an open revelation score gap
+- **THEN** its tile shows the revelations ladder
+
+#### Scenario: Gated ladder carries its gate icon
+
+- **WHEN** a ZZZ agent's skills ladder is pass-gated
+- **THEN** its tile shows the skills ladder with the Hamster Cage Pass icon
+
+### Requirement: Built marker when every ladder is closed
+
+When no rule in an entity's glance order is open, its tile SHALL show `Built ✓` in place of a glance ladder. Gaps outside the glance order SHALL NOT affect the marker.
+
+#### Scenario: All ladders closed
+
+- **WHEN** an HSR character has traces attained and a relic score at or above the pass grade, but no Light Cone
+- **THEN** its tile shows `Built ✓`
+
+### Requirement: Glance orders hold only grindable ladders
+
+A glance order SHALL contain only Gap Rules for ranks raised by grinding. Level, equipment-presence gaps, and equipment level gaps SHALL NOT be in it, and dupe-gated ranks have no Gap Rule to include.
+
+#### Scenario: Equipment presence never shown
+
+- **WHEN** a CZN combatant has no Partner and potential attained
+- **THEN** its tile shows its fragments ladder or `Built ✓`, never "No Partner"
+
+### Requirement: Glance order per game
+
+The glance orders SHALL be:
+
+- HSR: traces, relics
+- ZZZ: skills, core skill, discs
+- R1999: resonance, euphoria
+- P5X: skills, Mindscape, Mindscape Core, revelations
+- AE: phase, skills
+- N2E: modules, cartridge score
+- CZN: potential, fragments
+- SP: implements, implement set
+
+#### Scenario: R1999 shows resonance before euphoria
+
+- **WHEN** an R1999 arcanist with euphoria has resonance below its target and euphoria open
+- **THEN** its tile shows the resonance ladder
+
+#### Scenario: SP shows slots before set
+
+- **WHEN** an SP character has three of four Implement slots filled
+- **THEN** its tile shows the implements ladder
+
+### Requirement: Tile opens the card sheet
+
+Activating a tile SHALL open the card sheet for that entity. Activating a tile SHALL NOT change any tracked entity, favorite, or party. Tiles SHALL be reachable and activatable by keyboard.
+
+#### Scenario: Tap opens the sheet
+
+- **WHEN** the user taps a tile
+- **THEN** the card sheet opens for that entity and no save is queued
+
+#### Scenario: Keyboard activation
+
+- **WHEN** a tile has keyboard focus and the user presses Enter
+- **THEN** the card sheet opens for that entity
+
+### Requirement: Card sheet holds the full card in edit mode
+
+The card sheet SHALL show the entity's full roster card, the same card the wider layout renders, already in edit mode. Every edit, equipment editor, favorite, and remove action the card offers SHALL work in the sheet and SHALL save as it does in the grid. At most one card sheet SHALL be open.
+
+#### Scenario: Sheet opens in edit mode
+
+- **WHEN** the card sheet opens
+- **THEN** the card's edit controls are visible without further input
+
+#### Scenario: Quick level update
+
+- **WHEN** the user raises the level in the sheet and closes it
+- **THEN** the tile shows the new level and the change is saved
+
+#### Scenario: Equipment editor from the sheet
+
+- **WHEN** the user opens an equipment editor from the card in the sheet
+- **THEN** the editor opens above the sheet, and closing it returns to the sheet
+
+#### Scenario: Remove from the sheet
+
+- **WHEN** the user removes the entity from the card in the sheet
+- **THEN** the sheet closes and the entity's tile leaves the grid
+
+### Requirement: Card sheet dismissal
+
+The card sheet SHALL close from a visible close control, a tap on the backdrop, or the Escape key. Collapsing the card's own edit mode SHALL also close the sheet. Focus SHALL return to the tile that opened the sheet, if that tile is still in the grid.
+
+#### Scenario: Escape closes the sheet
+
+- **WHEN** the card sheet is open and the user presses Escape
+- **THEN** the sheet closes and focus returns to the entity's tile
+
+#### Scenario: Edit toggle closes the sheet
+
+- **WHEN** the user activates the card's done-editing toggle inside the sheet
+- **THEN** the sheet closes
+
+### Requirement: Tiles follow projection stability
+
+Tiles SHALL obey roster projection stability exactly as cards do: an edit made in the sheet SHALL NOT evict or reorder that entity's tile until a release point. A held tile SHALL be dimmed. Its ghost tag SHALL appear on the card in the sheet, not on the tile.
+
+#### Scenario: Edit in sheet keeps tile in place
+
+- **WHEN** the roster is sorted by level and the user raises an entity's level in the open sheet
+- **THEN** the entity's tile keeps its grid position while the sheet is open
+
+#### Scenario: Held tile is dimmed
+
+- **WHEN** an edit in the sheet makes the entity no longer match an active filter
+- **THEN** its tile is dimmed and the card in the sheet shows the ghost tag

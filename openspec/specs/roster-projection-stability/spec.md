@@ -44,12 +44,17 @@ Each tracked entity SHALL have a basis snapshot — the entity data against whic
 
 ### Requirement: Release points refresh the basis
 
-An entity's basis snapshot SHALL be refreshed to its live data at these release points: the card's edit-mode commit (collapsing edit mode), an equipment-editor modal for that entity closing, and the favorite toggle firing for that entity. All entities' bases SHALL be refreshed when the projection changes (applying the filter editor, removing a summary pill or clearing filters from the summary bar, search term, sort mode), when the roster view is re-entered (view switch or navigation), and when the roster reloads from the DB. Applying the filter editor SHALL be exactly one refresh-all release point however many chips the draft changed; cancelling or dismissing the editor SHALL NOT be a release point.
+An entity's basis snapshot SHALL be refreshed to its live data at these release points: the card's edit-mode commit (collapsing edit mode), the card sheet for that entity closing (see `shared-compact-roster`), an equipment-editor modal for that entity closing, and the favorite toggle firing for that entity. All entities' bases SHALL be refreshed when the projection changes (applying the filter editor, removing a summary pill or clearing filters from the summary bar, search term, sort mode), when the roster view is re-entered (view switch or navigation), and when the roster reloads from the DB. Applying the filter editor SHALL be exactly one refresh-all release point however many chips the draft changed; cancelling or dismissing the editor SHALL NOT be a release point.
 
 #### Scenario: Edit commit releases the card
 
 - **WHEN** the user collapses a held card's edit mode via the edit toggle
 - **THEN** the entity's basis is refreshed and, if it no longer matches the active projection, the card exits the grid
+
+#### Scenario: Card sheet close releases the tile
+
+- **WHEN** the user closes the card sheet of an entity whose edits changed its match against the active projection
+- **THEN** the entity's basis is refreshed once and, if it no longer matches, its tile exits the grid
 
 #### Scenario: Equipment modal close releases the card
 

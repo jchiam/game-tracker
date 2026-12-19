@@ -37,6 +37,8 @@ interface CharacterCardProps {
   onEditCommit?: () => void;
   /** Expand into edit mode on its own — see GameCardShell `autoEdit`. */
   autoEdit?: boolean;
+  /** Shown in the compact roster's card sheet — see GameCardShell `inSheet`. */
+  inSheet?: boolean;
 }
 
 export function CharacterCard({
@@ -51,6 +53,7 @@ export function CharacterCard({
   onSaveCartridgePreferences,
   onEditCommit,
   autoEdit,
+  inSheet,
 }: CharacterCardProps) {
   const [isCartridgeEditorOpen, setIsCartridgeEditorOpen] = useState(false);
 
@@ -96,6 +99,7 @@ export function CharacterCard({
         onRemove={(e) => onRemove(character.id!, e)}
         onEditCommit={onEditCommit}
         autoEdit={autoEdit}
+        inSheet={inSheet}
         badges={
           <>
             <GameBadge

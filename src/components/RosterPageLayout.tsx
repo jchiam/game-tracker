@@ -1,11 +1,16 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type {
+  RosterCardProps,
+  RosterCardView,
   RosterViewFilterChip,
   RosterViewFilterRow,
   RosterViewFilters,
   RosterViewKey,
 } from '@/hooks/useRosterView';
+import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { resolveGlance, type PriorityEntity } from '@/utils/buildPriority';
+import { RosterTile } from '@/components/RosterTile';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
@@ -73,7 +78,7 @@ function renderRow(row: RenderableRow) {
   );
 }
 
-interface RosterPageLayoutProps {
+export interface RosterPageLayoutProps<E extends PriorityEntity> {
   title: string;
   subtitle: string;
   /** Label for the second view tab — e.g. "Lineups" or "Parties". */
@@ -112,8 +117,21 @@ interface RosterPageLayoutProps {
    * parties are loading or failed.
    */
   brief?: ReactNode;
-  /** The mapped roster cards (rendered only when there are matches). */
-  cards: ReactNode;
+  /**
+   * The roster as the view hook projects it (`useRosterView`'s `cardView`):
+   * entities, shell wiring, and the compact roster's sheet state. The layout
+   * renders each entity through `renderCard` — as a grid card, or, in the
+   * compact roster, inside the card sheet.
+   */
+  cardView: RosterCardView<E>;
+  /** Builds one entity's full roster card, spreading `shell` onto it. */
+  renderCard: (entity: E, shell: RosterCardProps) => ReactNode;
+  /**
+   * The game's priority config, whose `glance` block drives the compact
+   * roster's tiles (`shared-compact-roster`). Omit to keep cards at every
+   * width (collection-modality trackers).
+   */
+  tileConfig?: PriorityViewConfig<E>;
   /** The second-view content — parties/lineups for roster games, completion for collections. */
   secondView: ReactNode;
   /**
@@ -131,10 +149,12 @@ interface RosterPageLayoutProps {
  * Shared shell for the per-game roster pages. Concentrates the header, view
  * selector, search/sort controls, the auth/load/empty/no-match render ladder,
  * and the saving toast. Each game stays a thin wrapper that owns its search and
- * sort state, builds its own cards, and passes them in as slots — the layout is
- * controlled and presentational.
+ * sort state, and passes a `renderCard` builder — the layout maps the view
+ * hook's projected entities to cards, or, at phone width, to tiles with the
+ * card sheet (`shared-compact-roster`). The layout stays controlled and
+ * presentational.
  */
-export function RosterPageLayout({
+export function RosterPageLayout<E extends PriorityEntity>({
   title,
   subtitle,
   secondViewLabel,
@@ -155,14 +175,32 @@ export function RosterPageLayout({
   add,
   filters,
   brief,
-  cards,
+  cardView,
+  renderCard,
+  tileConfig,
   secondView,
   thirdViewLabel,
   thirdView,
   pendingSaveCount,
   children,
-}: RosterPageLayoutProps) {
+}: RosterPageLayoutProps<E>) {
   const editor = filters?.editor;
+  const glance = tileConfig?.glance;
+  const isCompact = cardView.isCompact && glance !== undefined;
+  const sheetEntity = isCompact ? cardView.sheetEntity : null;
+
+  // Return focus to the tile that opened the sheet once it closes, if that
+  // tile is still in the grid.
+  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
+  const openSheetId = useRef<string | null>(null);
+  const sheetId = sheetEntity?.id ?? null;
+  useEffect(() => {
+    if (sheetId !== null) openSheetId.current = sheetId;
+    else if (openSheetId.current !== null) {
+      tileRefs.current.get(openSheetId.current)?.focus();
+      openSheetId.current = null;
+    }
+  }, [sheetId]);
   const hasThirdView = thirdViewLabel !== undefined && thirdView !== undefined;
   // The brief belongs to the settled, unnarrowed roster: any load state, an
   // empty roster, a search term, or an active filter hides it.
@@ -289,7 +327,7 @@ export function RosterPageLayout({
       {showBrief && brief}
 
       {view === 'roster' ? (
-        <section className="roster-grid">
+        <section className={`roster-grid${isCompact ? ' is-compact' : ''}`}>
           {isAuthLoading ? (
             <LoadingState label="Checking sign-in…" />
           ) : isInitialLoad && session ? (
@@ -306,8 +344,30 @@ export function RosterPageLayout({
             <div className="empty-state">
               <p>{noMatchMessage}</p>
             </div>
+          ) : isCompact ? (
+            cardView.entities.map((entity) => {
+              const shell = cardView.cardProps(entity.id);
+              return (
+                <RosterTile
+                  key={entity.id}
+                  ref={(node) => {
+                    if (node) tileRefs.current.set(entity.id, node);
+                    else tileRefs.current.delete(entity.id);
+                  }}
+                  name={entity.name}
+                  imageUrl={tileConfig!.resolveImage(entity)}
+                  level={glance!.level(entity)}
+                  ladder={resolveGlance(entity, tileConfig!.rules, glance!.order)}
+                  score={glance!.score?.(entity)}
+                  heldReason={shell.heldReason}
+                  isExiting={shell.isExiting}
+                  onExitEnd={shell.onExitEnd}
+                  onOpen={() => cardView.openSheet(entity.id)}
+                />
+              );
+            })
           ) : (
-            cards
+            cardView.entities.map((entity) => renderCard(entity, cardView.cardProps(entity.id)))
           )}
         </section>
       ) : view === 'third' && hasThirdView ? (
@@ -343,6 +403,20 @@ export function RosterPageLayout({
           <div className="filter-row" style={accentStyle(filters.accent)}>
             {editor.rows.map(renderRow)}
           </div>
+        </Modal>
+      )}
+      {/* The card sheet sits outside the view branch (rows of the Priority view
+          and the Grind Brief open it over their view) and before `children`, so
+          a page-level equipment editor opened from the card paints above it. */}
+      {sheetEntity && (
+        <Modal
+          variant="sheet"
+          title={sheetEntity.name}
+          className="card-sheet"
+          bodyClassName="modal-body card-sheet-body"
+          onClose={cardView.closeSheet}
+        >
+          {renderCard(sheetEntity, cardView.cardProps(sheetEntity.id, true))}
         </Modal>
       )}
       {children}

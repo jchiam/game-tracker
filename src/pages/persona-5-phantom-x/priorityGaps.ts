@@ -64,6 +64,12 @@ export const P5X_GAP_RULES: GapRule<P5xTrackedThief>[] = [
 
 export const P5X_PRIORITY_CONFIG: PriorityViewConfig<P5xTrackedThief> = {
   rules: P5X_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['skills', 'mindscape', 'mindscapeCore', 'revelations'],
+    level: (e) => e.level,
+    score: calculateRevelationScore,
+  },
   resolveImage: (t) => getMugshotUrl(t.imageUrl),
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };

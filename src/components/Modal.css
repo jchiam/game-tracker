@@ -252,3 +252,30 @@
     max-height: 60vh;
   }
 }
+
+/* ─── Sheet variant ──────────────────────────────────────────────── */
+/* Bottom-anchored, full-width dialog — the compact roster's card sheet
+   (`shared-compact-roster`). The content's height cap bounds the body, which
+   scrolls on its own. The entrance animation has no `forwards` fill, so the
+   content settles at `transform: none`: a retained transform would make it the
+   containing block of any fixed-position modal a card renders inside the
+   sheet (N2E's cartridge editor), trapping that editor in the sheet's box. */
+.modal-overlay.is-sheet {
+  align-items: flex-end;
+}
+
+.modal-content.is-sheet {
+  width: 100%;
+  max-width: none;
+  max-height: 90vh;
+  border-bottom: none;
+  border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+  animation: slide-up var(--duration-normal) ease-out;
+}
+
+.modal-content.is-sheet > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  padding-bottom: calc(var(--spacing-md) + env(safe-area-inset-bottom));
+}

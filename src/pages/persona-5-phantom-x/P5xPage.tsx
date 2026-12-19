@@ -230,6 +230,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     noMatchMessage,
     projection,
     openEntity,
+    cardView,
   } = useRosterView({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
@@ -245,6 +246,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     filterAccent: 'var(--color-p5x-element-fire)',
     filterRoster,
     trackedEntities: trackedThieves,
+    compactTiles: true,
   });
 
   return (
@@ -268,9 +270,12 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
       search={search}
       sort={sort}
       add={add}
-      cards={filteredRoster.map((thief) => (
+      cardView={cardView}
+      tileConfig={P5X_PRIORITY_CONFIG}
+      renderCard={(thief, shell) => (
         <ThiefCard
           key={thief.id}
+          {...shell}
           thief={thief}
           onRemove={removeThief}
           onUpdateLevel={updateLevel}
@@ -287,15 +292,8 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
           onUpdateWeaponLevel={updateWeaponLevel}
           onUpdateWeaponForge={updateWeaponForge}
           onOpenRevelations={(id, slot) => setEditingRev({ thiefId: id, anchorSlot: slot })}
-          onEditCommit={() => projection.refreshBasis(thief.id)}
-          autoEdit={projection.shouldAutoEdit(thief.id)}
-          heldReason={projection.heldReason(thief.id)}
-          isExiting={projection.isExiting(thief.id)}
-          /* v8 ignore next -- jsdom never delivers animationend; the exit
-             fallback timer covers eviction in tests */
-          onExitEnd={() => projection.completeExit(thief.id)}
         />
-      ))}
+      )}
       secondView={
         <PartiesTab
           isInitialLoad={isPartiesInitialLoad}

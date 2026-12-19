@@ -1,0 +1,141 @@
+/* ─── Roster tile (compact roster) ───────────────────────────────── */
+/* Read-only tile of the phone-width roster (`shared-compact-roster`). Self-
+   styled button (no `.btn`). The temper edge, held dim, and exit animation
+   mirror the card's rules in card.css so a tile and its card read alike. */
+
+.roster-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  padding: 0 0 var(--spacing-sm);
+  text-align: left;
+  color: var(--color-text-primary);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--border-radius-md);
+  overflow: hidden;
+  transition:
+    border-color var(--transition-fast),
+    opacity var(--transition-normal),
+    filter var(--transition-normal);
+}
+
+.roster-tile:hover,
+.roster-tile:focus-visible {
+  border-color: var(--color-brand-primary);
+}
+
+.roster-tile.has-temper-edge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--temper);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--temper) 40%, transparent);
+  z-index: var(--z-index-overlay);
+}
+
+.roster-tile.is-held {
+  opacity: 0.6;
+  filter: saturate(0.6);
+}
+
+.roster-tile.is-exiting {
+  animation: card-exit var(--duration-normal) ease-in forwards;
+  pointer-events: none;
+}
+
+.roster-tile-portrait {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.roster-tile-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.roster-tile-grade {
+  position: absolute;
+  right: var(--spacing-1);
+  bottom: var(--spacing-1);
+  padding: 0 var(--spacing-2);
+  border-radius: var(--border-radius-sm);
+  background: rgba(0, 0, 0, 0.6);
+  font-family: var(--typography-font-family-display);
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-bold);
+}
+
+.roster-tile-grade.grade-s {
+  color: var(--color-score-grade-s);
+}
+
+.roster-tile-grade.grade-a {
+  color: var(--color-score-grade-a);
+}
+
+.roster-tile-grade.grade-b {
+  color: var(--color-score-grade-b);
+}
+
+.roster-tile-grade.grade-c {
+  color: var(--color-score-grade-c);
+}
+
+.roster-tile-grade.grade-d {
+  color: var(--color-score-grade-d);
+}
+
+.roster-tile-name,
+.roster-tile-level,
+.roster-tile-ladder {
+  padding: 0 var(--spacing-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.roster-tile-name {
+  font-size: var(--typography-font-size-sm);
+  font-weight: var(--typography-font-weight-bold);
+}
+
+.roster-tile-level {
+  font-family: var(--typography-font-family-data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--typography-font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.roster-tile-ladder {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  font-size: var(--typography-font-size-xs);
+  color: var(--color-brand-primary);
+}
+
+.roster-tile-ladder.is-built {
+  color: var(--color-text-dim);
+}
+
+.roster-tile-ladder-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roster-tile-ladder-icon {
+  flex: 0 0 auto;
+  width: 1.2em;
+  height: 1.2em;
+  object-fit: contain;
+}

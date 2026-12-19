@@ -25,6 +25,11 @@ export const AE_GAP_RULES: GapRule<AeTrackedOperator>[] = [
 
 export const AE_PRIORITY_CONFIG: PriorityViewConfig<AeTrackedOperator> = {
   rules: AE_GAP_RULES,
+  // Compact roster tiles: level, then the first open ladder in this order.
+  glance: {
+    order: ['phase', 'skills'],
+    level: (e) => e.level,
+  },
   resolveImage: (o) => getMugshotUrl(o.imageUrl),
   nouns: { partiesLower: 'squads', partiesTab: 'Squads' },
 };

@@ -232,3 +232,30 @@
     padding: var(--spacing-xl) var(--spacing-lg);
   }
 }
+
+/* ─── Compact roster (shared-compact-roster) ─────────────────────── */
+/* Three equal tile columns at phone width. Two classes outrank the bare
+   `.roster-grid` media rule above. */
+.roster-grid.is-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+/* The card sheet's body holds one full roster card edge to edge: the sheet
+   already draws the surface, border, and radius. */
+.card-sheet-body {
+  padding: 0;
+  gap: 0;
+}
+
+/* `.modal-body` is a flex column: without this the card (overflow: hidden)
+   would shrink to the sheet's height instead of the body scrolling. */
+.card-sheet-body > * {
+  flex-shrink: 0;
+}
+
+.card-sheet-body > .game-card {
+  border: none;
+  border-radius: 0;
+  animation: none;
+}
