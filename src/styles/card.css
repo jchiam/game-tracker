@@ -364,6 +364,16 @@
   font-weight: var(--typography-font-weight-semibold);
 }
 
+/* Card-sheet header: height follows width at 4:3, so the sheet shows the top
+   three quarters of the square portrait at any phone width — a fixed height
+   at full sheet width cut close-up portraits to hair and forehead
+   (`shared-compact-roster` "Card sheet portrait framing"). Two classes outrank
+   any bare `.game-card-header` rule in a route-split game stylesheet. */
+.game-card.in-sheet .game-card-header {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
 /* Card-sheet remove: a full-width control at the end of the edit body, away
    from the sheet's close ✕. Danger outline at rest, danger fill when armed. */
 .remove-btn-block {
