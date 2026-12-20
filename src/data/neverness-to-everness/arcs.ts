@@ -61,6 +61,13 @@ export const ALL_ARCS: N2EArc[] = [
     imageUrl: '/assets/neverness-to-everness/arcs/fork_exe.webp',
   },
   {
+    id: 'fork_nitsa',
+    name: 'e8=Q#',
+    rarity: 'S',
+    arcType: 'Solid',
+    imageUrl: '/assets/neverness-to-everness/arcs/fork_nitsa.webp',
+  },
+  {
     id: 'fork_elyms',
     name: 'Echoes on Hold',
     rarity: 'S',
@@ -234,6 +241,13 @@ export const ALL_ARCS: N2EArc[] = [
     rarity: 'S',
     arcType: 'Liquid',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_BlackBook.webp',
+  },
+  {
+    id: 'fork_ellie',
+    name: '花匣剧场',
+    rarity: 'S',
+    arcType: 'Synthesis',
+    imageUrl: '/assets/neverness-to-everness/arcs/fork_ellie.webp',
   },
   // A-Rank
   {
