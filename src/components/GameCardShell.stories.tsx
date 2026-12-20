@@ -71,11 +71,24 @@ export const AutoEdit: Story = {
 
 /**
  * Shown in the compact roster's card sheet: the card opens straight into edit
- * mode, and its done toggle closes the sheet (`onEditCommit`).
+ * mode, and its done toggle closes the sheet (`onEditCommit`). Remove leaves
+ * the header and becomes a full-width "Remove {name}" control at the end of
+ * the edit body, away from the sheet's close ✕.
  */
 export const InSheet: Story = {
   args: {
     inSheet: true,
+  },
+};
+
+/** The card sheet's remove control after its first press: it reads "Remove {name}?". */
+export const InSheetRemoveConfirming: Story = {
+  args: {
+    inSheet: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /^Remove / }));
   },
 };
 

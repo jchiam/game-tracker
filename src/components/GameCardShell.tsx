@@ -229,7 +229,9 @@ export function GameCardShell({
             >
               {isFavorited ? '★' : '☆'}
             </button>
-            <RemoveButton entityNoun={entityNoun} onRemove={onRemove} />
+            {/* In the card sheet remove moves to the end of the edit body, away
+                from the sheet's close control. */}
+            {!inSheet && <RemoveButton entityNoun={entityNoun} onRemove={onRemove} />}
           </div>
           <div className="game-card-controls-bottom">
             <div className="game-card-badges">{badges}</div>
@@ -267,6 +269,14 @@ export function GameCardShell({
         <div className="game-card-edit-body" aria-hidden={!isEditing}>
           <div className="game-card-edit-body-inner" ref={editInnerRef}>
             {editBody}
+            {inSheet && (
+              <RemoveButton
+                variant="block"
+                name={name}
+                entityNoun={entityNoun}
+                onRemove={onRemove}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -275,17 +285,25 @@ export function GameCardShell({
 }
 
 interface RemoveButtonProps {
+  /**
+   * `icon`: the header ✕ of a grid card. `block`: the full-width control at
+   * the end of the edit body in the card sheet, reading "Remove {name}".
+   */
+  variant?: 'icon' | 'block';
+  /** Display name for the block variant's visible text. */
+  name?: string;
   entityNoun: string;
   onRemove: (e: React.MouseEvent) => void;
 }
 
 /**
- * Two-step remove: the first press arms a "Remove?" confirm state, and only a
+ * Two-step remove: the first press arms a confirm state ("Remove?", or
+ * "Remove {name}?" for the block variant), and only a
  * press while armed calls `onRemove`. A press elsewhere, Escape, or
  * `REMOVE_CONFIRM_MS` disarms it. Escape is taken in the capture phase so an
  * enclosing card sheet stays open.
  */
-function RemoveButton({ entityNoun, onRemove }: RemoveButtonProps) {
+function RemoveButton({ variant = 'icon', name, entityNoun, onRemove }: RemoveButtonProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -311,10 +329,16 @@ function RemoveButton({ entityNoun, onRemove }: RemoveButtonProps) {
   }, [isConfirming]);
 
   const label = isConfirming ? `Confirm remove ${entityNoun}` : `Remove ${entityNoun}`;
+  const isBlock = variant === 'block';
+  const text = isBlock
+    ? `Remove ${name}${isConfirming ? '?' : ''}`
+    : isConfirming
+      ? 'Remove?'
+      : '✕';
   return (
     <button
       ref={buttonRef}
-      className={`remove-btn ${isConfirming ? 'is-confirming' : ''}`}
+      className={`${isBlock ? 'remove-btn-block' : 'remove-btn'} ${isConfirming ? 'is-confirming' : ''}`}
       onClick={(e) => {
         if (isConfirming) {
           setIsConfirming(false);
@@ -327,7 +351,7 @@ function RemoveButton({ entityNoun, onRemove }: RemoveButtonProps) {
       title={label}
       aria-label={label}
     >
-      {isConfirming ? 'Remove?' : '✕'}
+      {text}
     </button>
   );
 }

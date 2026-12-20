@@ -191,6 +191,51 @@ describe('GameCardShell', () => {
       expect(onSheetKey).toHaveBeenCalled();
       document.removeEventListener('keydown', onSheetKey);
     });
+
+    it('renders no block remove control on a grid card', () => {
+      const { container } = render(<GameCardShell {...defaultProps} />);
+      expect(container.querySelector('.remove-btn-block')).toBeNull();
+      expect(container.querySelector('.game-card-controls-top .remove-btn')).not.toBeNull();
+    });
+
+    describe('in the card sheet', () => {
+      it('moves remove out of the header to the end of the edit body', () => {
+        const { container } = render(<GameCardShell {...defaultProps} inSheet />);
+        expect(container.querySelector('.game-card-controls-top .remove-btn')).toBeNull();
+
+        const inner = container.querySelector('.game-card-edit-body-inner') as HTMLElement;
+        const button = screen.getByRole('button', { name: 'Remove Character' });
+        expect(inner.lastElementChild).toBe(button);
+        expect(button).toHaveClass('remove-btn-block');
+        expect(button).toHaveTextContent('Remove Test Entity');
+      });
+
+      it('arms to "Remove {name}?" and removes on the second press', () => {
+        const onRemove = renderShell({ inSheet: true });
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+
+        const armed = screen.getByRole('button', { name: 'Confirm remove Character' });
+        expect(armed).toHaveTextContent('Remove Test Entity?');
+        expect(armed).toHaveClass('remove-btn-block', 'is-confirming');
+        expect(onRemove).not.toHaveBeenCalled();
+
+        fireEvent.click(armed);
+        expect(onRemove).toHaveBeenCalledTimes(1);
+      });
+
+      it('disarms back to "Remove {name}" after REMOVE_CONFIRM_MS', () => {
+        vi.useFakeTimers();
+        const onRemove = renderShell({ inSheet: true });
+        fireEvent.click(screen.getByRole('button', { name: 'Remove Character' }));
+        act(() => vi.advanceTimersByTime(REMOVE_CONFIRM_MS));
+
+        expect(screen.getByRole('button', { name: 'Remove Character' })).toHaveTextContent(
+          /^Remove Test Entity$/,
+        );
+        expect(onRemove).not.toHaveBeenCalled();
+        vi.useRealTimers();
+      });
+    });
   });
 
   // --- Edit toggle / collapse ---
