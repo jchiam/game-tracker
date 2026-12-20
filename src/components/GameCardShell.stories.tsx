@@ -45,8 +45,8 @@ const meta = {
     ),
   },
   decorators: [
-    (Story) => (
-      <div style={{ maxWidth: '320px' }}>
+    (Story, { parameters }) => (
+      <div style={{ maxWidth: (parameters.cardWidth as string | undefined) ?? '320px' }}>
         <Story />
       </div>
     ),
@@ -73,11 +73,16 @@ export const AutoEdit: Story = {
  * Shown in the compact roster's card sheet: the card opens straight into edit
  * mode, and its done toggle closes the sheet (`onEditCommit`). Remove leaves
  * the header and becomes a full-width "Remove {name}" control at the end of
- * the edit body, away from the sheet's close ✕.
+ * the edit body, away from the sheet's close ✕. Rendered at phone width: the
+ * header's height follows its width at 4:3, so the portrait keeps its top three
+ * quarters at any sheet width.
  */
 export const InSheet: Story = {
   args: {
     inSheet: true,
+  },
+  parameters: {
+    cardWidth: '390px',
   },
 };
 

@@ -114,3 +114,50 @@ test('the card sheet is anchored to the bottom edge at full width', async ({ pag
   const transform = await sheet.evaluate((el) => getComputedStyle(el).transform);
   expect(transform).toBe('none');
 });
+
+// Card sheet portrait framing (shared-compact-roster): the in-sheet header
+// keeps a 4:3 ratio at any phone width, so close-up portraits keep the face in
+// frame. The HSR route ships CharacterCard.css, which once leaked a bare 200px
+// phone header height onto every game's card.
+const header = (inSheet: boolean) => `
+  <div class="game-card${inSheet ? ' is-editing in-sheet' : ''}">
+    <div class="game-card-header"><img class="game-card-image" src="${FACE}" alt=""></div>
+    <div class="game-card-body">body</div>
+  </div>`;
+
+const headerSize = (page: Page, scope: string) =>
+  page
+    .locator(`${scope} .game-card-header`)
+    .evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
+
+for (const width of [360, 390, 430]) {
+  test(`the card sheet header keeps a 4:3 ratio at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: PHONE.height });
+    await page.goto('/honkai-star-rail');
+    await page.waitForSelector('.roster-grid');
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<div class="modal-overlay is-sheet">
+        <div class="modal-content is-sheet card-sheet" role="dialog" aria-label="Acheron">
+          <div class="modal-body card-sheet-body">${html}</div>
+        </div>
+      </div>`,
+      );
+    }, header(true));
+    const box = await headerSize(page, '.card-sheet-body');
+    expect(box.width).toBeGreaterThan(width - 10);
+    expect(Math.abs(box.height - box.width * 0.75)).toBeLessThanOrEqual(1);
+  });
+}
+
+test('a grid card header outside the sheet keeps its fixed height', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.goto('/honkai-star-rail');
+  await page.waitForSelector('.roster-grid');
+  await page.evaluate((html) => {
+    document.querySelector('.roster-grid')!.innerHTML = html;
+  }, header(false));
+  const { height } = await headerSize(page, '.roster-grid');
+  expect(height).toBe(250);
+});

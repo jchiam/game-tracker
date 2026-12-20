@@ -92,10 +92,6 @@
 }
 
 @media (max-width: 480px) {
-  .game-card-header {
-    height: 200px;
-  }
-
   .game-card-name {
     font-size: var(--typography-font-size-xl2);
   }
