@@ -103,6 +103,10 @@ export const Buttons: Story = {
       <button className="remove-btn">&#10005;</button>
       <button className="edit-toggle-btn">&#9998;</button>
       <button className="edit-toggle-btn active">&#9998;</button>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '240px' }}>
+        <button className="remove-btn-block">Remove Acheron</button>
+        <button className="remove-btn-block is-confirming">Remove Acheron?</button>
+      </div>
     </div>
   ),
 };

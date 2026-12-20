@@ -12,15 +12,16 @@ Design system for a dark-themed game progression tracker. All tokens referenced 
 
 Base `<button>` is globally styled with glassmorphism, shimmer `::before` effect, and gold hover glow.
 
-| Class               | Description                                            |
-| ------------------- | ------------------------------------------------------ |
-| _(default)_         | Glassmorphism button, gold border + glow on hover      |
-| `.primary-action`   | Gold gradient fill, black text, extrabold label        |
-| `.secondary-action` | Transparent, muted border, white on hover              |
-| `.icon-btn`         | Circular, no text, icon-only                           |
-| `.close-btn`        | Top-right modal close, transparent, ✕ symbol           |
-| `.remove-btn`       | Danger remove (✕), red hover color `--color-ui-danger` |
-| `.favorite-btn`     | Favorite toggle (★/☆), gold when active                |
+| Class               | Description                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| _(default)_         | Glassmorphism button, gold border + glow on hover                                        |
+| `.primary-action`   | Gold gradient fill, black text, extrabold label                                          |
+| `.secondary-action` | Transparent, muted border, white on hover                                                |
+| `.icon-btn`         | Circular, no text, icon-only                                                             |
+| `.close-btn`        | Top-right modal close, transparent, ✕ symbol                                             |
+| `.remove-btn`       | Danger remove (✕), red hover color `--color-ui-danger`                                   |
+| `.remove-btn-block` | Card-sheet remove: full-width danger outline, "Remove {name}"; `.is-confirming` fills it |
+| `.favorite-btn`     | Favorite toggle (★/☆), gold when active                                                  |
 
 ```html
 <button>Default</button>
@@ -28,6 +29,7 @@ Base `<button>` is globally styled with glassmorphism, shimmer `::before` effect
 <button class="secondary-action">Cancel</button>
 <button class="close-btn">✕</button>
 <button class="remove-btn">✕</button>
+<button class="remove-btn-block">Remove Acheron</button>
 <button class="favorite-btn active">★</button>
 ```
 
