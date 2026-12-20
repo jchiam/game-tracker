@@ -77,6 +77,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     imageUrl: '/assets/reverse-1999/psychubes/as_the_bell_tolls.webp',
   },
   {
+    name: 'Atop the Tempest',
+    rarity: 6,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/atop_the_tempest.webp',
+  },
+  {
     name: 'Aurora After Winter',
     rarity: 6,
     tag: 'None',
@@ -153,6 +159,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     rarity: 6,
     tag: 'None',
     imageUrl: '/assets/reverse-1999/psychubes/family_mentor.webp',
+  },
+  {
+    name: 'Flows in All Things Alike',
+    rarity: 6,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/flows_in_all_things_alike.webp',
   },
   {
     name: 'For Rehabilitation',
@@ -411,6 +423,12 @@ export const ALL_PSYCHUBES: Psychube[] = [
     rarity: 6,
     tag: 'None',
     imageUrl: '/assets/reverse-1999/psychubes/tiny_wish.webp',
+  },
+  {
+    name: 'To Choose Against Fate',
+    rarity: 6,
+    tag: 'None',
+    imageUrl: '/assets/reverse-1999/psychubes/to_choose_against_fate.webp',
   },
   {
     name: 'Transcendent Love',
