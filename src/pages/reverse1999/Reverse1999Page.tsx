@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useArcanists } from '@/hooks/reverse1999/useArcanists';
 import { useParties } from '@/hooks/reverse1999/useParties';
 import { useRosterView, type RosterFilterEntry } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { ArcanistCard } from './components/ArcanistCard';
 import { AddArcanistModal } from './components/AddArcanistModal';
 import { PartiesTab } from './components/PartiesTab';
@@ -179,6 +180,13 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     filterRoster,
     trackedEntities: trackedArcanists,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedArcanists,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   return (

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useCharacters } from '@/hooks/neverness-to-everness/useCharacters';
 import { useParties } from '@/hooks/neverness-to-everness/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { CharacterCard } from './components/CharacterCard';
 import { AddCharacterModal } from './components/AddCharacterModal';
 import { PartiesTab } from './components/PartiesTab';
@@ -94,6 +95,13 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     filterRoster,
     trackedEntities: trackedCharacters,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedCharacters,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   return (

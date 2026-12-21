@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router';
 import './App.css';
 import { Navbar } from '@/components/Navbar';
@@ -8,6 +8,10 @@ import { LoadingState } from '@/components/LoadingState';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { useAuth } from '@/hooks/useAuth';
 import { GAMES } from '@/lib/games';
+
+const DashboardPage = lazy(() =>
+  import('@/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
 
 function App() {
   const { session, isAuthLoading, signInWithGoogle, signOut } = useAuth();
@@ -23,6 +27,16 @@ function App() {
               path="/"
               element={
                 <SelectionPage
+                  session={session}
+                  isAuthLoading={isAuthLoading}
+                  signInWithGoogle={signInWithGoogle}
+                />
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <DashboardPage
                   session={session}
                   isAuthLoading={isAuthLoading}
                   signInWithGoogle={signInWithGoogle}

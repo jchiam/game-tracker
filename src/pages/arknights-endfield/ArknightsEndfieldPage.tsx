@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useOperators } from '@/hooks/arknights-endfield/useOperators';
 import { useParties } from '@/hooks/arknights-endfield/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { OperatorCard } from './components/OperatorCard';
 import { AddOperatorModal } from './components/AddOperatorModal';
 import { PartiesTab } from './components/PartiesTab';
@@ -96,6 +97,13 @@ export function ArknightsEndfieldPage({
     filterRoster,
     trackedEntities: trackedOperators,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedOperators,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   return (

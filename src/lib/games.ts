@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import type { ComponentType, LazyExoticComponent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { TrackerModality } from '@/lib/modalities';
+import type { BriefSource } from '@/lib/briefSource';
 
 /** Props every game page accepts; App passes the same trio to each route. */
 export interface GamePageProps {
@@ -29,6 +30,11 @@ export interface Game {
   /** Tracker Modality — picks the home-page section and switcher group (see src/lib/modalities.ts). */
   modality: TrackerModality;
   Page: LazyExoticComponent<ComponentType<GamePageProps>>;
+  /**
+   * Grind Dashboard source, roster-modality games only. A thunk so the
+   * registry imports no game's services or Priority config until asked.
+   */
+  brief?: () => Promise<BriefSource>;
 }
 
 /**
@@ -52,6 +58,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/honkai-star-rail/selection-cover.webp',
     bgClass: 'bg-honkai-star-rail-sel',
     modality: 'roster',
+    brief: () => import('@/pages/honkai-star-rail/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/honkai-star-rail/HsrPage').then((m) => ({ default: m.HsrPage })),
     ),
@@ -67,6 +74,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/zenless-zone-zero/selection-cover.webp',
     bgClass: 'bg-zzz-sel',
     modality: 'roster',
+    brief: () => import('@/pages/zenless-zone-zero/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/zenless-zone-zero/ZzzPage').then((m) => ({ default: m.ZzzPage })),
     ),
@@ -82,6 +90,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/reverse-1999/selection-cover.webp',
     bgClass: 'bg-r1999-sel',
     modality: 'roster',
+    brief: () => import('@/pages/reverse1999/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/reverse1999/Reverse1999Page').then((m) => ({ default: m.Reverse1999Page })),
     ),
@@ -97,6 +106,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/persona-5-phantom-x/selection-cover.webp',
     bgClass: 'bg-p5x-sel',
     modality: 'roster',
+    brief: () => import('@/pages/persona-5-phantom-x/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/persona-5-phantom-x/P5xPage').then((m) => ({ default: m.P5xPage })),
     ),
@@ -112,6 +122,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/arknights-endfield/selection-cover.webp',
     bgClass: 'bg-ae-sel',
     modality: 'roster',
+    brief: () => import('@/pages/arknights-endfield/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/arknights-endfield/ArknightsEndfieldPage').then((m) => ({
         default: m.ArknightsEndfieldPage,
@@ -129,6 +140,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/neverness-to-everness/selection-cover.webp',
     bgClass: 'bg-n2e-sel',
     modality: 'roster',
+    brief: () => import('@/pages/neverness-to-everness/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/neverness-to-everness/N2ePage').then((m) => ({ default: m.N2ePage })),
     ),
@@ -144,6 +156,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/chaos-zero-nightmare/selection-cover.webp',
     bgClass: 'bg-czn-sel',
     modality: 'roster',
+    brief: () => import('@/pages/chaos-zero-nightmare/briefSource').then((m) => m.briefSource),
     Page: lazy(() =>
       import('@/pages/chaos-zero-nightmare/CznPage').then((m) => ({ default: m.CznPage })),
     ),
@@ -159,6 +172,7 @@ export const GAMES: Game[] = [
     coverImage: '/assets/silver-palace/selection-cover.webp',
     bgClass: 'bg-sp-sel',
     modality: 'roster',
+    brief: () => import('@/pages/silver-palace/briefSource').then((m) => m.briefSource),
     Page: lazy(() => import('@/pages/silver-palace/SpPage').then((m) => ({ default: m.SpPage }))),
   },
   {

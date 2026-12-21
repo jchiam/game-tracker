@@ -1,0 +1,90 @@
+/* ─── Grind Dashboard ────────────────────────────────────────────── */
+/* One block per roster game. Ready games render the shared GrindBrief
+   (GrindBrief.css); the quiet block (loading / error / nothing to farm)
+   reuses its title class so every game heading lines up. */
+
+.dashboard-header {
+  margin-bottom: var(--spacing-xl);
+}
+
+.dashboard-title {
+  margin: 0 0 var(--spacing-xs);
+  font-size: var(--typography-font-size-3xl);
+  font-weight: var(--typography-font-weight-extrabold);
+}
+
+.dashboard-subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.dashboard-games {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.dashboard-game .grind-brief {
+  margin-bottom: 0;
+}
+
+.dashboard-game-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.dashboard-game-link:hover,
+.dashboard-game-link:focus-visible {
+  color: var(--color-brand-primary);
+}
+
+.dashboard-game-icon {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: var(--border-radius-sm);
+  object-fit: cover;
+}
+
+.dashboard-game-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-md);
+}
+
+.dashboard-game-quiet .grind-brief-title {
+  flex: 1 1 auto;
+}
+
+/* Inline per-game status: the page-level surfaces sized down to one line. */
+.dashboard-game-quiet .loading-state {
+  flex-direction: row;
+  padding: 0;
+  gap: var(--spacing-sm);
+}
+
+.dashboard-game-quiet .loading-state p,
+.dashboard-idle {
+  margin: 0;
+  font-size: var(--typography-font-size-sm);
+  color: var(--color-text-dim);
+}
+
+.dashboard-game-quiet .error-state {
+  flex: 1 1 100%;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: var(--spacing-sm) var(--spacing-md);
+  gap: var(--spacing-sm);
+}
+
+@media (max-width: 640px) {
+  .dashboard-title {
+    font-size: var(--typography-font-size-2xl);
+  }
+}

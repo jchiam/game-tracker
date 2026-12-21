@@ -10,6 +10,8 @@ import { createSupabaseMockFactory } from '@/test/mocks/supabase';
 // where no VITE_SUPABASE_* env exists — mock the module before any page loads.
 vi.mock('@/lib/supabase', () => createSupabaseMockFactory());
 
+const LAZY_IMPORT_TIMEOUT_OUTER = 15_000;
+
 describe('GAMES registry', () => {
   it('contains the nine trackers', () => {
     // Display order: personal priority first, HoYoverse pair adjacent — see the GAMES doc comment.
@@ -55,6 +57,42 @@ describe('GAMES registry', () => {
     for (const game of GAMES) {
       expect(ids.has(game.modality)).toBe(true);
     }
+  });
+
+  it('every roster game declares a brief source and no collection game does', () => {
+    for (const game of GAMES) {
+      expect(game.brief !== undefined).toBe(game.modality === 'roster');
+    }
+  });
+
+  // Loads each brief thunk so a wrong module path or export fails here, and
+  // checks it hands the dashboard the same Priority config its page uses.
+  describe('brief sources', () => {
+    const pageConfigs: Record<string, () => Promise<unknown>> = {
+      hsr: () => import('@/pages/honkai-star-rail/priorityGaps').then((m) => m.HSR_PRIORITY_CONFIG),
+      zzz: () =>
+        import('@/pages/zenless-zone-zero/priorityGaps').then((m) => m.ZZZ_PRIORITY_CONFIG),
+      r1999: () => import('@/pages/reverse1999/priorityGaps').then((m) => m.R1999_PRIORITY_CONFIG),
+      p5x: () =>
+        import('@/pages/persona-5-phantom-x/priorityGaps').then((m) => m.P5X_PRIORITY_CONFIG),
+      ae: () => import('@/pages/arknights-endfield/priorityGaps').then((m) => m.AE_PRIORITY_CONFIG),
+      n2e: () =>
+        import('@/pages/neverness-to-everness/priorityGaps').then((m) => m.N2E_PRIORITY_CONFIG),
+      czn: () =>
+        import('@/pages/chaos-zero-nightmare/priorityGaps').then((m) => m.CZN_PRIORITY_CONFIG),
+      sp: () => import('@/pages/silver-palace/priorityGaps').then((m) => m.SP_PRIORITY_CONFIG),
+    };
+
+    it.each(GAMES.filter((g) => g.brief).map((game) => [game.id, game] as const))(
+      '%s brief source resolves to its page config',
+      async (id, game) => {
+        const source = await game.brief!();
+        expect(source.config).toBe(await pageConfigs[id]());
+        expect(typeof source.loadRoster).toBe('function');
+        expect(typeof source.loadParties).toBe('function');
+      },
+      LAZY_IMPORT_TIMEOUT_OUTER,
+    );
   });
 
   // Renders each lazy Page so the dynamic import() and its module mapper

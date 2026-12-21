@@ -21,6 +21,9 @@ export function Navbar({ userEmail, onSignIn, onSignOut }: NavbarProps) {
       <div className="nav-auth">
         {userEmail ? (
           <>
+            <Link to="/dashboard" className="nav-link">
+              Dashboard
+            </Link>
             <span className="user-email">{userEmail}</span>
             <button className="btn secondary-action" onClick={onSignOut}>
               Sign Out

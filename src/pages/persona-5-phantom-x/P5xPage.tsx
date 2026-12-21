@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useThieves } from '@/hooks/persona-5-phantom-x/useThieves';
 import { useParties } from '@/hooks/persona-5-phantom-x/useParties';
 import { useRosterView, type RosterFilterEntry } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { ThiefCard } from './components/ThiefCard';
 import { AddThiefModal } from './components/AddThiefModal';
 import { RevelationEditorModal } from './components/RevelationEditorModal';
@@ -248,6 +249,13 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     filterRoster,
     trackedEntities: trackedThieves,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedThieves,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   return (

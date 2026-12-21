@@ -87,6 +87,16 @@ describe('GrindBrief', () => {
     expect(names()).toEqual(['Robin', 'Kafka', 'March']);
   });
 
+  it('takes a title and labels its section with a heading unique to the instance', () => {
+    const { props } = renderBrief({ title: 'Honkai Star Rail' });
+    render(<GrindBrief {...props} title="Zenless Zone Zero" />);
+    const sections = screen.getAllByRole('region');
+    expect(sections.map((s) => s.getAttribute('aria-labelledby'))).toHaveLength(2);
+    expect(new Set(sections.map((s) => s.getAttribute('aria-labelledby'))).size).toBe(2);
+    expect(screen.getByRole('region', { name: 'Honkai Star Rail' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Zenless Zone Zero' })).toBeInTheDocument();
+  });
+
   it('shows the face, the tier, and only the farmable chips', () => {
     renderBrief();
     const robin = screen.getByRole('button', { name: /Robin/ });

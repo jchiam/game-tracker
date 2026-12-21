@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useAgents } from '@/hooks/zenless-zone-zero/useAgents';
 import { useParties } from '@/hooks/zenless-zone-zero/useParties';
 import { useRosterView, type RosterFilterChip } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { AgentCard } from './components/AgentCard';
 import { AddAgentModal } from './components/AddAgentModal';
 import { DiscEditorModal } from './components/DiscEditorModal';
@@ -121,6 +122,13 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
     filterRoster,
     trackedEntities: trackedAgents,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedAgents,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   const [editingDisc, setEditingDisc] = useState<{

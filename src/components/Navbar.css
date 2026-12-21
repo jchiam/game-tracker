@@ -76,3 +76,23 @@
     justify-content: space-between;
   }
 }
+
+.nav-link {
+  color: var(--color-text-secondary);
+  font-weight: var(--typography-font-weight-semibold);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: var(--color-brand-primary);
+}
+
+/* Phone: the email is one unbreakable word and would squeeze the Dashboard
+   link and Sign Out off the row, so it gives way. */
+@media (max-width: 640px) {
+  .user-email {
+    display: none;
+  }
+}

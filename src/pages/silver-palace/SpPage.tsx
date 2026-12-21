@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useCharacters } from '@/hooks/silver-palace/useCharacters';
 import { useParties } from '@/hooks/silver-palace/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
 import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacterModal';
 import { ImplementEditorModal } from '@/pages/silver-palace/components/ImplementEditorModal';
@@ -108,6 +109,13 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     filterRoster,
     trackedEntities: trackedCharacters,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedCharacters,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   return (

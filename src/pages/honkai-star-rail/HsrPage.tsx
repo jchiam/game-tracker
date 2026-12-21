@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useCharacters, emptyRelic } from '@/hooks/honkai-star-rail/useCharacters';
 import { useParties } from '@/hooks/honkai-star-rail/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { calculateBuildScore } from '@/utils/buildScore';
 import { CharacterCard } from './components/CharacterCard';
 import { RelicEditorModal } from './components/RelicEditorModal';
@@ -111,6 +112,13 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     filterRoster,
     trackedEntities: trackedCharacters,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedCharacters,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   const [editingRelic, setEditingRelic] = useState<{

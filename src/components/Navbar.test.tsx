@@ -24,6 +24,16 @@ describe('Navbar', () => {
     expect(screen.queryByRole('button', { name: /sign in/i })).not.toBeInTheDocument();
   });
 
+  it('links to the dashboard only when signed in', () => {
+    const { unmount } = renderWithProviders(<Navbar onSignIn={vi.fn()} onSignOut={vi.fn()} />);
+    expect(screen.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(
+      <Navbar userEmail="user@example.com" onSignIn={vi.fn()} onSignOut={vi.fn()} />,
+    );
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
+  });
+
   it('calls onSignIn when sign-in button is clicked', async () => {
     const onSignIn = vi.fn();
     const { user } = renderWithProviders(<Navbar onSignIn={onSignIn} onSignOut={vi.fn()} />);

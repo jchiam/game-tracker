@@ -1,3 +1,4 @@
+import { useId, type ReactNode } from 'react';
 import type { Party } from '@/types';
 import { buildGrindBrief, buildPriority, type PriorityEntity } from '@/utils/buildPriority';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
@@ -16,6 +17,8 @@ interface GrindBriefProps<E extends PriorityEntity> {
   onOpenEntity: (entity: E) => void;
   /** Switches the page to its Priority view. */
   onOpenPriority: () => void;
+  /** Heading text; the Grind Dashboard names the game here. */
+  title?: ReactNode;
 }
 
 /**
@@ -31,15 +34,18 @@ export function GrindBrief<E extends PriorityEntity>({
   entities,
   onOpenEntity,
   onOpenPriority,
+  title = 'Grind Next',
 }: GrindBriefProps<E>) {
+  // Unique per instance: the Grind Dashboard renders one brief per game.
+  const titleId = useId();
   const rows = buildGrindBrief(buildPriority(parties, entities, config.rules));
   if (rows.length === 0) return null;
 
   return (
-    <section className="grind-brief" aria-labelledby="grind-brief-title">
+    <section className="grind-brief" aria-labelledby={titleId}>
       <div className="grind-brief-header">
-        <h2 id="grind-brief-title" className="grind-brief-title">
-          Grind Next
+        <h2 id={titleId} className="grind-brief-title">
+          {title}
         </h2>
         <button type="button" className="grind-brief-more" onClick={onOpenPriority}>
           All priorities
