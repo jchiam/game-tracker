@@ -361,7 +361,7 @@ export interface P5xTrackedThief extends P5xThief {
   awareness: number; // 0–6 (A0–A6 duplicate ranks)
   skillProgress: number; // 0 not started, 1 skills at the Lv8 incense cap, 2 rose-maxed past the gate to Lv10
   mindscapeProgress: number; // 0 not started, 1 Outer maxed (Inner pending), 2 Inner common nodes done — Venus Gem-gated, 3 whole tree (Inner gates behind Outer)
-  mindscapeCoreProgress: number; // 0 none, 1 Activated, 2 Advancement 1, 3 Advancement 2, 4 Amplification 1, 5 Amplification 2
+  mindscapeCoreProgress: number; // 0 none, 1 Strengthen Mindscape, 2 Increase Level Cap 1, 3 Increase Level Cap 2, 4 Enhance Attribute 1, 5 Enhance Attribute 2 (Add Skill stages not yet tracked)
   weaponRarity: number; // 2–5★ equipped weapon rarity; every thief has a 2★ from day one
   weaponLevel: number; // 1–80 (shared across all weapons on the same thief)
   weaponForge: number; // 0–6 (dupe-based forge level)

@@ -352,7 +352,7 @@ describe('P5xPage', () => {
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
     fireEvent.click(screen.getByTitle('Edit'));
-    fireEvent.click(screen.getByRole('button', { name: 'Advancement 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Increase Level Cap 1' }));
     expect(updateMindscapeCoreProgress).toHaveBeenCalledWith('ann-takamaki', 2);
   });
 

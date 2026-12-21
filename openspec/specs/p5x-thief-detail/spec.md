@@ -995,9 +995,10 @@ and the score badge never disagree.
 
 The system SHALL track a Thief's Mindscape Core progress as an ordered integer
 field `mindscapeCoreProgress` in the range 0–5, defaulting to `0` on add: `0`
-none, `1` Activated, `2` Advancement 1, `3` Advancement 2, `4` Amplification 1,
-`5` Amplification 2. Each stage requires the one before, so the single value
-expresses every legal state. Updates SHALL be clamped to 0–5, are optimistic,
+none, `1` Strengthen Mindscape, `2` Increase Level Cap 1, `3` Increase Level Cap 2,
+`4` Enhance Attribute 1, `5` Enhance Attribute 2. Each stage requires the one
+before, so the single value expresses every legal state. The game's later Add
+Skill stages are not tracked. Updates SHALL be clamped to 0–5, are optimistic,
 and are persisted via debounced save to the DB column `mindscape_core_progress`
 (`CHECK 0..5`). The value is kept whatever the catalog's `hasMindscapeCore` says.
 
@@ -1020,9 +1021,9 @@ and are persisted via debounced save to the DB column `mindscape_core_progress`
 
 The system SHALL derive a Thief's level cap from one pure function of the
 catalog's `hasMindscapeCore` and the tracked `mindscapeCoreProgress`: 100 when
-eligible and progress ≥ 3 (Advancement 2), 90 when eligible and progress is 2
-(Advancement 1), otherwise 80. The cap is never stored and never clamps the
-level.
+eligible and progress ≥ 3 (Increase Level Cap 2), 90 when eligible and progress
+is 2 (Increase Level Cap 1), otherwise 80. The cap is never stored and never
+clamps the level.
 
 #### Scenario: Cap follows Core Advancement
 
@@ -1049,7 +1050,7 @@ slider never changes a stored level above the cap.
 
 #### Scenario: Readout uses the cap
 
-- **WHEN** an eligible Thief at Advancement 1 and level 85 renders its edit body
+- **WHEN** an eligible Thief at Increase Level Cap 1 and level 85 renders its edit body
 - **THEN** the Level section value reads `85 / 90` with no warning
 
 #### Scenario: Level above cap is flagged
@@ -1068,19 +1069,31 @@ When the catalog's `hasMindscapeCore` is `true`, the Thief card's edit body
 SHALL render a "Mindscape Core" `ProgressSection` directly below the Mindscape
 section, holding one shared `SegmentedButtons` row with investment coloring,
 cumulative fill (each stage needs the one before), compact size, and
-deselection allowed. Its five options, in order, SHALL be the stages Activated,
-Advancement 1, Advancement 2, Amplification 1, Amplification 2, mapping to
-values 1–5; deselecting returns to `0`. So the row fits one line from the
-280 px desktop card width up (on a narrower card it wraps whole options, never
-clipping a label), each option is labelled `Act`, `Adv 1`, `Adv 2`, `Amp 1`, `Amp 2`, with
-the full stage name as its title and accessible name. The section value SHALL
-read the active option's short label, or the em-dash placeholder at `0`. When
-`hasMindscapeCore` is `false` the section SHALL NOT render.
+deselection allowed. Its five options, in order, SHALL be the stages Strengthen
+Mindscape, Increase Level Cap 1, Increase Level Cap 2, Enhance Attribute 1 and
+Enhance Attribute 2, named as in the game, mapping to values 1–5; deselecting
+returns to `0`. The game's unreleased Add Skill stages SHALL NOT be shown. So
+the row fits one line from the 280 px desktop card width up (on a narrower card
+it wraps whole options, never clipping a label), each option is labelled
+`Unlock`, `Cap 1`, `Cap 2`, `Attr 1`, `Attr 2`, with the full stage name as its
+title and accessible name. The section value SHALL read the active option's
+short label, or the em-dash placeholder at `0`. When `hasMindscapeCore` is
+`false` the section SHALL NOT render.
 
 #### Scenario: Section shown for an eligible Thief
 
 - **WHEN** an eligible Thief's card renders its edit body
 - **THEN** a "Mindscape Core" section with the five stage options appears directly below the Mindscape section
+
+#### Scenario: Options use the game's stage names
+
+- **WHEN** an eligible Thief's card renders its Mindscape Core row
+- **THEN** its options read `Unlock`, `Cap 1`, `Cap 2`, `Attr 1`, `Attr 2`, with accessible names `Strengthen Mindscape`, `Increase Level Cap 1`, `Increase Level Cap 2`, `Enhance Attribute 1`, `Enhance Attribute 2`, and no Add Skill option is present
+
+#### Scenario: Section value reads the short label
+
+- **WHEN** an eligible Thief with Core progress 3 renders its edit body
+- **THEN** the Mindscape Core section value reads `Cap 2`
 
 #### Scenario: Section hidden for an ineligible Thief
 
@@ -1089,7 +1102,7 @@ read the active option's short label, or the em-dash placeholder at `0`. When
 
 #### Scenario: Selecting a stage invokes the updater
 
-- **WHEN** user selects "Advancement 2"
+- **WHEN** user selects "Increase Level Cap 2"
 - **THEN** the card invokes the Core update handler with `3`
 
 #### Scenario: Deselecting returns to none

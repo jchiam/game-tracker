@@ -214,15 +214,19 @@ describe('ThiefCard', () => {
         container.querySelectorAll('.progress-section > .section-header > span:first-child'),
       ).map((el) => el.textContent);
     expect(labels().indexOf('Mindscape Core')).toBe(labels().indexOf('Mindscape') + 1);
-    for (const stage of [
-      'Activated',
-      'Advancement 1',
-      'Advancement 2',
-      'Amplification 1',
-      'Amplification 2',
-    ]) {
-      expect(screen.getByRole('button', { name: stage })).toBeInTheDocument();
+    const stages = [
+      ['Unlock', 'Strengthen Mindscape'],
+      ['Cap 1', 'Increase Level Cap 1'],
+      ['Cap 2', 'Increase Level Cap 2'],
+      ['Attr 1', 'Enhance Attribute 1'],
+      ['Attr 2', 'Enhance Attribute 2'],
+    ];
+    for (const [label, name] of stages) {
+      expect(screen.getByRole('button', { name })).toHaveTextContent(label);
     }
+    // Only the five released stages: the game's Add Skill stages are not shown.
+    expect(container.querySelectorAll('.mindscape-core-row button')).toHaveLength(stages.length);
+    expect(screen.queryByRole('button', { name: /add skill/i })).not.toBeInTheDocument();
 
     rerender(<ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: false })} />);
     expect(labels()).not.toContain('Mindscape Core');
@@ -234,7 +238,7 @@ describe('ThiefCard', () => {
       <ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: true })} />,
     );
     await user.click(screen.getByTitle('Edit'));
-    await user.click(screen.getByRole('button', { name: 'Advancement 2' }));
+    await user.click(screen.getByRole('button', { name: 'Increase Level Cap 2' }));
     expect(defaultProps.onUpdateMindscapeCoreProgress).toHaveBeenCalledWith('ann-takamaki', 3);
 
     rerender(
@@ -243,7 +247,7 @@ describe('ThiefCard', () => {
         thief={makeThief({ hasMindscapeCore: true, mindscapeCoreProgress: 3 })}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Advancement 2' }));
+    await user.click(screen.getByRole('button', { name: 'Increase Level Cap 2' }));
     expect(defaultProps.onUpdateMindscapeCoreProgress).toHaveBeenLastCalledWith('ann-takamaki', 0);
   });
 
@@ -260,7 +264,7 @@ describe('ThiefCard', () => {
       />,
     );
     await user.click(screen.getByTitle('Edit'));
-    expect(sectionValue(container)).toBe('Adv 2');
+    expect(sectionValue(container)).toBe('Cap 2');
 
     rerender(
       <ThiefCard
