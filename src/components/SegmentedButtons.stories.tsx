@@ -55,11 +55,11 @@ function InvestmentRow() {
 }
 
 const coreStages = [
-  { value: '1', label: 'Act', title: 'Activated' },
-  { value: '2', label: 'Adv 1', title: 'Advancement 1' },
-  { value: '3', label: 'Adv 2', title: 'Advancement 2' },
-  { value: '4', label: 'Amp 1', title: 'Amplification 1' },
-  { value: '5', label: 'Amp 2', title: 'Amplification 2' },
+  { value: '1', label: 'Unlock', title: 'Strengthen Mindscape' },
+  { value: '2', label: 'Cap 1', title: 'Increase Level Cap 1' },
+  { value: '3', label: 'Cap 2', title: 'Increase Level Cap 2' },
+  { value: '4', label: 'Attr 1', title: 'Enhance Attribute 1' },
+  { value: '5', label: 'Attr 2', title: 'Enhance Attribute 2' },
 ];
 
 function TitledRow() {

@@ -195,7 +195,7 @@
   cursor: help;
 }
 
-/* Mindscape Core stage row: five abbreviated rungs (Act … Amp 2), one line
+/* Mindscape Core stage row: five abbreviated rungs (Unlock … Attr 2), one line
    from the 280 px desktop card up. Labels never break inside a rung; on the
    narrowest card the row wraps whole rungs instead of spilling text. */
 .mindscape-core-row {

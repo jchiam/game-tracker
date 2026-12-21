@@ -9,7 +9,7 @@ export const P5X_MAX_SKILL_PROGRESS = 2;
 export const P5X_MAX_MINDSCAPE_PROGRESS = 3;
 /** Rung at which Inner Mindscape waits on a Venus Gem. */
 export const P5X_MINDSCAPE_VENUS_GATED = 2;
-/** Mindscape Core stages: 1 Activated … 5 Amplification 2. */
+/** Mindscape Core stages: 1 Strengthen Mindscape … 5 Enhance Attribute 2 (Add Skill not yet tracked). */
 export const P5X_MAX_CORE_PROGRESS = 5;
 /** Weapon level cap. */
 export const P5X_WEAPON_MAX_LEVEL = 80;
