@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change grind-dashboard. Update Purpose after archive.
+Gives a quick daily check across every roster-modality game on a phone or a computer: one page at `/dashboard` showing each game's Grind Brief, loaded per game, with rows that deep-link into the game page.
 
 ## Requirements
 
