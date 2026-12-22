@@ -697,4 +697,41 @@ describe('SpPage Priority view', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
     expect(document.querySelector('.grind-brief')).toBeNull();
   });
+
+  it('opens the Priority view from a ?view=priority link', () => {
+    const entity = makeCharacter('priority-entity', 'Priority Entity');
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: [entity],
+      getFilteredRoster: vi.fn().mockReturnValue([entity]),
+    });
+    vi.mocked(useParties).mockReturnValue({
+      parties: [
+        {
+          id: 'party-1',
+          profileId: 'user-1',
+          name: 'Alpha Team',
+          notes: null,
+          tier: 'S',
+          members: [{ entityId: entity.id, slotIndex: 0 }],
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      isInitialLoad: false,
+      isLoadError: false,
+      retryLoad: vi.fn(),
+      saveParty: vi.fn().mockResolvedValue({ partyId: null }),
+      deleteParty: vi.fn().mockResolvedValue(false),
+      toggleFavoriteParty: vi.fn(),
+      refreshParties: vi.fn().mockResolvedValue(undefined),
+    });
+    renderWithProviders(
+      <SpPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+      { route: '/?view=priority' },
+    );
+
+    expect(screen.getByRole('button', { name: 'Priority' })).toHaveClass('active');
+    expect(screen.getByRole('heading', { level: 2, name: 'S' })).toBeInTheDocument();
+    expect(document.querySelector('.grind-brief')).toBeNull();
+  });
 });

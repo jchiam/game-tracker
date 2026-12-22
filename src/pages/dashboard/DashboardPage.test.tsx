@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Route, Routes, useLocation } from 'react-router';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { renderWithProviders, defaultMockSession } from '@/test/utils';
@@ -95,14 +95,12 @@ describe('DashboardPage', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/hsr?view=priority');
   });
 
-  it('names a game with nothing to farm and keeps a failing game to its own section', async () => {
+  it('names a game with nothing to farm, keeps a failing game to its own section, and retries it', async () => {
     const quiet = dashGame('zzz', 'Zenless Zone Zero', {
       loadRoster: async () => [dashUnit('ellen')],
     });
     const broken = dashGame('ae', 'Arknights: Endfield', {
-      loadParties: async () => {
-        throw new Error('down');
-      },
+      loadParties: vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue([]),
     });
     renderDashboard([hsr, quiet, broken]);
     const zzz = screen.getByRole('region', { name: 'Zenless Zone Zero' });
@@ -111,7 +109,10 @@ describe('DashboardPage', () => {
     expect(await within(ae).findByRole('alert')).toHaveTextContent(
       "Couldn't load Arknights: Endfield.",
     );
-    expect(within(ae).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Honkai Star Rail' })).toBeInTheDocument();
+
+    fireEvent.click(within(ae).getByRole('button', { name: 'Retry' }));
+    expect(await within(ae).findByText('Nothing to farm')).toBeInTheDocument();
+    expect(within(ae).queryByRole('alert')).toBeNull();
   });
 });
