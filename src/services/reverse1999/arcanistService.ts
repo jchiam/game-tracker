@@ -48,6 +48,7 @@ export const loadArcanistsFromDB = svc.load;
 export const readCachedRoster = svc.readCached;
 export const refreshRosterCache = svc.refreshCache;
 export const prefetchRoster = svc.prefetch;
+export const rosterQuery = svc.combined;
 export const insertArcanist = svc.insert;
 export const deleteArcanist = svc.remove;
 export const restoreArcanist = svc.restore;

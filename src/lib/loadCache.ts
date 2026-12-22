@@ -115,6 +115,16 @@ let epoch = 0;
  */
 let settled: string | null | undefined = undefined;
 
+const settleListeners = new Set<(userId: string | null) => void>();
+
+/**
+ * Runs `listener` with the settled user whenever auth settles. A module that
+ * holds a user's rows in memory drops them there when the user changed.
+ */
+export function onSettle(listener: (userId: string | null) => void): void {
+  settleListeners.add(listener);
+}
+
 /** The user auth settled on, or `undefined` while the first check is running. */
 export function settledUser(): string | null | undefined {
   return settled;
@@ -124,6 +134,25 @@ export function settledUser(): string | null | undefined {
 function storable(key: string): boolean {
   if (settled === undefined) return true;
   return settled !== null && key.startsWith(`${PREFIX}${settled}:`);
+}
+
+/** The sign-out epoch now. A combined load notes it when its request starts. */
+export function cacheEpoch(): number {
+  return epoch;
+}
+
+/**
+ * Stores rows a request fetched for `key`, unless the user signed out since
+ * the request started (`startedEpoch`) or auth settled on someone else.
+ * Combined loads (`dashboardLoad`) store each query's rows through it.
+ */
+export function storeRows<R>(
+  key: string,
+  rows: R[],
+  startedAt: number,
+  startedEpoch: number,
+): void {
+  if (startedEpoch === epoch && storable(key)) writeEntry(key, rows, startedAt);
 }
 
 /**
@@ -137,7 +166,7 @@ export function fetchShared<R>(key: string, run: () => Promise<R[]>): Promise<R[
   const startedEpoch = epoch;
   const request = run()
     .then((rows) => {
-      if (startedEpoch === epoch && storable(key)) writeEntry(key, rows, startedAt);
+      storeRows(key, rows, startedAt, startedEpoch);
       return rows;
     })
     .finally(() => {
@@ -157,7 +186,7 @@ export async function refreshEntry<R>(key: string, run: () => Promise<R[]>): Pro
   const startedEpoch = epoch;
   try {
     const rows = await run();
-    if (startedEpoch === epoch && storable(key)) writeEntry(key, rows, startedAt);
+    storeRows(key, rows, startedAt, startedEpoch);
   } catch {
     // Leave the previous entry in place.
   }
@@ -185,6 +214,7 @@ export async function prefetchEntry<R>(key: string, run: () => Promise<R[]>): Pr
  */
 export function settleCache(userId: string | null): void {
   settled = userId;
+  for (const listener of settleListeners) listener(userId);
   if (userId === null) {
     clearAll();
     settled = null;

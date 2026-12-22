@@ -113,6 +113,7 @@ export const loadAgentsFromDB = svc.load;
 export const readCachedRoster = svc.readCached;
 export const refreshRosterCache = svc.refreshCache;
 export const prefetchRoster = svc.prefetch;
+export const rosterQuery = svc.combined;
 export const insertAgent = svc.insert;
 export const deleteAgent = svc.remove;
 export const restoreAgent = svc.restore;

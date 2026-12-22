@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { PartySaveResult, StatPreference } from '@/types';
 import { cacheKey, fetchShared, prefetchEntry, readEntry, refreshEntry } from '@/lib/loadCache';
+import { describeSelect, type QueryDescription } from '@/lib/queryDescription';
 
 const DB_ENABLED = !!import.meta.env.VITE_SUPABASE_URL;
 
@@ -39,6 +40,18 @@ export interface RosterPersistenceConfig<TBase extends { id: string }, TTracked,
 export interface CachedLoad<T> {
   data: T;
   at: number;
+}
+
+/**
+ * One query's part in a combined load (`dashboardLoad`): what to ask the
+ * `load_game_rows` RPC for, where its rows are cached, and how they map.
+ * `key` and `map` are the ones the query's own load uses, so a combined
+ * load and a single load of the same rows give the same result.
+ */
+export interface CombinedQuery<T> {
+  query: QueryDescription;
+  key: (userId: string) => string;
+  map: (rows: any[]) => T;
 }
 
 export interface LoadedRoster<TTracked> {
@@ -178,7 +191,14 @@ export function createRosterPersistence<
     }
   }
 
-  return { load, readCached, refreshCache, prefetch, insert, remove, restore, update };
+  /** This query's part in a combined load (same key and mapping as `load`). */
+  const combined: CombinedQuery<LoadedRoster<TTracked>> = {
+    query: describeSelect(config.table, selectStatement),
+    key: keyFor,
+    map: mapRows,
+  };
+
+  return { load, readCached, refreshCache, prefetch, combined, insert, remove, restore, update };
 }
 
 /**
@@ -331,11 +351,19 @@ export function createPartyPersistence<
     return true;
   }
 
+  /** This query's part in a combined load (same key, order and mapping as `loadParties`). */
+  const combined: CombinedQuery<TParty[]> = {
+    query: { ...describeSelect(config.partiesTable, selectStatement), order_desc: 'created_at' },
+    key: keyFor,
+    map: mapRows,
+  };
+
   return {
     loadParties,
     readCachedParties,
     refreshPartiesCache,
     prefetchParties,
+    combined,
     saveParty,
     deleteParty,
     toggleFavoriteParty,

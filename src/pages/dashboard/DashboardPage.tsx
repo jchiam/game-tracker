@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import { GAMES, type Game } from '@/lib/games';
 import { useGrindDashboard, type DashboardGameState } from '@/hooks/useGrindDashboard';
+import type { DashboardLoader } from '@/services/dashboardLoad';
 import { entityLink, priorityLink } from '@/hooks/useDeepLink';
 import { buildGrindBrief, buildPriority } from '@/utils/buildPriority';
 import { GrindBrief } from '@/components/priority/GrindBrief';
@@ -24,20 +25,25 @@ interface DashboardPageProps {
   signInWithGoogle: (path: string) => void;
   /** Games to show; defaults to every game with a brief source (tests and stories narrow it). */
   games?: readonly Game[];
+  /** The combined load; defaults to the real one (tests and stories replace it). */
+  load?: DashboardLoader;
 }
 
 /**
  * Grind Dashboard (`shared-grind-dashboard`): every roster-modality game's
  * Grind Brief on one page, in `GAMES` order, for a quick daily check on a
  * phone or a computer. Read-only; a row opens the game page on that entity.
+ * The games load with one request, so they fail together and Retry reloads
+ * them all.
  */
 export function DashboardPage({
   session,
   isAuthLoading,
   signInWithGoogle,
   games = BRIEF_GAMES,
+  load,
 }: DashboardPageProps) {
-  const { states, retry, userId } = useGrindDashboard(session, games, isAuthLoading);
+  const { states, retry, userId } = useGrindDashboard(session, games, isAuthLoading, load);
 
   if (isAuthLoading) return <LoadingState label="Checking sign-in…" />;
 
@@ -54,7 +60,7 @@ export function DashboardPage({
               key={game.id}
               game={game}
               state={states[game.id] ?? { status: 'loading' }}
-              onRetry={() => retry(game.id)}
+              onRetry={retry}
             />
           ))}
         </div>

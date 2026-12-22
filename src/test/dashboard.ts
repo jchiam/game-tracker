@@ -4,6 +4,8 @@ import type { BriefSource } from '@/lib/briefSource';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 import { levelGap, scoreGap, type PriorityEntity } from '@/utils/buildPriority';
 import type { Party } from '@/types';
+import { cacheKey } from '@/lib/loadCache';
+import type { DashboardLoader, LoadedGame } from '@/services/dashboardLoad';
 
 /** Minimal tracked entity for Grind Dashboard tests and stories. */
 export interface DashUnit extends PriorityEntity {
@@ -36,7 +38,7 @@ export const dashParty = (name: string, tier: string | null, ids: string[]): Par
   createdAt: '',
 });
 
-/** A roster-modality registry entry whose brief source is the given loaders. */
+/** A roster-modality registry entry with a stub brief source (override any part). */
 export function dashGame(
   id: string,
   name: string,
@@ -44,8 +46,16 @@ export function dashGame(
 ): Game {
   const full: BriefSource<DashUnit> = {
     config: dashConfig,
-    loadRoster: async () => [],
-    loadParties: async () => [],
+    roster: {
+      query: { table: `${id}_units` },
+      key: (u) => cacheKey(u, `${id}_units`, '*'),
+      map: (rows) => rows,
+    },
+    parties: {
+      query: { table: `${id}_parties`, order_desc: 'created_at' },
+      key: (u) => cacheKey(u, `${id}_parties`, '*'),
+      map: (rows) => rows,
+    },
     readCachedRoster: () => null,
     readCachedParties: () => null,
     prefetch: async () => {},
@@ -65,4 +75,16 @@ export function dashGame(
     Page: lazy(async () => ({ default: () => null })),
     brief: async () => full as unknown as BriefSource,
   };
+}
+
+/**
+ * A combined load that answers from fixture rows keyed by game id (the id
+ * given to `dashGame`); a game with no fixture loads empty.
+ */
+export function dashLoader(data: Record<string, Partial<LoadedGame>> = {}): DashboardLoader {
+  return async (_userId, sources) =>
+    sources.map((source) => {
+      const rows = data[source.roster.query.table.replace(/_units$/, '')];
+      return { entities: rows?.entities ?? [], parties: rows?.parties ?? [] };
+    });
 }

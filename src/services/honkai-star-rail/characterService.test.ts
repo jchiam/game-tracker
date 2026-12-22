@@ -166,6 +166,72 @@ describe('characterService', () => {
       });
     });
 
+    it("rosterQuery maps whole rows from the combined load like the select's own rows", async () => {
+      // What the PostgREST select returns: only the selected columns.
+      const selected = {
+        id: 'db-uuid-1',
+        character_id: 'acheron',
+        level: 60,
+        traces_attained: true,
+        is_favorited: true,
+        build_comments: 'Rush CRIT stats',
+        relic_set_id: '101',
+        planar_set_id: '301',
+        light_cone_id: 'lc-1',
+        light_cone_level: 80,
+        light_cone_superimposition: 2,
+        light_cone_preferences: ['lc-1'],
+        use_alt_portrait: false,
+        deleted_at: null,
+        hsr_equipped_relics: [
+          {
+            id: 'relic-1',
+            slot: 'head',
+            set_id: '101',
+            main_stat: 'HP',
+            hsr_relic_substats: [{ stat_type: 'CRIT Rate' }, { stat_type: 'SPD' }],
+          },
+        ],
+        hsr_build_preference_main_stats: [
+          { id: 'pref-1', slot: 'body', stat: 'CRIT Rate', operator_to_next: null, order_index: 0 },
+        ],
+        hsr_build_preference_sub_stats: [
+          { id: 'pref-3', stat: 'SPD', operator_to_next: null, order_index: 1 },
+          { id: 'pref-2', stat: 'CRIT DMG', operator_to_next: '>', order_index: 0 },
+        ],
+      };
+      // What load_game_rows returns: every column of every table, at each level.
+      const whole = {
+        ...selected,
+        profile_id: 'user-1',
+        hsr_equipped_relics: selected.hsr_equipped_relics.map((relic) => ({
+          ...relic,
+          tracked_character_id: selected.id,
+          hsr_relic_substats: relic.hsr_relic_substats.map((sub, i) => ({
+            ...sub,
+            id: `sub-${i}`,
+            relic_id: relic.id,
+          })),
+        })),
+        hsr_build_preference_main_stats: selected.hsr_build_preference_main_stats.map((p) => ({
+          ...p,
+          tracked_character_id: selected.id,
+        })),
+        hsr_build_preference_sub_stats: selected.hsr_build_preference_sub_stats.map((p) => ({
+          ...p,
+          tracked_character_id: selected.id,
+        })),
+      };
+
+      const fromSelect = service.rosterQuery.map([selected]);
+      expect(fromSelect.live[0].relics.head?.subStats).toEqual(['CRIT Rate', 'SPD']);
+      expect(fromSelect.live[0].buildPreferences.subStats.map((p) => p.stat)).toEqual([
+        'CRIT DMG',
+        'SPD',
+      ]);
+      expect(service.rosterQuery.map([whole])).toEqual(fromSelect);
+    });
+
     it('loadCharactersFromDB maps build preferences and comments correctly', async () => {
       const dbRow = {
         id: 'db-uuid-1',

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  cacheEpoch,
   cacheKey,
   clearAll,
   fetchShared,
@@ -7,6 +8,7 @@ import {
   prefetchEntry,
   readEntry,
   refreshEntry,
+  storeRows,
   writeEntry,
   settleCache,
   settledUser,
@@ -203,6 +205,32 @@ describe('loadCache', () => {
       await pending;
       expect(readEntry(KEY)).toBeNull();
       await refreshEntry(KEY, async () => [{ id: 'y' }]);
+      expect(readEntry(KEY)).toBeNull();
+    });
+  });
+
+  describe('storeRows (combined loads)', () => {
+    it('stores rows under the key, stamped with the request start', () => {
+      storeRows(KEY, [{ id: 'a' }], 9_000, cacheEpoch());
+      expect(readEntry(KEY)).toEqual({ at: 9_000, rows: [{ id: 'a' }] });
+    });
+
+    it('never overwrites an entry a newer request stored', () => {
+      writeEntry(KEY, [{ id: 'newer' }], 9_500);
+      storeRows(KEY, [{ id: 'older' }], 9_000, cacheEpoch());
+      expect(readEntry(KEY)?.rows).toEqual([{ id: 'newer' }]);
+    });
+
+    it('stores nothing for a request that started before a sign-out', () => {
+      const startedEpoch = cacheEpoch();
+      settleCache(null);
+      storeRows(KEY, [{ id: 'a' }], 9_000, startedEpoch);
+      expect(readEntry(KEY)).toBeNull();
+    });
+
+    it('stores nothing for a user auth did not settle on', () => {
+      settleCache('someone-else');
+      storeRows(KEY, [{ id: 'a' }], 9_000, cacheEpoch());
       expect(readEntry(KEY)).toBeNull();
     });
   });

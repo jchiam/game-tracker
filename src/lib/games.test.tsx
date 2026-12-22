@@ -88,8 +88,8 @@ describe('GAMES registry', () => {
       async (id, game) => {
         const source = await game.brief!();
         expect(source.config).toBe(await pageConfigs[id]());
-        expect(typeof source.loadRoster).toBe('function');
-        expect(typeof source.loadParties).toBe('function');
+        expect(source.roster.query.table).toMatch(/_tracked_/);
+        expect(source.parties.query.table).toMatch(/_parties$/);
       },
       LAZY_IMPORT_TIMEOUT_OUTER,
     );
