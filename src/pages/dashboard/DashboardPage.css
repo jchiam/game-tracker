@@ -28,6 +28,17 @@
   margin-bottom: 0;
 }
 
+/* The freshness line under a game whose brief is a Load Cache copy. */
+.dashboard-game > .freshness-bar {
+  justify-content: flex-start;
+  margin-top: var(--spacing-xs);
+}
+
+.dashboard-game-quiet > .freshness-bar {
+  flex: 1 1 100%;
+  margin-top: 0;
+}
+
 .dashboard-game-link {
   display: inline-flex;
   align-items: center;

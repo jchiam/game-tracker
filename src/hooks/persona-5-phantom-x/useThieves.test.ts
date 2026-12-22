@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/persona-5-phantom-x/thiefService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadThievesFromDB: vi.fn(),
   insertThief: vi.fn(),
   deleteThief: vi.fn(),

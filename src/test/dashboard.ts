@@ -46,6 +46,9 @@ export function dashGame(
     config: dashConfig,
     loadRoster: async () => [],
     loadParties: async () => [],
+    readCachedRoster: () => null,
+    readCachedParties: () => null,
+    prefetch: async () => {},
     ...source,
   };
   return {

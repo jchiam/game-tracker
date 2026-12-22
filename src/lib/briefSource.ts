@@ -1,6 +1,7 @@
 import type { Party } from '@/types';
 import type { PriorityEntity } from '@/utils/buildPriority';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import type { CachedLoad, LoadedRoster } from '@/services/rosterPersistence';
 
 /**
  * What the Grind Dashboard needs from one roster-modality game (Grind Dashboard
@@ -13,6 +14,26 @@ export interface BriefSource<E extends PriorityEntity = PriorityEntity> {
   /** Live (not soft-deleted) tracked entities. */
   loadRoster: (userId: string) => Promise<E[]>;
   loadParties: (userId: string) => Promise<Party[]>;
+  /** Load Cache copy of the live entities, or null (`shared-load-cache`). */
+  readCachedRoster: (userId: string) => CachedLoad<E[]> | null;
+  /** Load Cache copy of the parties, or null. */
+  readCachedParties: (userId: string) => CachedLoad<Party[]> | null;
+  /** Warms the roster and party caches unless recent; never rejects. */
+  prefetch: (userId: string) => Promise<void>;
+}
+
+/** The live entities of a cached roster load (removed ones never reach a brief). */
+export function cachedLive<E>(cached: CachedLoad<LoadedRoster<E>> | null): CachedLoad<E[]> | null {
+  return cached ? { data: cached.data.live, at: cached.at } : null;
+}
+
+/** Runs a game's roster and party prefetches together. */
+export async function prefetchBoth(
+  prefetchRoster: (userId: string) => Promise<void>,
+  prefetchParties: (userId: string) => Promise<void>,
+  userId: string,
+): Promise<void> {
+  await Promise.all([prefetchRoster(userId), prefetchParties(userId)]);
 }
 
 /**

@@ -215,6 +215,100 @@ describe('useParties', () => {
     });
   });
 
+  describe('Load Cache', () => {
+    const cached = () => ({ data: [party('c1', 'Cached')], at: 1000 });
+
+    it('exposes the cached copy at once, read-only, then the fetched parties', async () => {
+      let resolve!: (p: TestParty[]) => void;
+      loadParties.mockReturnValue(new Promise((r) => (resolve = r)));
+      const { result } = renderHook(() =>
+        useParties(session, { ...config, readCached: () => cached() }),
+      );
+      expect(result.current.isInitialLoad).toBe(false);
+      expect(result.current.parties).toEqual([party('c1', 'Cached')]);
+      expect(result.current.freshness).toEqual({ status: 'cached', updatedAt: 1000 });
+
+      await act(async () => resolve([party('p1')]));
+      expect(result.current.parties).toEqual([party('p1')]);
+      expect(result.current.freshness.status).toBe('fresh');
+    });
+
+    it('keeps the cached copy when the fetch fails, and retries without the loader', async () => {
+      loadParties.mockRejectedValueOnce(new Error('down'));
+      const { result } = renderHook(() =>
+        useParties(session, { ...config, readCached: () => cached() }),
+      );
+      await waitFor(() => expect(result.current.freshness.status).toBe('cached-error'));
+      expect(result.current.isLoadError).toBe(false);
+      expect(result.current.parties).toEqual([party('c1', 'Cached')]);
+
+      loadParties.mockResolvedValueOnce([party('p1')]);
+      act(() => result.current.retryLoad());
+      expect(result.current.isInitialLoad).toBe(false);
+      await waitFor(() => expect(result.current.freshness.status).toBe('fresh'));
+    });
+
+    it('ignores save, delete and favorite toggles while cached', async () => {
+      loadParties.mockReturnValue(new Promise(() => {}));
+      const { result } = renderHook(() =>
+        useParties(session, { ...config, readCached: () => cached() }),
+      );
+      const persist = vi.fn().mockResolvedValue(true);
+      let deleted = true;
+      await act(async () => {
+        await result.current.saveParty({ name: 'x', members: [] });
+        deleted = await result.current.deleteParty('c1');
+        await makeFavoriteToggle(
+          vi.fn(),
+          { current: result.current.parties },
+          persist,
+          result.current.writeGuard,
+        )('c1', true);
+      });
+      expect(saveParty).not.toHaveBeenCalled();
+      expect(deleteParty).not.toHaveBeenCalled();
+      expect(persist).not.toHaveBeenCalled();
+      expect(deleted).toBe(false);
+      expect(result.current.parties).toEqual([party('c1', 'Cached')]);
+    });
+
+    it('refreshes the Load Cache after a delete and a favorite toggle', async () => {
+      loadParties.mockResolvedValue([party('p1'), party('p2')]);
+      const refreshCache = vi.fn().mockResolvedValue(undefined);
+      const { result } = renderHook(() => useParties(session, { ...config, refreshCache }));
+      await waitFor(() => expect(result.current.parties).toHaveLength(2));
+
+      await act(async () => {
+        await result.current.deleteParty('p1');
+      });
+      expect(refreshCache).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await makeFavoriteToggle(
+          vi.fn(),
+          { current: result.current.parties },
+          vi.fn().mockResolvedValue(true),
+          result.current.writeGuard,
+        )('p2', true);
+      });
+      expect(refreshCache).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads and requests nothing until auth settles on the user', () => {
+      const readCached = vi.fn(() => ({ data: [party('p1')], at: Date.now() }));
+      const { result, rerender } = renderHook(
+        ({ s, loading }) => useParties(s, { ...config, readCached }, loading),
+        { initialProps: { s: session as typeof session | null, loading: true } },
+      );
+      expect(readCached).not.toHaveBeenCalled();
+      expect(loadParties).not.toHaveBeenCalled();
+      loadParties.mockReturnValue(new Promise(() => {}));
+      rerender({ s: session, loading: false });
+      expect(result.current.parties).toEqual([party('p1')]);
+      expect(result.current.freshness.status).toBe('cached');
+    });
+  });
+
   describe('makeFavoriteToggle', () => {
     it('applies optimistically and keeps the value on success', async () => {
       loadParties.mockResolvedValue([party('p1')]);

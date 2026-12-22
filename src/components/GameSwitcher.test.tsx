@@ -1,8 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { GameSwitcher } from '@/components/GameSwitcher';
 import { renderWithProviders } from '@/test/utils';
 import { gamesByModality } from '@/lib/modalities';
+
+const { prefetchAll, prefetchGame } = vi.hoisted(() => ({
+  prefetchAll: vi.fn(),
+  prefetchGame: vi.fn(),
+}));
+vi.mock('@/lib/prefetch', () => ({ prefetchAll, prefetchGame }));
 
 describe('GameSwitcher', () => {
   it('renders nothing on the selection page (/)', () => {
@@ -171,5 +177,16 @@ describe('GameSwitcher', () => {
     const { container } = renderWithProviders(<GameSwitcher />, { route: '/honkai-star-rail' });
     const img = container.querySelector('.current-game-icon-img');
     expect(img).toHaveAttribute('src', '/assets/icons/hsr-icon.webp');
+  });
+
+  it('prefetches the game an entry points at on pointer or focus intent', () => {
+    vi.clearAllMocks();
+    renderWithProviders(<GameSwitcher />, { route: '/honkai-star-rail' });
+    fireEvent.click(screen.getByRole('button', { name: /switch tracker/i }));
+    const entry = screen.getByText('Reverse: 1999').closest('a')!;
+    fireEvent.pointerEnter(entry);
+    fireEvent.focus(entry);
+    expect(prefetchGame).toHaveBeenCalledTimes(2);
+    expect(prefetchGame).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'r1999' }));
   });
 });

@@ -1,9 +1,15 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { SelectionPage } from '@/pages/SelectionPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
 import { GAMES } from '@/lib/games';
 import { MODALITIES, gamesByModality } from '@/lib/modalities';
+
+const { prefetchAll, prefetchGame } = vi.hoisted(() => ({
+  prefetchAll: vi.fn(),
+  prefetchGame: vi.fn(),
+}));
+vi.mock('@/lib/prefetch', () => ({ prefetchAll, prefetchGame }));
 
 describe('SelectionPage', () => {
   it('shows loading state when isAuthLoading is true', () => {
@@ -121,5 +127,51 @@ describe('SelectionPage', () => {
     const img = screen.getByAltText('Honkai Star Rail');
     fireEvent.error(img);
     expect(img).toHaveAttribute('src', expect.stringContaining('ui-avatars.com'));
+  });
+
+  describe('prefetch', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('prefetches every game once idle when signed in', () => {
+      vi.clearAllMocks();
+      renderWithProviders(
+        <SelectionPage
+          session={createMockSession()}
+          isAuthLoading={false}
+          signInWithGoogle={vi.fn()}
+        />,
+      );
+      expect(prefetchAll).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(prefetchAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('prefetches nothing signed out, even on card intent', () => {
+      vi.clearAllMocks();
+      renderWithProviders(
+        <SelectionPage session={null} isAuthLoading={false} signInWithGoogle={vi.fn()} />,
+      );
+      vi.runAllTimers();
+      fireEvent.pointerEnter(screen.getByText('Honkai Star Rail').closest('button')!);
+      expect(prefetchAll).not.toHaveBeenCalled();
+      expect(prefetchGame).not.toHaveBeenCalled();
+    });
+
+    it("prefetches a card's game on pointer or focus intent", () => {
+      vi.clearAllMocks();
+      renderWithProviders(
+        <SelectionPage
+          session={createMockSession()}
+          isAuthLoading={false}
+          signInWithGoogle={vi.fn()}
+        />,
+      );
+      const card = screen.getByText('Honkai Star Rail').closest('button')!;
+      fireEvent.pointerEnter(card);
+      fireEvent.focus(card);
+      expect(prefetchGame).toHaveBeenCalledTimes(2);
+      expect(prefetchGame).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'hsr' }));
+    });
   });
 });

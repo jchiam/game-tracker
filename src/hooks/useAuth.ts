@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { type Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { addToast } from '@/utils/toast';
+import { settleCache } from '@/lib/loadCache';
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -11,6 +12,7 @@ export function useAuth() {
     supabase.auth
       .getSession()
       .then(({ data: { session } }) => {
+        settleCache(session?.user?.id ?? null);
         setSession(session);
         setIsAuthLoading(false);
       })
@@ -18,6 +20,7 @@ export function useAuth() {
         // Settle as signed-out rather than loading forever; the auth-state
         // subscription below still signs the user in if a later refresh succeeds.
         console.error(e);
+        settleCache(null);
         setSession(null);
         setIsAuthLoading(false);
         addToast("Couldn't check your sign-in. Please reload.", 'error');
@@ -26,6 +29,10 @@ export function useAuth() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Every auth outcome prunes the Load Cache to the settled user: a
+      // sign-out here or in another tab, a failed refresh, or a session that
+      // settles on nobody or someone else leaves no other user's rows behind.
+      settleCache(session?.user?.id ?? null);
       setSession(session);
       setIsAuthLoading(false);
     });

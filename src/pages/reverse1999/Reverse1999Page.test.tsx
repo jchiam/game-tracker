@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { FRESH } from '@/lib/freshness';
 import { screen, fireEvent, act, within, waitFor } from '@testing-library/react';
 import { Reverse1999Page } from '@/pages/reverse1999/Reverse1999Page';
 import { renderWithProviders, createMockSession } from '@/test/utils';
@@ -52,6 +53,7 @@ const defaultArcanistsHook = {
   isInitialLoad: false,
   isLoadError: false,
   retryLoad: vi.fn(),
+  freshness: FRESH,
   pendingSaveCount: 0,
   addArcanist: vi.fn(),
   removeArcanist: vi.fn(),
@@ -77,7 +79,21 @@ describe('Reverse1999Page', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
+  });
+
+  it('shows a cached copy read-only, with the freshness line', () => {
+    vi.mocked(useArcanists).mockReturnValue({
+      ...defaultArcanistsHook,
+      freshness: { status: 'cached', updatedAt: Date.now() - 60_000 },
+    });
+    renderWithProviders(
+      <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    expect(screen.queryByText(/loading your roster/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.freshness-bar')).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
   });
 
   it('renders the page title', () => {
@@ -892,6 +908,7 @@ describe('Reverse1999Page error surfaces and party load wiring', () => {
     deleteParty: vi.fn().mockResolvedValue(false),
     toggleFavoriteParty: vi.fn(),
     refreshParties: vi.fn().mockResolvedValue(undefined),
+    freshness: FRESH,
   };
 
   it('roster Retry retries both the roster and the parties load', () => {
@@ -981,6 +998,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1030,6 +1048,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1065,6 +1084,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1100,6 +1120,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1136,6 +1157,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1173,6 +1195,7 @@ describe('Reverse1999Page Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <Reverse1999Page session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,

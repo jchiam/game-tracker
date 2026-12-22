@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { combineFreshness } from '@/lib/freshness';
 import { useCombatants } from '@/hooks/chaos-zero-nightmare/useCombatants';
 import { useParties } from '@/hooks/chaos-zero-nightmare/useParties';
 import { useRosterView, type RosterFilterEntry } from '@/hooks/useRosterView';
@@ -126,6 +127,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCombatant,
     removeCombatant,
@@ -146,10 +148,11 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     isInitialLoad: isPartiesInitialLoad,
     isLoadError: isPartiesLoadError,
     retryLoad: retryParties,
+    freshness: partiesFreshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,
-  } = useParties(session);
+  } = useParties(session, isAuthLoading);
 
   // Roster Retry recovers both data sets after a shared outage; the parties
   // tab's own Retry (passed below) touches only parties.
@@ -298,6 +301,8 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={combineFreshness(freshness, partiesFreshness)}
+      onRefreshRetry={retryAll}
     >
       {editingFragment && editingCombatant && (
         <FragmentEditorModal

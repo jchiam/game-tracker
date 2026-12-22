@@ -8,6 +8,7 @@ import { GrindBrief } from '@/components/priority/GrindBrief';
 import { AuthGate } from '@/components/AuthGate';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
+import { FreshnessBar } from '@/components/FreshnessBar';
 import './DashboardPage.css';
 
 /** Route of the Grind Dashboard; signing in from it returns here. */
@@ -36,7 +37,7 @@ export function DashboardPage({
   signInWithGoogle,
   games = BRIEF_GAMES,
 }: DashboardPageProps) {
-  const { states, retry } = useGrindDashboard(session, games);
+  const { states, retry, userId } = useGrindDashboard(session, games, isAuthLoading);
 
   if (isAuthLoading) return <LoadingState label="Checking sign-in…" />;
 
@@ -46,7 +47,7 @@ export function DashboardPage({
         <h1 className="dashboard-title">Dashboard</h1>
         <p className="dashboard-subtitle">Who to farm for next, across every game.</p>
       </header>
-      {session ? (
+      {userId ? (
         <div className="dashboard-games">
           {games.map((game) => (
             <DashboardGame
@@ -79,19 +80,28 @@ function DashboardGame({ game, state, onRetry }: DashboardGameProps) {
     </Link>
   );
 
+  // Shown only while the game is not fresh, so a fresh section keeps its spacing.
+  const freshnessLine = state.status === 'ready' && state.freshness.status !== 'fresh' && (
+    <FreshnessBar freshness={state.freshness} onRetry={onRetry} />
+  );
+
   if (state.status === 'ready') {
     const { source, entities, parties } = state;
     if (buildGrindBrief(buildPriority(parties, entities, source.config.rules)).length > 0) {
       return (
         <div className="dashboard-game">
-          <GrindBrief
-            title={heading}
-            config={source.config}
-            parties={parties}
-            entities={entities}
-            onOpenEntity={(entity) => navigate(entityLink(game.path, entity.id))}
-            onOpenPriority={() => navigate(priorityLink(game.path))}
-          />
+          {/* A cached copy's rows wait for fresh data before they navigate. */}
+          <div className="dashboard-brief" inert={state.freshness.status !== 'fresh'}>
+            <GrindBrief
+              title={heading}
+              config={source.config}
+              parties={parties}
+              entities={entities}
+              onOpenEntity={(entity) => navigate(entityLink(game.path, entity.id))}
+              onOpenPriority={() => navigate(priorityLink(game.path))}
+            />
+          </div>
+          {freshnessLine}
         </div>
       );
     }
@@ -105,6 +115,7 @@ function DashboardGame({ game, state, onRetry }: DashboardGameProps) {
         <ErrorState message={`Couldn't load ${game.name}.`} onRetry={onRetry} />
       )}
       {state.status === 'ready' && <p className="dashboard-idle">Nothing to farm</p>}
+      {freshnessLine}
     </section>
   );
 }

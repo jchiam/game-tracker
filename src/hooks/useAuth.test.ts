@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll, beforeAll, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { cacheKey, readEntry, writeEntry } from '@/lib/loadCache';
 import { useAuth } from '@/hooks/useAuth';
 import * as supabaseModule from '@/lib/supabase';
 import type { Session, AuthChangeEvent } from '@supabase/supabase-js';
@@ -238,6 +239,56 @@ describe('useAuth', () => {
       await result.current.signOut();
 
       expect(mockSignOut).toHaveBeenCalledTimes(1);
+    });
+  });
+  describe('Load Cache', () => {
+    function listen() {
+      let callback!: (event: AuthChangeEvent, session: Session | null) => void;
+      mockOnAuthStateChange.mockImplementation((cb) => {
+        callback = cb as typeof callback;
+        return mockSubscription();
+      });
+      renderHook(() => useAuth());
+      return (event: AuthChangeEvent, session: Session | null) =>
+        act(() => callback(event, session));
+    }
+
+    const mine = () => cacheKey(mockSession.user.id, 'hsr_parties', 'id');
+    const theirs = cacheKey('someone-else', 'hsr_parties', 'id');
+
+    it('clears every cached copy on SIGNED_OUT', () => {
+      const emit = listen();
+      writeEntry(mine(), [{ id: 'p' }], Date.now());
+      localStorage.setItem('unrelated', 'keep');
+      emit('SIGNED_OUT', null);
+      expect(readEntry(mine())).toBeNull();
+      expect(localStorage.getItem('unrelated')).toBe('keep');
+      localStorage.removeItem('unrelated');
+    });
+
+    it("keeps the settled user's copy and drops anyone else's on other events", () => {
+      const emit = listen();
+      writeEntry(mine(), [{ id: 'p' }], Date.now());
+      writeEntry(theirs, [{ id: 'q' }], Date.now());
+      emit('TOKEN_REFRESHED', mockSession);
+      emit('SIGNED_IN', mockSession);
+      expect(readEntry(mine())).not.toBeNull();
+      expect(readEntry(theirs)).toBeNull();
+    });
+
+    it('clears every cached copy when the first check settles signed out', async () => {
+      writeEntry(mine(), [{ id: 'p' }], Date.now());
+      const { result } = renderHook(() => useAuth());
+      await waitFor(() => expect(result.current.isAuthLoading).toBe(false));
+      expect(readEntry(mine())).toBeNull();
+    });
+
+    it('clears every cached copy when the sign-in check fails', async () => {
+      mockGetSession.mockRejectedValue(new Error('Auth server down'));
+      writeEntry(mine(), [{ id: 'p' }], Date.now());
+      const { result } = renderHook(() => useAuth());
+      await waitFor(() => expect(result.current.isAuthLoading).toBe(false));
+      expect(readEntry(mine())).toBeNull();
     });
   });
 });

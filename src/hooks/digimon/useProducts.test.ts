@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/digimon/productService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadProductsFromDB: vi.fn(),
   insertProduct: vi.fn(),
   deleteProduct: vi.fn(),

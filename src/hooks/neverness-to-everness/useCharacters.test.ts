@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/neverness-to-everness/characterService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),

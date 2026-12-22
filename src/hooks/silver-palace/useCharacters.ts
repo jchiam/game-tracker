@@ -8,6 +8,8 @@ import {
   deleteCharacter,
   restoreCharacter,
   updateCharacter,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/silver-palace/characterService';
 import { useRoster } from '@/hooks/useRoster';
 import {
@@ -57,6 +59,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addEntity: addCharacter,
     removeEntity: removeCharacter,
@@ -66,6 +69,8 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<SpCharacter, SpTrackedCharacter, SpCharacterPatch>(session, isAuthLoading, {
     allEntities: ALL_SP_CHARACTERS,
     loadFromDB: loadCharactersFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertCharacter,
     deleteEntity: deleteCharacter,
     restoreEntity: restoreCharacter,
@@ -140,6 +145,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,

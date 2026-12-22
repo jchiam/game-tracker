@@ -9,6 +9,8 @@ import {
   deleteOperator,
   restoreOperator,
   updateOperator,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/arknights-endfield/operatorService';
 import { useRoster } from '@/hooks/useRoster';
 
@@ -33,6 +35,7 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addEntity: addOperator,
     removeEntity: removeOperator,
@@ -42,6 +45,8 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<AeOperator, AeTrackedOperator, AeOperatorPatch>(session, isAuthLoading, {
     allEntities: ALL_OPERATORS,
     loadFromDB: loadOperatorsFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertOperator,
     deleteEntity: deleteOperator,
     restoreEntity: restoreOperator,
@@ -86,6 +91,7 @@ export function useOperators(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addOperator,
     removeOperator,

@@ -6,6 +6,8 @@ import type { HsrTrackedCharacter } from '@/types';
 import * as toastUtils from '@/utils/toast';
 
 vi.mock('@/services/honkai-star-rail/characterService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),
@@ -164,8 +166,8 @@ describe('useCharacters', () => {
       expect(result.current.trackedCharacters).toHaveLength(0);
     });
 
-    it('does not load while auth is still loading', () => {
-      renderHook(() => useCharacters(mockSession, true));
+    it('does not load while auth is still loading and no session is persisted', () => {
+      renderHook(() => useCharacters(null, true));
       expect(mockLoadCharactersFromDB).not.toHaveBeenCalled();
     });
 

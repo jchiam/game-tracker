@@ -10,6 +10,8 @@ import {
   updateProduct,
   upsertVariant,
   deleteVariant,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/digimon/productService';
 import { useRoster } from '@/hooks/useRoster';
 import { addToast } from '@/utils/toast';
@@ -48,6 +50,7 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     queueAction,
     addEntity: addProduct,
@@ -57,6 +60,8 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<DgmProduct, DgmTrackedProduct, DgmProductPatch>(session, isAuthLoading, {
     allEntities: ALL_PRODUCTS,
     loadFromDB: loadProductsFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertProduct,
     deleteEntity: deleteProduct,
     restoreEntity: restoreProduct,
@@ -151,6 +156,7 @@ export function useProducts(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addProduct,
     removeProduct,

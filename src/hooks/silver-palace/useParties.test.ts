@@ -3,6 +3,8 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/silver-palace/partyService', () => ({
+  readCachedParties: vi.fn(() => null),
+  refreshPartiesCache: vi.fn(() => Promise.resolve()),
   loadParties: vi.fn(),
   saveParty: vi.fn(),
   deleteParty: vi.fn(),

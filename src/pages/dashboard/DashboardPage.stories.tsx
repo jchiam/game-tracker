@@ -60,3 +60,24 @@ export const Phone: Story = {
 };
 
 export const SignedOut: Story = { args: { session: null } };
+
+const cachedAt = Date.now() - 3 * 60_000;
+const cachedBusy = dashGame('hsr', 'Honkai Star Rail', {
+  readCachedRoster: () => ({
+    data: [dashUnit('kafka', { level: 70, score: 50 }), dashUnit('march', { level: 20 })],
+    at: cachedAt,
+  }),
+  readCachedParties: () => ({ data: [dashParty('Abyss', 'S+', ['kafka', 'march'])], at: cachedAt }),
+  loadRoster: () => new Promise(() => {}),
+});
+const cachedBroken = dashGame('ae', 'Arknights: Endfield', {
+  readCachedRoster: () => ({ data: [dashUnit('perlica', { level: 40 })], at: cachedAt }),
+  readCachedParties: () => ({ data: [dashParty('Squad', 'A', ['perlica'])], at: cachedAt }),
+  loadParties: () => Promise.reject(new Error('down')),
+});
+
+/**
+ * Load Cache copies on screen (`shared-load-cache`): one still refreshing, one
+ * whose refresh failed. Both are read-only until fresh rows arrive.
+ */
+export const Cached: Story = { args: { games: [cachedBusy, cachedBroken] } };

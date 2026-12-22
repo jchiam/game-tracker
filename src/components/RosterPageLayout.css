@@ -259,3 +259,9 @@
   border-radius: 0;
   animation: none;
 }
+
+/* Wraps the brief and the active view so a Load Cache copy can be made inert
+   (read-only until fresh) without adding a box to the page layout. */
+.read-only-region {
+  display: contents;
+}

@@ -16,6 +16,8 @@ import { ErrorState } from '@/components/ErrorState';
 import { LoadingState } from '@/components/LoadingState';
 import { Modal } from '@/components/Modal';
 import { SavingToast } from '@/components/SavingToast';
+import { FreshnessBar } from '@/components/FreshnessBar';
+import { FRESH, type Freshness } from '@/lib/freshness';
 import './RosterPageLayout.css';
 
 type RenderableChip = RosterViewFilterChip;
@@ -141,6 +143,14 @@ export interface RosterPageLayoutProps<E extends PriorityEntity> {
   thirdViewLabel?: string;
   thirdView?: ReactNode;
   pendingSaveCount: number;
+  /**
+   * Freshness of the roster and parties on screen (`combineFreshness`). While a
+   * Load Cache copy is shown, its content is inert (read-only) and the header
+   * shows the freshness line. Defaults to fresh.
+   */
+  freshness?: Freshness;
+  /** Retry from the freshness line after a failed refresh. */
+  onRefreshRetry?: () => void;
   /** Extra overlays the page owns — add modal, equipment editor modal, etc. */
   children?: ReactNode;
 }
@@ -182,8 +192,15 @@ export function RosterPageLayout<E extends PriorityEntity>({
   thirdViewLabel,
   thirdView,
   pendingSaveCount,
+  freshness = FRESH,
+  onRefreshRetry = onRetry,
   children,
 }: RosterPageLayoutProps<E>) {
+  // A cached copy (shown only for a session auth confirmed) is read-only until
+  // fresh data replaces it (`shared-load-cache`).
+  const showingCached = freshness.status !== 'fresh';
+  const signedIn = !!session;
+  const authLoading = isAuthLoading;
   const editor = filters?.editor;
   const glance = tileConfig?.glance;
   const isCompact = cardView.isCompact && glance !== undefined;
@@ -206,8 +223,8 @@ export function RosterPageLayout<E extends PriorityEntity>({
   // empty roster, a search term, or an active filter hides it.
   const showBrief =
     view === 'roster' &&
-    !!session &&
-    !isAuthLoading &&
+    signedIn &&
+    !authLoading &&
     !isInitialLoad &&
     !isLoadError &&
     hasTracked &&
@@ -242,8 +259,10 @@ export function RosterPageLayout<E extends PriorityEntity>({
           )}
         </div>
 
-        {view === 'roster' && session && (
-          <div className="roster-toolbar">
+        {signedIn && <FreshnessBar freshness={freshness} onRetry={onRefreshRetry} />}
+
+        {view === 'roster' && signedIn && (
+          <div className="roster-toolbar" inert={showingCached}>
             <div className="roster-controls">
               {hasTracked && (
                 <>
@@ -324,57 +343,59 @@ export function RosterPageLayout<E extends PriorityEntity>({
         )}
       </header>
 
-      {showBrief && brief}
+      <div className="read-only-region" inert={showingCached}>
+        {showBrief && brief}
 
-      {view === 'roster' ? (
-        <section className={`roster-grid${isCompact ? ' is-compact' : ''}`}>
-          {isAuthLoading ? (
-            <LoadingState label="Checking sign-in…" />
-          ) : isInitialLoad && session ? (
-            <LoadingState label="Loading your roster…" />
-          ) : isLoadError ? (
-            <ErrorState message="Couldn't load your roster." onRetry={onRetry} />
-          ) : !session ? (
-            <AuthGate onSignIn={onSignIn} />
-          ) : !hasTracked ? (
-            <div className="empty-state">
-              <p>{emptyMessage}</p>
-            </div>
-          ) : !hasMatches ? (
-            <div className="empty-state">
-              <p>{noMatchMessage}</p>
-            </div>
-          ) : isCompact ? (
-            cardView.entities.map((entity) => {
-              const shell = cardView.cardProps(entity.id);
-              return (
-                <RosterTile
-                  key={entity.id}
-                  ref={(node) => {
-                    if (node) tileRefs.current.set(entity.id, node);
-                    else tileRefs.current.delete(entity.id);
-                  }}
-                  name={entity.name}
-                  imageUrl={tileConfig!.resolveImage(entity)}
-                  level={glance!.level(entity)}
-                  ladder={resolveGlance(entity, tileConfig!.rules, glance!.order)}
-                  score={glance!.score?.(entity)}
-                  heldReason={shell.heldReason}
-                  isExiting={shell.isExiting}
-                  onExitEnd={shell.onExitEnd}
-                  onOpen={() => cardView.openSheet(entity.id)}
-                />
-              );
-            })
-          ) : (
-            cardView.entities.map((entity) => renderCard(entity, cardView.cardProps(entity.id)))
-          )}
-        </section>
-      ) : view === 'third' && hasThirdView ? (
-        thirdView
-      ) : (
-        secondView
-      )}
+        {view === 'roster' ? (
+          <section className={`roster-grid${isCompact ? ' is-compact' : ''}`}>
+            {authLoading ? (
+              <LoadingState label="Checking sign-in…" />
+            ) : isInitialLoad && signedIn ? (
+              <LoadingState label="Loading your roster…" />
+            ) : isLoadError ? (
+              <ErrorState message="Couldn't load your roster." onRetry={onRetry} />
+            ) : !signedIn ? (
+              <AuthGate onSignIn={onSignIn} />
+            ) : !hasTracked ? (
+              <div className="empty-state">
+                <p>{emptyMessage}</p>
+              </div>
+            ) : !hasMatches ? (
+              <div className="empty-state">
+                <p>{noMatchMessage}</p>
+              </div>
+            ) : isCompact ? (
+              cardView.entities.map((entity) => {
+                const shell = cardView.cardProps(entity.id);
+                return (
+                  <RosterTile
+                    key={entity.id}
+                    ref={(node) => {
+                      if (node) tileRefs.current.set(entity.id, node);
+                      else tileRefs.current.delete(entity.id);
+                    }}
+                    name={entity.name}
+                    imageUrl={tileConfig!.resolveImage(entity)}
+                    level={glance!.level(entity)}
+                    ladder={resolveGlance(entity, tileConfig!.rules, glance!.order)}
+                    score={glance!.score?.(entity)}
+                    heldReason={shell.heldReason}
+                    isExiting={shell.isExiting}
+                    onExitEnd={shell.onExitEnd}
+                    onOpen={() => cardView.openSheet(entity.id)}
+                  />
+                );
+              })
+            ) : (
+              cardView.entities.map((entity) => renderCard(entity, cardView.cardProps(entity.id)))
+            )}
+          </section>
+        ) : view === 'third' && hasThirdView ? (
+          thirdView
+        ) : (
+          secondView
+        )}
+      </div>
 
       <SavingToast visible={pendingSaveCount > 0} />
       {filters && editor && (

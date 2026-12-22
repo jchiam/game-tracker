@@ -24,6 +24,7 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addProduct,
     removeProduct,
@@ -129,6 +130,7 @@ export function DigimonPage({ session, isAuthLoading, onSignIn }: DigimonPagePro
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={freshness}
     >
       {isAddModalOpen && (
         <AddProductModal

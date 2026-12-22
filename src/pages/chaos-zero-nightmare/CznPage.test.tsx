@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { FRESH } from '@/lib/freshness';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CznPage } from './CznPage';
@@ -73,6 +74,7 @@ const defaultCombatantsHook = {
   isInitialLoad: false,
   isLoadError: false,
   retryLoad: vi.fn(),
+  freshness: FRESH,
   pendingSaveCount: 0,
   addCombatant: vi.fn(),
   removeCombatant: vi.fn(),
@@ -97,6 +99,7 @@ const defaultPartiesHook = {
   deleteParty: vi.fn().mockResolvedValue(true),
   toggleFavoriteParty: vi.fn(),
   refreshParties: vi.fn(),
+  freshness: FRESH,
 };
 
 describe('CznPage', () => {
@@ -104,6 +107,19 @@ describe('CznPage', () => {
     vi.clearAllMocks();
     vi.mocked(useCombatants).mockReturnValue(defaultCombatantsHook);
     vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
+  });
+
+  it('shows a cached copy read-only, with the freshness line', () => {
+    vi.mocked(useCombatants).mockReturnValue({
+      ...defaultCombatantsHook,
+      freshness: { status: 'cached', updatedAt: Date.now() - 60_000 },
+    });
+    renderWithProviders(
+      <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    expect(screen.queryByText(/loading your roster/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.freshness-bar')).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
   });
 
   it('shows sign-in check while auth is loading', () => {
@@ -643,6 +659,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -692,6 +709,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -727,6 +745,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -762,6 +781,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -798,6 +818,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -835,6 +856,7 @@ describe('CznPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <CznPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,

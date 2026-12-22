@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { PartySaveResult, StatPreference } from '@/types';
+import { cacheKey, fetchShared, prefetchEntry, readEntry, refreshEntry } from '@/lib/loadCache';
 
 const DB_ENABLED = !!import.meta.env.VITE_SUPABASE_URL;
 
@@ -34,6 +35,12 @@ export interface RosterPersistenceConfig<TBase extends { id: string }, TTracked,
  * removed (soft-deleted) ones with their full build, kept so a re-add or an
  * Undo restores them without another fetch.
  */
+/** A Load Cache copy, mapped, with when it was loaded (epoch ms). */
+export interface CachedLoad<T> {
+  data: T;
+  at: number;
+}
+
 export interface LoadedRoster<TTracked> {
   live: TTracked[];
   removed: TTracked[];
@@ -50,14 +57,10 @@ export function createRosterPersistence<
     ? `${ownSelect}, ${config.extras.selectFragment}`
     : ownSelect;
 
-  /**
-   * Every row for the profile, live and removed, in one query: a removed row
-   * keeps its children, so it is built exactly like a live one.
-   */
-  async function load(userId: string): Promise<LoadedRoster<TTracked>> {
-    const roster: LoadedRoster<TTracked> = { live: [], removed: [] };
-    if (!DB_ENABLED || !import.meta.env.VITE_SUPABASE_ANON_KEY) return roster;
+  const enabled = () => DB_ENABLED && !!import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const keyFor = (userId: string) => cacheKey(userId, config.table, selectStatement);
 
+  async function selectRows(userId: string): Promise<any[]> {
     const { data, error } = await supabase
       .from(config.table)
       .select(selectStatement)
@@ -67,8 +70,12 @@ export function createRosterPersistence<
       console.error('DB Load Failed:', error);
       throw error;
     }
+    return (data ?? []) as any[];
+  }
 
-    for (const row of (data ?? []) as any[]) {
+  function mapRows(rows: any[]): LoadedRoster<TTracked> {
+    const roster: LoadedRoster<TTracked> = { live: [], removed: [] };
+    for (const row of rows) {
       const base = config.catalog.find((entry) => entry.id === row[config.entityIdColumn]);
       if (!base) continue;
       const tracked = config.fromRow(row, base);
@@ -76,6 +83,44 @@ export function createRosterPersistence<
       (row.deleted_at ? roster.removed : roster.live).push(entity);
     }
     return roster;
+  }
+
+  /**
+   * Every row for the profile, live and removed, in one query: a removed row
+   * keeps its children, so it is built exactly like a live one. Overlapping
+   * loads share the request, and the raw rows are stored in the Load Cache.
+   */
+  async function load(userId: string): Promise<LoadedRoster<TTracked>> {
+    if (!enabled()) return { live: [], removed: [] };
+    return mapRows(await fetchShared(keyFor(userId), () => selectRows(userId)));
+  }
+
+  /**
+   * The Load Cache copy, mapped exactly like a fresh load (so catalog changes
+   * since it was stored apply), with the time it was loaded. Null when nothing
+   * is cached or the copy cannot be mapped.
+   */
+  function readCached(userId: string): CachedLoad<LoadedRoster<TTracked>> | null {
+    if (!enabled()) return null;
+    const entry = readEntry(keyFor(userId));
+    if (!entry) return null;
+    try {
+      return { data: mapRows(entry.rows), at: entry.at };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Refetches into the Load Cache only, after a write (never throws). */
+  function refreshCache(userId: string): Promise<void> {
+    if (!enabled()) return Promise.resolve();
+    return refreshEntry(keyFor(userId), () => selectRows(userId));
+  }
+
+  /** Warms the Load Cache unless its copy is recent (never throws). */
+  function prefetch(userId: string): Promise<void> {
+    if (!enabled()) return Promise.resolve();
+    return prefetchEntry(keyFor(userId), () => selectRows(userId));
   }
 
   // The user_profiles row the FK needs is provisioned by the on_auth_user_created
@@ -133,7 +178,7 @@ export function createRosterPersistence<
     }
   }
 
-  return { load, insert, remove, restore, update };
+  return { load, readCached, refreshCache, prefetch, insert, remove, restore, update };
 }
 
 /**
@@ -176,9 +221,9 @@ export function createPartyPersistence<
     config.extraSelect ? `, ${config.extraSelect}` : ''
   }, ${config.membersTable} ( * )`;
 
-  async function loadParties(userId: string): Promise<TParty[]> {
-    if (!DB_ENABLED) return [];
+  const keyFor = (userId: string) => cacheKey(userId, config.partiesTable, selectStatement);
 
+  async function selectRows(userId: string): Promise<any[]> {
     const { data, error } = await supabase
       .from(config.partiesTable)
       .select(selectStatement)
@@ -189,18 +234,51 @@ export function createPartyPersistence<
       console.error('Party Load Failed:', error);
       throw error;
     }
+    return (data ?? []) as any[];
+  }
 
-    return (data ?? []).map((row: any) => ({
+  function mapRows(rows: any[]): TParty[] {
+    return rows.map((row: any) => ({
       id: row.id,
       profileId: row.profile_id,
       name: row.name,
       notes: row.notes,
       createdAt: row.created_at,
       ...(config.extraFromRow ? config.extraFromRow(row) : {}),
-      members: (row[config.membersTable] ?? [])
+      members: [...(row[config.membersTable] ?? [])]
         .sort((a: any, b: any) => a.slot_index - b.slot_index)
         .map(config.memberFromRow),
     })) as unknown as TParty[];
+  }
+
+  /** Overlapping loads share the request; the raw rows go to the Load Cache. */
+  async function loadParties(userId: string): Promise<TParty[]> {
+    if (!DB_ENABLED) return [];
+    return mapRows(await fetchShared(keyFor(userId), () => selectRows(userId)));
+  }
+
+  /** The Load Cache copy, mapped like a fresh load. Null when absent or unmappable. */
+  function readCachedParties(userId: string): CachedLoad<TParty[]> | null {
+    if (!DB_ENABLED) return null;
+    const entry = readEntry(keyFor(userId));
+    if (!entry) return null;
+    try {
+      return { data: mapRows(entry.rows), at: entry.at };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Refetches into the Load Cache only, after a write (never throws). */
+  function refreshPartiesCache(userId: string): Promise<void> {
+    if (!DB_ENABLED) return Promise.resolve();
+    return refreshEntry(keyFor(userId), () => selectRows(userId));
+  }
+
+  /** Warms the Load Cache unless its copy is recent (never throws). */
+  function prefetchParties(userId: string): Promise<void> {
+    if (!DB_ENABLED) return Promise.resolve();
+    return prefetchEntry(keyFor(userId), () => selectRows(userId));
   }
 
   async function saveParty(
@@ -253,7 +331,15 @@ export function createPartyPersistence<
     return true;
   }
 
-  return { loadParties, saveParty, deleteParty, toggleFavoriteParty };
+  return {
+    loadParties,
+    readCachedParties,
+    refreshPartiesCache,
+    prefetchParties,
+    saveParty,
+    deleteParty,
+    toggleFavoriteParty,
+  };
 }
 
 /**

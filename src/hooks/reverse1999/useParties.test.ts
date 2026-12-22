@@ -5,6 +5,8 @@ import type { Session } from '@supabase/supabase-js';
 import type { Party, PartySaveResult } from '@/types';
 
 vi.mock('@/services/reverse1999/partyService', () => ({
+  readCachedParties: vi.fn(() => null),
+  refreshPartiesCache: vi.fn(() => Promise.resolve()),
   loadParties: vi.fn(),
   saveParty: vi.fn(),
   deleteParty: vi.fn(),

@@ -27,6 +27,17 @@ describe('brief sources', () => {
     15_000,
   );
 
+  it.each(GAMES.filter((g) => g.brief).map((game) => [game.id, game] as const))(
+    '%s exposes Load Cache readers and a prefetch',
+    async (_id, game) => {
+      const source = await game.brief!();
+      expect(source.readCachedRoster('user')).toBeNull();
+      expect(source.readCachedParties('user')).toBeNull();
+      await expect(source.prefetch('user')).resolves.toBeUndefined();
+    },
+    15_000,
+  );
+
   it('the registry imports no game code statically', () => {
     // Game pages and brief sources load through import() thunks only, so the
     // eagerly loaded registry pulls in no catalog, service, or Priority config.

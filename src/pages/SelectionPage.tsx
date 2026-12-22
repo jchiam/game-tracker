@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import type { Session } from '@supabase/supabase-js';
 import { gamesByModality } from '@/lib/modalities';
 import { LoadingState } from '@/components/LoadingState';
+import { prefetchAll, prefetchGame } from '@/lib/prefetch';
 import './SelectionPage.css';
 
 interface SelectionPageProps {
@@ -12,6 +14,19 @@ interface SelectionPageProps {
 
 export function SelectionPage({ session, isAuthLoading, signInWithGoogle }: SelectionPageProps) {
   const navigate = useNavigate();
+  const signedIn = !!session;
+
+  // Signed in, the next stop is a game or the dashboard: warm the Load Cache
+  // for every game once the browser is idle (`shared-load-cache`).
+  useEffect(() => {
+    if (!signedIn) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(() => prefetchAll());
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(() => prefetchAll(), 1000);
+    return () => window.clearTimeout(timer);
+  }, [signedIn]);
 
   const handleGameSelect = (path: string) => {
     if (!session) {
@@ -46,6 +61,8 @@ export function SelectionPage({ session, isAuthLoading, signInWithGoogle }: Sele
               <button
                 key={game.id}
                 onClick={() => handleGameSelect(game.path)}
+                onPointerEnter={() => session && prefetchGame(game)}
+                onFocus={() => session && prefetchGame(game)}
                 className="selection-card"
               >
                 <div className={`selection-card-header ${game.bgClass}`}>

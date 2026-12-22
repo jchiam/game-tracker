@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { combineFreshness } from '@/lib/freshness';
 import { useOperators } from '@/hooks/arknights-endfield/useOperators';
 import { useParties } from '@/hooks/arknights-endfield/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
@@ -31,6 +32,7 @@ export function ArknightsEndfieldPage({
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addOperator,
     removeOperator,
@@ -48,10 +50,11 @@ export function ArknightsEndfieldPage({
     isInitialLoad: isPartiesInitialLoad,
     isLoadError: isPartiesLoadError,
     retryLoad: retryParties,
+    freshness: partiesFreshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,
-  } = useParties(session);
+  } = useParties(session, isAuthLoading);
 
   // Roster Retry recovers both data sets after a shared outage; the parties
   // tab's own Retry (passed below) touches only parties.
@@ -186,6 +189,8 @@ export function ArknightsEndfieldPage({
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={combineFreshness(freshness, partiesFreshness)}
+      onRefreshRetry={retryAll}
     >
       {isAddModalOpen && session && (
         <AddOperatorModal

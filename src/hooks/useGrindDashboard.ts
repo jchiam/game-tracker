@@ -4,23 +4,51 @@ import type { Party } from '@/types';
 import type { Game } from '@/lib/games';
 import type { BriefSource } from '@/lib/briefSource';
 import type { PriorityEntity } from '@/utils/buildPriority';
+import { useLoadUserId } from '@/hooks/useLoadUserId';
+import { FRESH, type Freshness } from '@/lib/freshness';
 
 /** One game's load state on the Grind Dashboard. */
 export type DashboardGameState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; source: BriefSource; entities: PriorityEntity[]; parties: Party[] };
+  | {
+      status: 'ready';
+      source: BriefSource;
+      entities: PriorityEntity[];
+      parties: Party[];
+      /** Anything but fresh: a Load Cache copy, read-only until its refetch lands. */
+      freshness: Freshness;
+    };
+
+/** Where a ready game's rows came from (`freshness` is derived from it). */
+type Origin = { kind: 'network' } | { kind: 'cache'; at: number; failed: boolean };
+
+type StoredState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | {
+      status: 'ready';
+      source: BriefSource;
+      entities: PriorityEntity[];
+      parties: Party[];
+      origin: Origin;
+    };
 
 /**
  * Grind Dashboard data (`shared-grind-dashboard`): for every game with a
- * `brief` source, loads the source, then the user's live roster and parties in
- * parallel. Games load and fail independently; `retry(gameId)` reloads one.
- * Signed out, nothing is requested and the map stays empty. Read-only: no
- * pending saves, no toasts.
+ * `brief` source, loads the source, paints its Load Cache copy when both the
+ * roster and the parties are cached, then refetches the user's live roster
+ * and parties in parallel. Games load and fail independently; `retry(gameId)`
+ * reloads one, keeping a cached copy on screen. Nothing is read or requested
+ * until auth settles on a user (`userId`); signed out, the map stays empty. Read-only: no pending saves, no toasts.
  */
-export function useGrindDashboard(session: Session | null, games: readonly Game[]) {
-  const userId = session?.user?.id ?? null;
-  const [states, setStates] = useState<Record<string, DashboardGameState>>({});
+export function useGrindDashboard(
+  session: Session | null,
+  games: readonly Game[],
+  isAuthLoading = false,
+) {
+  const userId = useLoadUserId(session, isAuthLoading);
+  const [states, setStates] = useState<Record<string, StoredState>>({});
   // Latest request per game: a stale response (older retry, signed-out user)
   // is dropped instead of overwriting a newer one.
   const generation = useRef<Record<string, number>>({});
@@ -29,21 +57,49 @@ export function useGrindDashboard(session: Session | null, games: readonly Game[
     if (!game.brief) return;
     const ticket = (generation.current[game.id] ?? 0) + 1;
     generation.current[game.id] = ticket;
-    const set = (state: DashboardGameState) => {
+    const update = (next: (prev: StoredState | undefined) => StoredState) => {
       if (generation.current[game.id] !== ticket) return;
-      setStates((prev) => ({ ...prev, [game.id]: state }));
+      setStates((all) => ({ ...all, [game.id]: next(all[game.id]) }));
     };
-    set({ status: 'loading' });
+    // A retry from a failed refresh keeps the cached copy on screen.
+    update((prev) =>
+      prev?.status === 'ready' && prev.origin.kind === 'cache'
+        ? { ...prev, origin: { ...prev.origin, failed: false } }
+        : { status: 'loading' },
+    );
     try {
       const source = await game.brief();
+      const cachedRoster = source.readCachedRoster(forUser);
+      const cachedParties = source.readCachedParties(forUser);
+      if (cachedRoster && cachedParties) {
+        update((prev) =>
+          prev?.status === 'ready'
+            ? prev
+            : {
+                status: 'ready',
+                source,
+                entities: cachedRoster.data,
+                parties: cachedParties.data,
+                origin: {
+                  kind: 'cache',
+                  at: Math.min(cachedRoster.at, cachedParties.at),
+                  failed: false,
+                },
+              },
+        );
+      }
       const [entities, parties] = await Promise.all([
         source.loadRoster(forUser),
         source.loadParties(forUser),
       ]);
-      set({ status: 'ready', source, entities, parties });
+      update(() => ({ status: 'ready', source, entities, parties, origin: { kind: 'network' } }));
     } catch (e) {
       console.error(e);
-      set({ status: 'error' });
+      update((prev) =>
+        prev?.status === 'ready' && prev.origin.kind === 'cache'
+          ? { ...prev, origin: { ...prev.origin, failed: true } }
+          : { status: 'error' },
+      );
     }
   }, []);
 
@@ -61,5 +117,21 @@ export function useGrindDashboard(session: Session | null, games: readonly Game[
     if (game && userId) void load(game, userId);
   };
 
-  return { states, retry };
+  const view: Record<string, DashboardGameState> = {};
+  for (const [id, state] of Object.entries(states)) {
+    view[id] = state.status === 'ready' ? toView(state) : state;
+  }
+
+  return { states: view, retry, userId };
+}
+
+function toView({
+  origin,
+  ...ready
+}: Extract<StoredState, { status: 'ready' }>): DashboardGameState {
+  const freshness: Freshness =
+    origin.kind === 'cache'
+      ? { status: origin.failed ? 'cached-error' : 'cached', updatedAt: origin.at }
+      : FRESH;
+  return { ...ready, freshness };
 }

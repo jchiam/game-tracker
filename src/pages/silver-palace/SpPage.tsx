@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { combineFreshness } from '@/lib/freshness';
 import { useCharacters } from '@/hooks/silver-palace/useCharacters';
 import { useParties } from '@/hooks/silver-palace/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
@@ -30,6 +31,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,
@@ -51,10 +53,11 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     isInitialLoad: isPartiesInitialLoad,
     isLoadError: isPartiesLoadError,
     retryLoad: retryParties,
+    freshness: partiesFreshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,
-  } = useParties(session);
+  } = useParties(session, isAuthLoading);
 
   // The Implement editor: which character, and the slot it opened on.
   const [editingImplements, setEditingImplements] = useState<{
@@ -202,6 +205,8 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={combineFreshness(freshness, partiesFreshness)}
+      onRefreshRetry={retryAll}
     >
       {editingImplements && editingCharacter && (
         <ImplementEditorModal

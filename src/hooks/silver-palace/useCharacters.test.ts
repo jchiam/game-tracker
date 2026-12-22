@@ -44,6 +44,8 @@ const { catalog } = vi.hoisted(() => ({
 vi.mock('@/data/silver-palace/characters', () => ({ ALL_SP_CHARACTERS: catalog }));
 
 vi.mock('@/services/silver-palace/characterService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadCharactersFromDB: vi.fn(),
   insertCharacter: vi.fn(),
   deleteCharacter: vi.fn(),

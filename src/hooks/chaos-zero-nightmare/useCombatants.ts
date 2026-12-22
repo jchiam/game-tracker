@@ -20,6 +20,8 @@ import {
   upsertFragment,
   deleteFragment,
   saveFragmentPreferences as saveFragmentPreferencesToDB,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/chaos-zero-nightmare/combatantService';
 import { useRoster } from '@/hooks/useRoster';
 import {
@@ -61,6 +63,7 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     queueAction,
     addEntity: addCombatant,
@@ -71,6 +74,8 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<CznCombatant, CznTrackedCombatant, CznCombatantPatch>(session, isAuthLoading, {
     allEntities: ALL_CZN_COMBATANTS,
     loadFromDB: loadCombatantsFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertCombatant,
     deleteEntity: deleteCombatant,
     restoreEntity: restoreCombatant,
@@ -181,6 +186,7 @@ export function useCombatants(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCombatant,
     removeCombatant,

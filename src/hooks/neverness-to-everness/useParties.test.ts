@@ -5,6 +5,8 @@ import type { PartySaveResult } from '@/types';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/neverness-to-everness/partyService', () => ({
+  readCachedParties: vi.fn(() => null),
+  refreshPartiesCache: vi.fn(() => Promise.resolve()),
   loadParties: vi.fn(),
   saveParty: vi.fn(),
   deleteParty: vi.fn(),

@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
+import { combineFreshness } from '@/lib/freshness';
 import { useCharacters, emptyRelic } from '@/hooks/honkai-star-rail/useCharacters';
 import { useParties } from '@/hooks/honkai-star-rail/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
@@ -31,6 +32,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,
@@ -53,10 +55,11 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     isInitialLoad: isPartiesInitialLoad,
     isLoadError: isPartiesLoadError,
     retryLoad: retryParties,
+    freshness: partiesFreshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,
-  } = useParties(session);
+  } = useParties(session, isAuthLoading);
 
   // Roster Retry recovers both data sets after a shared outage; the parties
   // tab's own Retry (passed below) touches only parties.
@@ -224,6 +227,8 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={combineFreshness(freshness, partiesFreshness)}
+      onRefreshRetry={retryAll}
     >
       {editingRelic && editingChar && (
         <RelicEditorModal

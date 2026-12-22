@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { GameSwitcher } from './GameSwitcher';
+import { prefetchAll } from '@/lib/prefetch';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -21,7 +22,12 @@ export function Navbar({ userEmail, onSignIn, onSignOut }: NavbarProps) {
       <div className="nav-auth">
         {userEmail ? (
           <>
-            <Link to="/dashboard" className="nav-link">
+            <Link
+              to="/dashboard"
+              className="nav-link"
+              onPointerEnter={() => prefetchAll()}
+              onFocus={() => prefetchAll()}
+            >
               Dashboard
             </Link>
             <span className="user-email">{userEmail}</span>
