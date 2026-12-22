@@ -11,7 +11,11 @@ function Where() {
   return <p data-testid="where">{location.pathname + location.search}</p>;
 }
 
-function renderDashboard(games: readonly Game[], session = defaultMockSession) {
+function renderDashboard(
+  games: readonly Game[],
+  session = defaultMockSession,
+  isAuthLoading = false,
+) {
   const signIn = vi.fn();
   const utils = renderWithProviders(
     <Routes>
@@ -20,7 +24,7 @@ function renderDashboard(games: readonly Game[], session = defaultMockSession) {
         element={
           <DashboardPage
             session={session}
-            isAuthLoading={false}
+            isAuthLoading={isAuthLoading}
             signInWithGoogle={signIn}
             games={games}
           />
@@ -44,6 +48,14 @@ const hsr = dashGame('hsr', 'Honkai Star Rail', {
 });
 
 describe('DashboardPage', () => {
+  it('shows a loading state while sign-in is being checked, and requests nothing', () => {
+    const loadRoster = vi.fn(async () => []);
+    renderDashboard([dashGame('hsr', 'HSR', { loadRoster })], null as never, true);
+    expect(screen.getByRole('status')).toHaveTextContent('Checking sign-in…');
+    expect(screen.queryByRole('button', { name: /sign in with google/i })).not.toBeInTheDocument();
+    expect(loadRoster).not.toHaveBeenCalled();
+  });
+
   it('shows the sign-in prompt when signed out and returns to the dashboard', async () => {
     const loadRoster = vi.fn(async () => []);
     const { user, signIn } = renderDashboard(

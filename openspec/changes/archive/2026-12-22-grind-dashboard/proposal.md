@@ -48,7 +48,7 @@ check on a phone or a computer.
 - `src/lib/games.ts` (+ test): optional `brief` lazy loader per roster game.
 - New `src/pages/dashboard/` (page, CSS, loader hook, tests, story).
 - `src/components/priority/GrindBrief.tsx`: `title` prop, `useId` heading.
-- `src/hooks/useRosterView.ts`: `open` / `view` query parameter handling.
+- New `src/hooks/useDeepLink.ts`: `open` / `view` query parameter handling, called by each roster page.
 - `src/App.tsx` route, `src/components/Navbar.tsx` link.
 - `CONTEXT.md` glossary entry, `CLAUDE.md` L3 table row, Playwright spec.
 - No database, service, or migration change.

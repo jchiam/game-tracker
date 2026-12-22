@@ -36,12 +36,14 @@ loadParties(userId): Promise<Party[]> }`. Each roster game adds a small
    `onOpenEntity`/`onOpenPriority` calling `navigate`. A ready game with no rows renders
    a compact "Nothing to farm" line instead (the component returns null, so the page
    checks `buildGrindBrief` itself first; the derivation is pure and cheap).
-4. **Deep link in `useRosterView`.** It already owns `openEntity`, `setView` and
-   `trackedEntities`. It gains an optional `deepLinkReady: boolean` (pages pass
-   `!isInitialLoad && !isPartiesInitialLoad`); when it first turns true it reads
+4. **Deep link in its own hook, `useDeepLink`.** Each page calls it with
+   `ready` (`!!session && !isInitialLoad && !isPartiesInitialLoad`), its tracked
+   entities, `openEntity` and a Priority-view callback. Once `ready` is true it reads
    `open` / `view` via `useSearchParams`, acts, and clears them with
-   `setSearchParams(..., { replace: true })`. One change covers all eight pages; each
-   page adds one argument.
+   `setSearchParams(..., { replace: true })`; clearing is what stops a second run.
+   Alternative: an option on `useRosterView` (one place owns `openEntity`) —
+   rejected because `useRosterView` would then need a router, and its many tests
+   render it with a bare `renderHook`. Cost: one call per page.
 5. **Route and auth.** `/dashboard` is a lazy route in `App.tsx` beside the game
    routes. The dashboard passes `/dashboard` to `signInWithGoogle` so the OAuth redirect
    returns there (Supabase's redirect allow-list already permits the origin's paths if

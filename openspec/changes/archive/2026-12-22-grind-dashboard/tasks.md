@@ -7,8 +7,8 @@
 ## 2. Shared pieces
 
 - [x] 2.1 `GrindBrief`: optional `title` prop, heading id from `useId()`; update tests and story
-- [x] 2.2 `useRosterView`: `deepLinkReady` option handling `open` / `view=priority` query params, cleared with replace; unit tests
-- [x] 2.3 Pass `deepLinkReady` from all eight roster game pages
+- [x] 2.2 `useDeepLink` hook handling `open` / `view=priority` query params once the page settles, cleared with replace; unit tests
+- [x] 2.3 Call `useDeepLink` from all eight roster game pages
 
 ## 3. Dashboard
 
