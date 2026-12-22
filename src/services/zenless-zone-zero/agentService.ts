@@ -110,6 +110,9 @@ const svc = createRosterPersistence<ZzzAgent, ZzzTrackedAgent, ZzzAgentPatch>({
 });
 
 export const loadAgentsFromDB = svc.load;
+export const readCachedRoster = svc.readCached;
+export const refreshRosterCache = svc.refreshCache;
+export const prefetchRoster = svc.prefetch;
 export const insertAgent = svc.insert;
 export const deleteAgent = svc.remove;
 export const restoreAgent = svc.restore;

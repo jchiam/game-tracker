@@ -1,0 +1,33 @@
+.freshness-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  color: var(--color-text-dim);
+  font-size: var(--typography-font-size-sm);
+}
+
+.freshness-age + .freshness-state::before {
+  content: '·';
+  margin-right: var(--spacing-sm);
+}
+
+.freshness-failed {
+  color: var(--color-ui-warning);
+}
+
+.freshness-retry {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.freshness-retry:hover,
+.freshness-retry:focus-visible {
+  color: var(--color-text-primary);
+}

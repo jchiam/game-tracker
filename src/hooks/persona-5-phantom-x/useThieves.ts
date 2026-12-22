@@ -19,6 +19,8 @@ import {
   upsertRevelationCard,
   deleteRevelationCard,
   saveRevelationPreferences,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/persona-5-phantom-x/thiefService';
 import { useRoster } from '@/hooks/useRoster';
 
@@ -54,6 +56,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     trackedRef: trackedThievesRef,
     queueAction,
@@ -64,6 +67,8 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<P5xThief, P5xTrackedThief, P5xThiefPatch>(session, isAuthLoading, {
     allEntities: ALL_THIEVES,
     loadFromDB: loadThievesFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertThief,
     deleteEntity: deleteThief,
     restoreEntity: restoreThief,
@@ -147,6 +152,7 @@ export function useThieves(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addThief,
     removeThief,

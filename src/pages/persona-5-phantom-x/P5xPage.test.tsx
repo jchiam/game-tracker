@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { FRESH } from '@/lib/freshness';
 import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { P5xPage } from './P5xPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
@@ -83,6 +84,7 @@ const defaultThievesHook = {
   isInitialLoad: false,
   isLoadError: false,
   retryLoad: vi.fn(),
+  freshness: FRESH,
   pendingSaveCount: 0,
   addThief: vi.fn(),
   removeThief: vi.fn(),
@@ -109,12 +111,26 @@ const defaultPartiesHook = {
   deleteParty: vi.fn().mockResolvedValue(true),
   toggleFavoriteParty: vi.fn(),
   refreshParties: vi.fn(),
+  freshness: FRESH,
 };
 
 describe('P5xPage', () => {
   beforeEach(() => {
     vi.mocked(useThieves).mockReturnValue(defaultThievesHook);
     vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
+  });
+
+  it('shows a cached copy read-only, with the freshness line', () => {
+    vi.mocked(useThieves).mockReturnValue({
+      ...defaultThievesHook,
+      freshness: { status: 'cached', updatedAt: Date.now() - 60_000 },
+    });
+    renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    expect(screen.queryByText(/loading your roster/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.freshness-bar')).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
   });
 
   it('shows sign-in check while auth is loading', () => {
@@ -1359,6 +1375,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1408,6 +1425,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1443,6 +1461,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1478,6 +1497,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1514,6 +1534,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -1551,6 +1572,7 @@ describe('P5xPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,

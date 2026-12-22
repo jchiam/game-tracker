@@ -1,7 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { Navbar } from '@/components/Navbar';
 import { renderWithProviders } from '@/test/utils';
+
+const { prefetchAll, prefetchGame } = vi.hoisted(() => ({
+  prefetchAll: vi.fn(),
+  prefetchGame: vi.fn(),
+}));
+vi.mock('@/lib/prefetch', () => ({ prefetchAll, prefetchGame }));
 
 describe('Navbar', () => {
   it('renders the brand name', () => {
@@ -48,5 +54,16 @@ describe('Navbar', () => {
     );
     await user.click(screen.getByRole('button', { name: /sign out/i }));
     expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefetches every game on pointer or focus intent toward the Dashboard link', () => {
+    vi.clearAllMocks();
+    renderWithProviders(
+      <Navbar userEmail="user@example.com" onSignIn={vi.fn()} onSignOut={vi.fn()} />,
+    );
+    const link = screen.getByRole('link', { name: 'Dashboard' });
+    fireEvent.pointerEnter(link);
+    fireEvent.focus(link);
+    expect(prefetchAll).toHaveBeenCalledTimes(2);
   });
 });

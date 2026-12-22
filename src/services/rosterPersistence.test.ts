@@ -86,6 +86,21 @@ describe('rosterPersistence', () => {
       vi.unstubAllEnvs();
     });
 
+    it('readCached returns null and refresh/prefetch resolve without calling supabase', async () => {
+      const mod = await import('@/services/rosterPersistence');
+      const { supabase } = await import('@/lib/supabase');
+      const mockFrom = supabase.from as ReturnType<typeof vi.fn>;
+      const service = mod.createRosterPersistence<TestBase, TestTracked, TestPatch>(baseConfig());
+      expect(service.readCached('user-1')).toBeNull();
+      await service.refreshCache('user-1');
+      await service.prefetch('user-1');
+      const parties = mod.createPartyPersistence<TestParty, TestMember>(partyConfig());
+      expect(parties.readCachedParties('user-1')).toBeNull();
+      await parties.refreshPartiesCache('user-1');
+      await parties.prefetchParties('user-1');
+      expect(mockFrom).not.toHaveBeenCalled();
+    });
+
     it('load returns an empty roster', async () => {
       const { createRosterPersistence } = await import('@/services/rosterPersistence');
       const svc = createRosterPersistence<TestBase, TestTracked, TestPatch>(baseConfig());
@@ -471,6 +486,110 @@ describe('rosterPersistence', () => {
         expect(chain.map((p: any) => p.stat)).toEqual(['a', 'b', 'c']);
         // Input order untouched (sort works on a copy).
         expect(raw[0].stat).toBe('c');
+      });
+    });
+
+    describe('Load Cache', () => {
+      const ROW = {
+        id: 'row-1',
+        entity_id: 'alpha',
+        level: 5,
+        is_favorited: false,
+        deleted_at: null,
+      };
+
+      it('load stores the raw rows; readCached maps them like a fresh load', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        const service = makeService();
+        expect(service.readCached('user-1')).toBeNull();
+
+        const fresh = await service.load('user-1');
+        const cached = service.readCached('user-1');
+
+        expect(cached?.data).toEqual(fresh);
+        expect(typeof cached?.at).toBe('number');
+        expect(service.readCached('user-2')).toBeNull();
+      });
+
+      it('readCached merges with the current catalog, not the one at caching time', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        await makeService().load('user-1');
+
+        const renamed = mod.createRosterPersistence<TestBase, TestTracked, TestPatch>({
+          ...baseConfig(),
+          catalog: [{ id: 'alpha', name: 'Alpha Prime' }],
+        });
+        expect(renamed.readCached('user-1')?.data.live[0].name).toBe('Alpha Prime');
+      });
+
+      it('a changed select never reads the old entry', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        await makeService().load('user-1');
+
+        const reshaped = mod.createRosterPersistence<TestBase, TestTracked, TestPatch>({
+          ...baseConfig(),
+          select: 'id, entity_id, level, is_favorited, notes',
+        });
+        expect(reshaped.readCached('user-1')).toBeNull();
+      });
+
+      it('a failed load stores nothing', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: null, error: { message: 'down' } }));
+        const service = makeService();
+        await expect(service.load('user-1')).rejects.toBeTruthy();
+        expect(service.readCached('user-1')).toBeNull();
+      });
+
+      it('overlapping loads share one request', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        const service = makeService();
+        await Promise.all([service.load('user-1'), service.load('user-1')]);
+        expect(mockFrom).toHaveBeenCalledTimes(1);
+      });
+
+      it('refreshCache updates the stored rows and never throws', async () => {
+        const service = makeService();
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        await service.refreshCache('user-1');
+        expect(service.readCached('user-1')?.data.live[0].level).toBe(5);
+
+        mockFrom.mockReturnValue(createBuilder({ data: null, error: { message: 'down' } }));
+        await expect(service.refreshCache('user-1')).resolves.toBeUndefined();
+        expect(service.readCached('user-1')?.data.live[0].level).toBe(5);
+      });
+
+      it('prefetch skips a recent copy', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        const service = makeService();
+        await service.prefetch('user-1');
+        await service.prefetch('user-1');
+        expect(mockFrom).toHaveBeenCalledTimes(1);
+      });
+
+      it('party loads cache, read back mapped, and refresh and prefetch never throw', async () => {
+        const partyRow = {
+          id: 'p1',
+          profile_id: 'user-1',
+          name: 'Team',
+          notes: null,
+          created_at: '2026-01-01',
+          test_party_members: [
+            { entity_id: 'beta', slot_index: 1 },
+            { entity_id: 'alpha', slot_index: 0 },
+          ],
+        };
+        mockFrom.mockReturnValue(createBuilder({ data: [partyRow], error: null }));
+        const service = mod.createPartyPersistence<TestParty, TestMember>(partyConfig());
+        expect(service.readCachedParties('user-1')).toBeNull();
+
+        const fresh = await service.loadParties('user-1');
+        expect(service.readCachedParties('user-1')?.data).toEqual(fresh);
+        expect(fresh[0].members.map((m) => m.entityId)).toEqual(['alpha', 'beta']);
+
+        mockFrom.mockReturnValue(createBuilder({ data: null, error: { message: 'down' } }));
+        await expect(service.refreshPartiesCache('user-1')).resolves.toBeUndefined();
+        await expect(service.prefetchParties('user-2')).resolves.toBeUndefined();
+        expect(service.readCachedParties('user-1')?.data).toEqual(fresh);
       });
     });
 

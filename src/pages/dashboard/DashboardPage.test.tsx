@@ -115,4 +115,55 @@ describe('DashboardPage', () => {
     expect(await within(ae).findByText('Nothing to farm')).toBeInTheDocument();
     expect(within(ae).queryByRole('alert')).toBeNull();
   });
+
+  describe('Load Cache', () => {
+    const units = [dashUnit('kafka', { level: 70 }), dashUnit('march', { level: 20 })];
+    const parties = [dashParty('Abyss', 'S+', ['kafka', 'march'])];
+    const cachedHsr = (over = {}) =>
+      dashGame('hsr', 'Honkai Star Rail', {
+        readCachedRoster: () => ({ data: units, at: Date.now() - 3 * 60_000 }),
+        readCachedParties: () => ({ data: parties, at: Date.now() - 3 * 60_000 }),
+        loadRoster: () => new Promise(() => {}),
+        loadParties: async () => parties,
+        ...over,
+      });
+
+    it('paints the cached brief read-only, with its freshness line, before fresh rows arrive', async () => {
+      renderDashboard([cachedHsr()]);
+      const row = await screen.findByRole('button', { name: /Kafka/ });
+      expect(row.closest('.dashboard-brief')).toHaveAttribute('inert');
+      const line = document.querySelector('.dashboard-game .freshness-bar');
+      expect(line).toHaveTextContent('Updated 3 m ago');
+      expect(line).toHaveTextContent('Refreshing…');
+    });
+
+    it('becomes interactive with no freshness line once fresh', async () => {
+      renderDashboard([cachedHsr({ loadRoster: async () => units })]);
+      await screen.findByRole('button', { name: /Kafka/ });
+      await vi.waitFor(() =>
+        expect(document.querySelector('.dashboard-brief')).not.toHaveAttribute('inert'),
+      );
+      expect(document.querySelector('.freshness-bar')).toBeNull();
+    });
+
+    it('keeps the cached brief when the refresh fails, and Retry reloads that game', async () => {
+      const loadRoster = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(units);
+      const { user } = renderDashboard([cachedHsr({ loadRoster })]);
+      const retry = await screen.findByRole('button', { name: 'Retry' });
+      expect(document.querySelector('.freshness-bar')).toHaveTextContent("Couldn't refresh");
+      expect(screen.getByRole('button', { name: /Kafka/ })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+      await user.click(retry);
+      await vi.waitFor(() => expect(document.querySelector('.freshness-bar')).toBeNull());
+      expect(loadRoster).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits for the sign-in check before reading the cache', () => {
+      const readCachedRoster = vi.fn(() => ({ data: units, at: Date.now() }));
+      renderDashboard([cachedHsr({ readCachedRoster })], defaultMockSession, true);
+      expect(screen.getByText('Checking sign-in…')).toBeInTheDocument();
+      expect(readCachedRoster).not.toHaveBeenCalled();
+    });
+  });
 });

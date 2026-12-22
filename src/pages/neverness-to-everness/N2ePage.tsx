@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { combineFreshness } from '@/lib/freshness';
 import { useCharacters } from '@/hooks/neverness-to-everness/useCharacters';
 import { useParties } from '@/hooks/neverness-to-everness/useParties';
 import { useRosterView } from '@/hooks/useRosterView';
@@ -27,6 +28,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,
@@ -45,10 +47,11 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     isInitialLoad: isPartiesInitialLoad,
     isLoadError: isPartiesLoadError,
     retryLoad: retryParties,
+    freshness: partiesFreshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,
-  } = useParties(session);
+  } = useParties(session, isAuthLoading);
 
   // Roster Retry recovers both data sets after a shared outage; the parties
   // tab's own Retry (passed below) touches only parties.
@@ -185,6 +188,8 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
         />
       }
       pendingSaveCount={pendingSaveCount}
+      freshness={combineFreshness(freshness, partiesFreshness)}
+      onRefreshRetry={retryAll}
     >
       {isAddModalOpen && session && (
         <AddCharacterModal

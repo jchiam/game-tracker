@@ -327,3 +327,51 @@ describe('RosterPageLayout cards and compact roster', () => {
     expect(screen.getByRole('button', { name: 'Open Alpha' })).toBeInTheDocument();
   });
 });
+
+describe('RosterPageLayout Load Cache copy', () => {
+  const cached = { status: 'cached' as const, updatedAt: Date.now() - 3 * 60_000 };
+  const bar = () => document.querySelector('.freshness-bar') as HTMLElement;
+
+  it('shows the freshness line and makes the toolbar and content inert while cached', () => {
+    renderLayout({ freshness: cached, brief: <div>the brief</div> });
+    expect(bar()).toHaveTextContent('Updated 3 m ago');
+    expect(bar()).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
+    expect(screen.getByText('roster cards').closest('.read-only-region')).toHaveAttribute('inert');
+    expect(screen.getByText('the brief').closest('.read-only-region')).toHaveAttribute('inert');
+    // Switching views stays available: the tabs sit outside the inert regions.
+    expect(screen.getByRole('button', { name: 'Lineups' }).closest('[inert]')).toBeNull();
+  });
+
+  it('is interactive with an empty freshness line once fresh', () => {
+    renderLayout();
+    expect(bar()).toBeEmptyDOMElement();
+    expect(document.querySelector('.roster-toolbar')).not.toHaveAttribute('inert');
+    expect(screen.getByText('roster cards').closest('[inert]')).toBeNull();
+  });
+
+  it('never shows a cached copy while auth is still settling', () => {
+    renderLayout({ session: null, isAuthLoading: true, freshness: cached });
+    expect(screen.getByText(/checking sign-in/i)).toBeInTheDocument();
+    expect(screen.queryByText('roster cards')).not.toBeInTheDocument();
+    expect(bar()).toBeNull();
+  });
+
+  it('keeps the auth ladder when nothing is cached', () => {
+    renderLayout({ session: null, isAuthLoading: true });
+    expect(screen.getByText(/checking sign-in/i)).toBeInTheDocument();
+    expect(bar()).toBeNull();
+  });
+
+  it('wires Retry on a failed refresh, without the page error state', async () => {
+    const onRefreshRetry = vi.fn();
+    renderLayout({
+      freshness: { status: 'cached-error', updatedAt: Date.now() },
+      onRefreshRetry,
+    });
+    expect(bar()).toHaveTextContent("Couldn't refresh");
+    expect(screen.getByText('roster cards')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRefreshRetry).toHaveBeenCalledTimes(1);
+  });
+});

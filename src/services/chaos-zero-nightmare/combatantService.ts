@@ -107,6 +107,9 @@ const svc = createRosterPersistence<CznCombatant, CznTrackedCombatant, CznCombat
 });
 
 export const loadCombatantsFromDB = svc.load;
+export const readCachedRoster = svc.readCached;
+export const refreshRosterCache = svc.refreshCache;
+export const prefetchRoster = svc.prefetch;
 export const insertCombatant = svc.insert;
 export const deleteCombatant = svc.remove;
 export const restoreCombatant = svc.restore;

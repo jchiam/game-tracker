@@ -148,8 +148,8 @@ describe('useRoster', () => {
       expect(result.current.trackedEntities).toHaveLength(0);
     });
 
-    it('does not load while auth loading', () => {
-      renderHook(() => useRoster(mockSession, true, config));
+    it('does not load while auth is loading', () => {
+      renderHook(() => useRoster(null, true, config));
       expect(mockLoadFromDB).not.toHaveBeenCalled();
     });
 
@@ -657,6 +657,125 @@ describe('useRoster', () => {
 
       expect(result.current.trackedEntities[0].name).toBe('Padded');
       expect(mockUpdateEntity).toHaveBeenCalledWith('db-id-1', { name: 'Padded' });
+    });
+  });
+
+  describe('Load Cache', () => {
+    const cachedChar: TestTracked = {
+      id: 'char-1',
+      dbId: 'db-1',
+      name: 'Cached',
+      isFavorited: false,
+    };
+    const freshChar: TestTracked = {
+      id: 'char-1',
+      dbId: 'db-1',
+      name: 'Fresh',
+      isFavorited: false,
+    };
+    const cached = (at = 1000) => ({ data: { live: [cachedChar], removed: [] }, at });
+
+    it('paints the cached copy at once, read-only, then swaps in the fetched roster', async () => {
+      let resolve!: (r: LoadedRoster<TestTracked>) => void;
+      mockLoadFromDB.mockReturnValue(new Promise((r) => (resolve = r)));
+      const readCached = vi.fn(() => cached());
+      const { result } = renderHook(() => useRoster(mockSession, false, { ...config, readCached }));
+
+      expect(readCached).toHaveBeenCalledWith('test-user-123');
+      expect(result.current.isInitialLoad).toBe(false);
+      expect(result.current.trackedEntities).toEqual([cachedChar]);
+      expect(result.current.freshness).toEqual({ status: 'cached', updatedAt: 1000 });
+
+      await act(async () => resolve({ live: [freshChar], removed: [] }));
+      expect(result.current.trackedEntities).toEqual([freshChar]);
+      expect(result.current.freshness.status).toBe('fresh');
+    });
+
+    it('keeps the cached copy and offers Retry when the refetch fails', async () => {
+      mockLoadFromDB.mockRejectedValueOnce(new Error('down'));
+      const { result } = renderHook(() =>
+        useRoster(mockSession, false, { ...config, readCached: () => cached() }),
+      );
+      await waitFor(() => expect(result.current.freshness.status).toBe('cached-error'));
+      expect(result.current.isLoadError).toBe(false);
+      expect(result.current.trackedEntities).toEqual([cachedChar]);
+
+      mockLoadFromDB.mockResolvedValueOnce({ live: [freshChar], removed: [] });
+      act(() => result.current.retryLoad());
+      expect(result.current.freshness.status).toBe('cached');
+      expect(result.current.isInitialLoad).toBe(false);
+      await waitFor(() => expect(result.current.freshness.status).toBe('fresh'));
+      expect(result.current.trackedEntities).toEqual([freshChar]);
+    });
+
+    it('ignores every mutation while the cached copy is shown', async () => {
+      mockLoadFromDB.mockReturnValue(new Promise(() => {}));
+      const updateEntity = vi.fn().mockResolvedValue(undefined);
+      const { result } = renderHook(() =>
+        useRoster(mockSession, false, { ...config, updateEntity, readCached: () => cached() }),
+      );
+
+      await act(async () => {
+        await result.current.addEntity({ id: 'char-2', name: 'Char Two' });
+        await result.current.removeEntity('char-1', { stopPropagation: vi.fn() } as any);
+        result.current.applyPatch('char-1', { name: 'Edited' } as any);
+        result.current.queueAction('k', vi.fn());
+      });
+
+      expect(mockInsertEntity).not.toHaveBeenCalled();
+      expect(mockDeleteEntity).not.toHaveBeenCalled();
+      expect(updateEntity).not.toHaveBeenCalled();
+      expect(result.current.trackedEntities).toEqual([cachedChar]);
+    });
+
+    it('refreshes the Load Cache after writes drain', async () => {
+      mockLoadFromDB.mockResolvedValue({ live: [freshChar], removed: [] });
+      const refreshCache = vi.fn().mockResolvedValue(undefined);
+      const { result } = renderHook(() =>
+        useRoster(mockSession, false, {
+          ...config,
+          updateEntity: vi.fn().mockResolvedValue(undefined),
+          refreshCache,
+        }),
+      );
+      await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
+      expect(refreshCache).not.toHaveBeenCalled();
+
+      act(() => result.current.applyPatch('char-1', { name: 'Edited' } as any));
+      await waitFor(() => expect(refreshCache).toHaveBeenCalledWith('test-user-123'));
+    });
+
+    it('reads and requests nothing until auth settles, persisted session or not', () => {
+      const readCached = vi.fn(() => cached());
+      renderHook(() => useRoster(null, true, { ...config, readCached }));
+      renderHook(() => useRoster(mockSession, true, { ...config, readCached }));
+      expect(readCached).not.toHaveBeenCalled();
+      expect(mockLoadFromDB).not.toHaveBeenCalled();
+    });
+
+    it('paints the cached copy only once auth settles on the user', async () => {
+      mockLoadFromDB.mockReturnValue(new Promise(() => {}));
+      const readCached = vi.fn(() => cached());
+      const { result, rerender } = renderHook(
+        ({ session, loading }) => useRoster(session, loading, { ...config, readCached }),
+        { initialProps: { session: mockSession as Session | null, loading: true } },
+      );
+      expect(result.current.trackedEntities).toEqual([]);
+      rerender({ session: mockSession, loading: false });
+      expect(readCached).toHaveBeenCalledWith('test-user-123');
+      expect(result.current.trackedEntities).toEqual([cachedChar]);
+      expect(result.current.freshness.status).toBe('cached');
+    });
+
+    it('never reads the cache when auth settles signed out', () => {
+      const readCached = vi.fn(() => cached());
+      const { result, rerender } = renderHook(
+        ({ session, loading }) => useRoster(session, loading, { ...config, readCached }),
+        { initialProps: { session: null as Session | null, loading: true } },
+      );
+      rerender({ session: null, loading: false });
+      expect(readCached).not.toHaveBeenCalled();
+      expect(result.current.trackedEntities).toEqual([]);
     });
   });
 

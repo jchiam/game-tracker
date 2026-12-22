@@ -14,6 +14,8 @@ import {
   upsertRelic,
   deleteRelic,
   saveBuildPrefs,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/honkai-star-rail/characterService';
 import { useRoster } from '@/hooks/useRoster';
 
@@ -50,6 +52,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     queueAction,
     addEntity: addCharacter,
@@ -59,6 +62,8 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<Character, HsrTrackedCharacter, HsrCharacterPatch>(session, isAuthLoading, {
     allEntities: ALL_CHARACTERS,
     loadFromDB: loadCharactersFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertCharacter,
     deleteEntity: deleteCharacter,
     restoreEntity: restoreCharacter,
@@ -146,6 +151,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { FRESH } from '@/lib/freshness';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { DigimonPage } from './DigimonPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
@@ -56,6 +57,7 @@ const defaultHook = {
   isInitialLoad: false,
   isLoadError: false,
   retryLoad: vi.fn(),
+  freshness: FRESH,
   pendingSaveCount: 0,
   addProduct: vi.fn(),
   removeProduct: vi.fn(),
@@ -73,6 +75,19 @@ describe('DigimonPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useProducts).mockReturnValue(defaultHook);
+  });
+
+  it('shows a cached copy read-only, with the freshness line', () => {
+    vi.mocked(useProducts).mockReturnValue({
+      ...defaultHook,
+      freshness: { status: 'cached', updatedAt: Date.now() - 60_000 },
+    });
+    renderWithProviders(
+      <DigimonPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    expect(screen.queryByText(/loading your roster/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.freshness-bar')).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
   });
 
   it('keeps full product cards at phone width (collection modality has no compact roster)', () => {

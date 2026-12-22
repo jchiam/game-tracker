@@ -59,6 +59,9 @@ const svc = createRosterPersistence<DgmProduct, DgmTrackedProduct, DgmProductPat
 });
 
 export const loadProductsFromDB = svc.load;
+export const readCachedRoster = svc.readCached;
+export const refreshRosterCache = svc.refreshCache;
+export const prefetchRoster = svc.prefetch;
 export const insertProduct = svc.insert;
 export const deleteProduct = svc.remove;
 export const restoreProduct = svc.restore;

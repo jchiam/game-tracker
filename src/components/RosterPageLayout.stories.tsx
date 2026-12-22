@@ -491,3 +491,24 @@ export const SavingInProgress: Story = {
     pendingSaveCount: 1,
   },
 };
+
+/**
+ * A Load Cache copy on screen while its refetch runs (`shared-load-cache`):
+ * the freshness line shows its age, and the toolbar and content are inert
+ * until fresh data replaces the copy.
+ */
+export const CachedRefreshing: Story = {
+  args: {
+    ...baseArgs,
+    freshness: { status: 'cached', updatedAt: Date.now() - 3 * 60_000 },
+  },
+};
+
+/** The refetch of a cached copy failed: the copy stays, read-only, with Retry. */
+export const CachedRefreshFailed: Story = {
+  args: {
+    ...baseArgs,
+    freshness: { status: 'cached-error', updatedAt: Date.now() - 3 * 60_000 },
+    onRefreshRetry: fn(),
+  },
+};

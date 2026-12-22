@@ -2,13 +2,15 @@ import { type Session } from '@supabase/supabase-js';
 import type { Party, PartyMember } from '@/types';
 import {
   loadParties,
+  readCachedParties,
+  refreshPartiesCache,
   saveParty as apiSaveParty,
   deleteParty as apiDeleteParty,
   toggleFavoriteParty as apiToggleFavorite,
 } from '@/services/chaos-zero-nightmare/partyService';
 import { useParties as usePartiesBase, makeFavoriteToggle } from '@/hooks/useParties';
 
-export function useParties(session: Session | null) {
+export function useParties(session: Session | null, isAuthLoading = false) {
   const {
     parties,
     setParties,
@@ -16,23 +18,37 @@ export function useParties(session: Session | null) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
+    writeGuard,
     saveParty,
     deleteParty,
     refreshParties,
-  } = usePartiesBase<Party, PartyMember>(session, {
-    loadParties,
-    saveParty: apiSaveParty,
-    deleteParty: apiDeleteParty,
-    nouns: { party: 'party', parties: 'parties' },
-  });
+  } = usePartiesBase<Party, PartyMember>(
+    session,
+    {
+      loadParties,
+      readCached: readCachedParties,
+      refreshCache: refreshPartiesCache,
+      saveParty: apiSaveParty,
+      deleteParty: apiDeleteParty,
+      nouns: { party: 'party', parties: 'parties' },
+    },
+    isAuthLoading,
+  );
 
-  const toggleFavoriteParty = makeFavoriteToggle(setParties, partiesRef, apiToggleFavorite);
+  const toggleFavoriteParty = makeFavoriteToggle(
+    setParties,
+    partiesRef,
+    apiToggleFavorite,
+    writeGuard,
+  );
 
   return {
     parties,
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     saveParty,
     deleteParty,
     toggleFavoriteParty,

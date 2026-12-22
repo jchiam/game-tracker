@@ -18,6 +18,8 @@ import {
   upsertDisc,
   deleteDisc,
   saveDiscPreferences as saveDiscPreferencesToDB,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/zenless-zone-zero/agentService';
 import { useRoster } from '@/hooks/useRoster';
 
@@ -50,6 +52,7 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     queueAction,
     addEntity: addAgent,
@@ -59,6 +62,8 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<ZzzAgent, ZzzTrackedAgent, ZzzAgentPatch>(session, isAuthLoading, {
     allEntities: ALL_ZZZ_AGENTS,
     loadFromDB: loadAgentsFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertAgent,
     deleteEntity: deleteAgent,
     restoreEntity: restoreAgent,
@@ -148,6 +153,7 @@ export function useAgents(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addAgent,
     removeAgent,

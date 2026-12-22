@@ -4,7 +4,9 @@ import Fuse from 'fuse.js';
 import { usePendingSaves } from '@/hooks/usePendingSaves';
 import { addToast, removeToast } from '@/utils/toast';
 import { UNDO_TOAST_MS } from '@/config/roster';
-import type { LoadedRoster } from '@/services/rosterPersistence';
+import type { CachedLoad, LoadedRoster } from '@/services/rosterPersistence';
+import { useLoadUserId } from '@/hooks/useLoadUserId';
+import { FRESH, type Freshness } from '@/lib/freshness';
 
 /**
  * Minimum shape every game's base entity must satisfy.
@@ -33,6 +35,10 @@ export interface RosterConfig<
   allEntities: TBase[];
   /** Live and removed (soft-deleted) entities for the profile. */
   loadFromDB: (userId: string) => Promise<LoadedRoster<TTracked>>;
+  /** Load Cache copy, painted at once while `loadFromDB` refetches (`shared-load-cache`). */
+  readCached?: (userId: string) => CachedLoad<LoadedRoster<TTracked>> | null;
+  /** Refetches into the Load Cache after the roster's writes drain. */
+  refreshCache?: (userId: string) => Promise<void>;
   insertEntity: (userId: string, entityId: string) => Promise<string | null>;
   /** Soft-deletes the row: it and its children stay, marked removed. */
   deleteEntity: (dbId: string) => Promise<void>;
@@ -51,6 +57,11 @@ export interface RosterConfig<
   /** Fuse.js search keys for `filterRoster`. */
   fuseKeys: string[];
 }
+
+type LoadSource =
+  { kind: 'none' } | { kind: 'network' } | { kind: 'cache'; at: number; failed: boolean };
+const NO_SOURCE: LoadSource = { kind: 'none' };
+const NETWORK_SOURCE: LoadSource = { kind: 'network' };
 
 export interface FieldUpdaterOptions<V> {
   /** Inclusive [min, max] applied when the incoming value is a number. */
@@ -79,16 +90,29 @@ export function useRoster<
     restoreEntity: restoreInDB,
     updateEntity,
     createTracked,
+    readCached,
+    refreshCache,
   } = config;
+  const loadUserId = useLoadUserId(session, isAuthLoading);
+  // The Load Cache copy painted on the first render, before any fetch.
+  const [seed] = useState(() => (loadUserId && readCached ? readCached(loadUserId) : null));
   const [availableEntities] = useState<TBase[]>(allEntities);
-  const [trackedEntities, setTrackedEntities] = useState<TTracked[]>([]);
+  const [trackedEntities, setTrackedEntities] = useState<TTracked[]>(seed?.data.live ?? []);
   // Removed (soft-deleted) entities with their full build, so a re-add or an
   // Undo restores them optimistically with no fetch.
-  const [removedEntities, setRemovedEntities] = useState<TTracked[]>([]);
+  const [removedEntities, setRemovedEntities] = useState<TTracked[]>(seed?.data.removed ?? []);
   const removedRef = useRef<TTracked[]>([]);
   // eslint-disable-next-line react-hooks/refs
   removedRef.current = removedEntities;
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(!seed);
+  // Where the roster on screen came from: nothing yet, the Load Cache (with its
+  // load time, and whether its refetch failed), or the network.
+  const [source, setSource] = useState<LoadSource>(() =>
+    seed ? { kind: 'cache', at: seed.at, failed: false } : NO_SOURCE,
+  );
+  const shownFromCacheRef = useRef(false);
+  // eslint-disable-next-line react-hooks/refs
+  shownFromCacheRef.current = source.kind === 'cache';
   const [isLoadError, setIsLoadError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -110,39 +134,106 @@ export function useRoster<
     addToast('Failed to save changes. Please try again.', 'error'),
   );
 
-  // Load from DB on session change
+  // The user whose roster is on screen, the latest load request, and whether
+  // the hook is mounted: a response for a superseded request or another user
+  // is dropped, and an effect re-run (auth settling on the same user) does not
+  // cancel or repeat the request already in flight.
+  const shownUser = useRef<string | null>(seed ? loadUserId : null);
+  const request = useRef({ user: null as string | null, retry: -1, id: 0 });
+  const isMounted = useRef(true);
   useEffect(() => {
-    if (isAuthLoading) return;
-    if (!session?.user) {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  // Load on session change: paint the Load Cache copy, then refetch.
+  useEffect(() => {
+    if (!loadUserId) {
+      if (isAuthLoading) return;
+      request.current = { user: null, retry: retryCount, id: request.current.id + 1 };
+      shownUser.current = null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setTrackedEntities([]);
       setRemovedEntities([]);
+      setSource(NO_SOURCE);
       setIsInitialLoad(false);
       return;
     }
-    let isMounted = true;
+    if (request.current.user === loadUserId && request.current.retry === retryCount) return;
+    if (shownUser.current !== loadUserId) {
+      // Another user than the one on screen: their cached copy, or the loader.
+      const cached = readCached?.(loadUserId) ?? null;
+      setTrackedEntities(cached?.data.live ?? []);
+      setRemovedEntities(cached?.data.removed ?? []);
+      setSource(cached ? { kind: 'cache', at: cached.at, failed: false } : NO_SOURCE);
+      setIsInitialLoad(!cached);
+      setIsLoadError(false);
+      shownUser.current = loadUserId;
+    }
+    const id = request.current.id + 1;
+    request.current = { user: loadUserId, retry: retryCount, id };
+    const isCurrent = () => isMounted.current && request.current.id === id;
     (async () => {
       try {
-        const roster = await loadFromDB(session.user.id);
-        if (isMounted) {
-          setTrackedEntities(roster.live);
-          setRemovedEntities(roster.removed);
-          setIsLoadError(false);
-        }
+        const roster = await loadFromDB(loadUserId);
+        if (!isCurrent()) return;
+        setTrackedEntities(roster.live);
+        setRemovedEntities(roster.removed);
+        setSource(NETWORK_SOURCE);
+        setIsLoadError(false);
       } catch (e) {
         console.error(e);
-        if (isMounted) setIsLoadError(true);
+        if (!isCurrent()) return;
+        // A cached copy stays on screen, read-only, with Retry on its
+        // freshness line; without one the page error state shows.
+        setSource((prev) => (prev.kind === 'cache' ? { ...prev, failed: true } : prev));
+        setIsLoadError(!shownFromCacheRef.current);
       } finally {
-        if (isMounted) setIsInitialLoad(false);
+        if (isCurrent()) setIsInitialLoad(false);
       }
     })();
-    return () => {
-      isMounted = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user?.id, isAuthLoading, retryCount]);
+  }, [loadUserId, isAuthLoading, retryCount]);
+
+  const freshness: Freshness =
+    source.kind === 'cache'
+      ? { status: source.failed ? 'cached-error' : 'cached', updatedAt: source.at }
+      : FRESH;
+  // Mutations are ignored unless fresh (`shared-roster`: read-only until fresh).
+  const isWritable = useRef(true);
+  // eslint-disable-next-line react-hooks/refs
+  isWritable.current = freshness.status === 'fresh';
+
+  // Once the roster's writes drain, refetch into the Load Cache so the next
+  // visit (or the dashboard) starts from the saved state.
+  const cacheDirty = useRef(false);
+  const [writeTick, setWriteTick] = useState(0);
+  const noteWrite = () => {
+    cacheDirty.current = true;
+    setWriteTick((n) => n + 1);
+  };
+  useEffect(() => {
+    if (!cacheDirty.current || pendingSaveCount > 0 || !session?.user || !refreshCache) return;
+    cacheDirty.current = false;
+    void refreshCache(session.user.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSaveCount, writeTick]);
+
+  const guardedQueueUpdate: typeof queueUpdate = (...args) => {
+    if (!isWritable.current) return;
+    noteWrite();
+    queueUpdate(...args);
+  };
+  const guardedQueueAction: typeof queueAction = (...args) => {
+    if (!isWritable.current) return;
+    noteWrite();
+    queueAction(...args);
+  };
 
   const addEntity = async (base: TBase) => {
+    if (!isWritable.current) return;
     if (!session) {
       addToast(`Please log in to add ${config.nounPlural}.`, 'warning');
       return;
@@ -169,6 +260,7 @@ export function useRoster<
       addToast(`Failed to add ${config.nounSingular}. Please try again.`, 'error');
     } finally {
       pendingInserts.current.delete(base.id);
+      noteWrite();
     }
   };
 
@@ -179,6 +271,7 @@ export function useRoster<
    */
   const removeEntity = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isWritable.current) return;
     const toRemove = trackedRef.current.find((t) => t.id === id);
     if (!toRemove) return;
     const snapshot = trackedRef.current;
@@ -201,6 +294,7 @@ export function useRoster<
       addToast(`Failed to remove ${config.nounSingular}. Please try again.`, 'error');
     } finally {
       if (pendingRemovals.current.get(id) === removal) pendingRemovals.current.delete(id);
+      noteWrite();
     }
   };
 
@@ -209,6 +303,7 @@ export function useRoster<
    * path both Undo and re-adding take. In-flight guarded like an insert.
    */
   const restoreEntity = async (id: string) => {
+    if (!isWritable.current) return;
     const entity = removedRef.current.find((t) => t.id === id);
     if (!entity?.dbId) return;
     if (trackedRef.current.some((t) => t.id === id)) return;
@@ -226,6 +321,7 @@ export function useRoster<
       addToast(`Failed to restore ${config.nounSingular}. Please try again.`, 'error');
     } finally {
       pendingInserts.current.delete(id);
+      noteWrite();
     }
   };
 
@@ -241,12 +337,13 @@ export function useRoster<
    * their values.
    */
   const applyPatch = (id: string, patch: TPatch) => {
+    if (!isWritable.current) return;
     const row = trackedRef.current.find((t) => t.id === id);
     setTrackedEntities((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     if (row?.dbId && updateEntity) {
       const dbId = row.dbId;
       if (!patchSnapshots.current[dbId]) patchSnapshots.current[dbId] = row;
-      queueUpdate(dbId, patch, async (merged) => {
+      guardedQueueUpdate(dbId, patch, async (merged) => {
         const before = patchSnapshots.current[dbId];
         delete patchSnapshots.current[dbId];
         try {
@@ -324,9 +421,17 @@ export function useRoster<
     [],
   );
 
+  /**
+   * Refetch after a failure: from the page error state (loader again), or from
+   * a failed refresh of a cached copy (the copy stays on screen).
+   */
   const retryLoad = () => {
-    setIsLoadError(false);
-    setIsInitialLoad(true);
+    if (source.kind === 'cache') {
+      setSource({ ...source, failed: false });
+    } else {
+      setIsLoadError(false);
+      setIsInitialLoad(true);
+    }
     setRetryCount((n) => n + 1);
   };
 
@@ -339,9 +444,10 @@ export function useRoster<
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
-    queueUpdate,
-    queueAction,
+    queueUpdate: guardedQueueUpdate,
+    queueAction: guardedQueueAction,
     addEntity,
     removeEntity,
     restoreEntity,

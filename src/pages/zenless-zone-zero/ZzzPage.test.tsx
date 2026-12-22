@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { FRESH } from '@/lib/freshness';
 import { screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ZzzPage } from './ZzzPage';
@@ -75,6 +76,7 @@ const defaultAgentsHook = {
   isInitialLoad: false,
   isLoadError: false,
   retryLoad: vi.fn(),
+  freshness: FRESH,
   pendingSaveCount: 0,
   addAgent: vi.fn(),
   removeAgent: vi.fn(),
@@ -102,12 +104,26 @@ const defaultPartiesHook = {
   deleteParty: vi.fn().mockResolvedValue(true),
   toggleFavoriteParty: vi.fn(),
   refreshParties: vi.fn(),
+  freshness: FRESH,
 };
 
 describe('ZzzPage', () => {
   beforeEach(() => {
     vi.mocked(useAgents).mockReturnValue(defaultAgentsHook);
     vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
+  });
+
+  it('shows a cached copy read-only, with the freshness line', () => {
+    vi.mocked(useAgents).mockReturnValue({
+      ...defaultAgentsHook,
+      freshness: { status: 'cached', updatedAt: Date.now() - 60_000 },
+    });
+    renderWithProviders(
+      <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    expect(screen.queryByText(/loading your roster/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.freshness-bar')).toHaveTextContent('Refreshing…');
+    expect(document.querySelector('.roster-toolbar')).toHaveAttribute('inert');
   });
 
   it('shows sign-in check while auth is loading', () => {
@@ -688,6 +704,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -737,6 +754,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -772,6 +790,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -807,6 +826,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -843,6 +863,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
@@ -880,6 +901,7 @@ describe('ZzzPage Priority view', () => {
       deleteParty: vi.fn().mockResolvedValue(false),
       toggleFavoriteParty: vi.fn(),
       refreshParties: vi.fn().mockResolvedValue(undefined),
+      freshness: FRESH,
     });
     renderWithProviders(
       <ZzzPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,

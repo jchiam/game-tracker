@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/zenless-zone-zero/agentService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadAgentsFromDB: vi.fn(),
   insertAgent: vi.fn(),
   deleteAgent: vi.fn(),

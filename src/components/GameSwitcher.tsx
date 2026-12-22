@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { GAMES } from '@/lib/games';
 import { gamesByModality } from '@/lib/modalities';
+import { prefetchGame } from '@/lib/prefetch';
 import './GameSwitcher.css';
 
 export function GameSwitcher() {
@@ -50,6 +51,8 @@ export function GameSwitcher() {
                     to={game.path}
                     className={`dropdown-item ${location.pathname.startsWith(game.path) ? 'active' : ''}`}
                     onClick={() => setIsOpen(false)}
+                    onPointerEnter={() => prefetchGame(game)}
+                    onFocus={() => prefetchGame(game)}
                   >
                     <div className="game-icon-container">
                       <img src={game.icon} alt="" className="game-icon-img" />

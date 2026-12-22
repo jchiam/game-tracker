@@ -7,6 +7,8 @@ import * as toastUtils from '@/utils/toast';
 
 // Mock the service layer
 vi.mock('@/services/reverse1999/arcanistService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadArcanistsFromDB: vi.fn(),
   insertArcanist: vi.fn(),
   deleteArcanist: vi.fn(),
@@ -157,8 +159,8 @@ describe('useArcanists', () => {
       expect(result.current.trackedArcanists).toHaveLength(0);
     });
 
-    it('does not load while auth is still loading', () => {
-      renderHook(() => useArcanists(mockSession, true));
+    it('does not load while auth is still loading and no session is persisted', () => {
+      renderHook(() => useArcanists(null, true));
 
       expect(mockLoadArcanistsFromDB).not.toHaveBeenCalled();
     });

@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createMockSession } from '@/test/mocks/supabase';
 
 vi.mock('@/services/arknights-endfield/operatorService', () => ({
+  readCachedRoster: vi.fn(() => null),
+  refreshRosterCache: vi.fn(() => Promise.resolve()),
   loadOperatorsFromDB: vi.fn(),
   insertOperator: vi.fn(),
   deleteOperator: vi.fn(),

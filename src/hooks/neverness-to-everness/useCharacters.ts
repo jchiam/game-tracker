@@ -11,6 +11,8 @@ import {
   restoreCharacter,
   updateCharacter,
   saveCartridgePreferences as apiSaveCartridgePrefs,
+  readCachedRoster,
+  refreshRosterCache,
 } from '@/services/neverness-to-everness/characterService';
 import { useRoster } from '@/hooks/useRoster';
 import { calculateCartridgeScore } from '@/utils/cartridgeScoring';
@@ -46,6 +48,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     queueUpdate,
     queueAction,
@@ -57,6 +60,8 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   } = useRoster<N2ECharacter, N2ETrackedCharacter, N2ECharacterPatch>(session, isAuthLoading, {
     allEntities: ALL_CHARACTERS,
     loadFromDB: loadCharactersFromDB,
+    readCached: readCachedRoster,
+    refreshCache: refreshRosterCache,
     insertEntity: insertCharacter,
     deleteEntity: deleteCharacter,
     restoreEntity: restoreCharacter,
@@ -128,6 +133,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     isInitialLoad,
     isLoadError,
     retryLoad,
+    freshness,
     pendingSaveCount,
     addCharacter,
     removeCharacter,
