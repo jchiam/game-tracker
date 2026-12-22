@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useCombatants } from '@/hooks/chaos-zero-nightmare/useCombatants';
 import { useParties } from '@/hooks/chaos-zero-nightmare/useParties';
 import { useRosterView, type RosterFilterEntry } from '@/hooks/useRosterView';
+import { useDeepLink } from '@/hooks/useDeepLink';
 import { CombatantCard } from './components/CombatantCard';
 import { AddCombatantModal } from './components/AddCombatantModal';
 import { FragmentEditorModal } from './components/FragmentEditorModal';
@@ -197,6 +198,13 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     filterRoster,
     trackedEntities: trackedCombatants,
     compactTiles: true,
+  });
+
+  useDeepLink({
+    ready: !!session && !isInitialLoad && !isPartiesInitialLoad,
+    trackedEntities: trackedCombatants,
+    openEntity,
+    openPriority: () => setView('third'),
   });
 
   const [editingFragment, setEditingFragment] = useState<{
