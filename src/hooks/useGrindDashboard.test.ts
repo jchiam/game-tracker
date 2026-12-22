@@ -6,6 +6,10 @@ import { dashGame, dashLoader, dashParty, dashUnit } from '@/test/dashboard';
 import type { DashboardLoader, LoadedGame } from '@/services/dashboardLoad';
 import type { Game } from '@/lib/games';
 
+// The hook imports the real combined load, whose module builds the Supabase
+// client at import; every test here passes its own loader instead.
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 const session = createMockSession();
 
 const cachedKafka = dashUnit('kafka', { level: 60 });

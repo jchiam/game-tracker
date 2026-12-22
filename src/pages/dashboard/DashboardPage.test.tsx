@@ -7,6 +7,10 @@ import { dashGame, dashLoader, dashParty, dashUnit } from '@/test/dashboard';
 import type { DashboardLoader } from '@/services/dashboardLoad';
 import type { Game } from '@/lib/games';
 
+// The hook imports the real combined load, whose module builds the Supabase
+// client at import; every test here passes its own loader instead.
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+
 function Where() {
   const location = useLocation();
   return <p data-testid="where">{location.pathname + location.search}</p>;
