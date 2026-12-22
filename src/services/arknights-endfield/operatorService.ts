@@ -43,6 +43,7 @@ export const loadOperatorsFromDB = svc.load;
 export const readCachedRoster = svc.readCached;
 export const refreshRosterCache = svc.refreshCache;
 export const prefetchRoster = svc.prefetch;
+export const rosterQuery = svc.combined;
 export const insertOperator = svc.insert;
 export const deleteOperator = svc.remove;
 export const restoreOperator = svc.restore;

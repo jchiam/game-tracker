@@ -511,6 +511,42 @@ describe('rosterPersistence', () => {
         expect(service.readCached('user-2')).toBeNull();
       });
 
+      it('combined handle: same key, mapping and embeds as load', async () => {
+        mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
+        const service = mod.createRosterPersistence<TestBase, TestTracked, TestPatch>({
+          ...baseConfig(),
+          extras: {
+            selectFragment: 'test_gear ( id, slot, test_gear_stats ( stat ) ), test_prefs ( id )',
+            mapRow: (_row: any, tracked: TestTracked) => tracked,
+          },
+        });
+        const fresh = await service.load('user-1');
+        const { combined } = service;
+
+        expect(combined.query).toEqual({
+          table: 'test_tracked_entities',
+          children: [
+            { table: 'test_gear', children: [{ table: 'test_gear_stats' }] },
+            { table: 'test_prefs' },
+          ],
+        });
+        // Rows a combined load stores under the handle's key read back like a fresh load,
+        // extra columns (the RPC returns whole rows) included.
+        const cache = await import('@/lib/loadCache');
+        cache.clearAll();
+        cache.storeRows(
+          combined.key('user-1'),
+          [{ ...ROW, profile_id: 'user-1' }],
+          Date.now(),
+          cache.cacheEpoch(),
+        );
+        expect(service.readCached('user-1')?.data).toEqual(fresh);
+        expect(combined.map([ROW, { ...ROW, id: 'row-2', deleted_at: '2026-01-01' }])).toEqual({
+          live: fresh.live,
+          removed: [{ ...fresh.live[0], dbId: 'row-2' }],
+        });
+      });
+
       it('readCached merges with the current catalog, not the one at caching time', async () => {
         mockFrom.mockReturnValue(createBuilder({ data: [ROW], error: null }));
         await makeService().load('user-1');
@@ -617,6 +653,32 @@ describe('rosterPersistence', () => {
         );
         expect(builder.eq).toHaveBeenCalledWith('profile_id', 'user-1');
         expect(builder.order).toHaveBeenCalledWith('created_at', { ascending: false });
+      });
+
+      it('combined handle: members embed, newest first, same key and mapping as loadParties', async () => {
+        const dbRow = {
+          id: 'party-1',
+          profile_id: 'user-1',
+          name: 'Alpha',
+          notes: null,
+          created_at: '2026-01-01',
+          test_party_members: [
+            { entity_id: 'b', slot_index: 1 },
+            { entity_id: 'a', slot_index: 0 },
+          ],
+        };
+        mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
+        const service = makePartyService();
+        const fresh = await service.loadParties('user-1');
+
+        expect(service.combined.query).toEqual({
+          table: 'test_parties',
+          order_desc: 'created_at',
+          children: [{ table: 'test_party_members' }],
+        });
+        expect(service.combined.map([dbRow])).toEqual(fresh);
+        const cache = await import('@/lib/loadCache');
+        expect(cache.readEntry(service.combined.key('user-1'))?.rows).toEqual([dbRow]);
       });
 
       it('loadParties maps rows and sorts members by slot_index', async () => {

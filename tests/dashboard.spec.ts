@@ -79,22 +79,54 @@ test.describe('Grind Dashboard Load Cache', () => {
     'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   };
 
-  /** Stubs Supabase; REST responses wait for `gate` when one is set. */
-  async function stubSupabase(page: Page, gate?: Promise<void>) {
+  const rowsOf = (table: string) =>
+    table === 'hsr_tracked_characters' ? [acheron] : table === 'hsr_parties' ? [party] : [];
+
+  /**
+   * Stubs Supabase. REST responses wait for `gate` when one is set. The
+   * dashboard's combined load (`load_game_rows`) is answered from the tables
+   * it asks for; its first `dropCombined` calls get no response at all.
+   */
+  async function stubSupabase(page: Page, gate?: Promise<void>, dropCombined = 0) {
+    let dropped = 0;
     await page.route(`${origin}/**`, async (route) => {
       const request = route.request();
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       const path = new URL(request.url()).pathname;
+      if (path === '/rest/v1/rpc/load_game_rows') {
+        if (dropped < dropCombined) {
+          dropped += 1;
+          return route.abort('connectionfailed');
+        }
+        if (gate) await gate;
+        const queries = (request.postDataJSON() as { p_queries: { table: string }[] }).p_queries;
+        const rows = Object.fromEntries(queries.map((q) => [q.table, rowsOf(q.table)]));
+        return route.fulfill({ json: rows, headers: cors }).catch(() => {});
+      }
       if (path.startsWith('/rest/v1/')) {
         if (gate) await gate;
-        const table = path.slice('/rest/v1/'.length);
-        const rows =
-          table === 'hsr_tracked_characters' ? [acheron] : table === 'hsr_parties' ? [party] : [];
+        const rows = rowsOf(path.slice('/rest/v1/'.length));
         return route.fulfill({ json: rows, headers: cors }).catch(() => {});
       }
       if (path.startsWith('/auth/v1/user')) return route.fulfill({ json: user, headers: cors });
       return route.fulfill({ status: 204, headers: cors });
     });
+  }
+
+  /** Every data request (`/rest/v1/`, preflights excluded) the page sends from now on. */
+  function dataRequests(page: Page): string[] {
+    const seen: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (
+        url.origin === origin &&
+        url.pathname.startsWith('/rest/v1/') &&
+        request.method() !== 'OPTIONS'
+      ) {
+        seen.push(url.pathname);
+      }
+    });
+    return seen;
   }
 
   async function signIn(page: Page) {
@@ -140,7 +172,10 @@ test.describe('Grind Dashboard Load Cache', () => {
 
   test('starts the queries at boot, before the dashboard page has mounted', async ({ page }) => {
     await signIn(page);
-    await stubSupabase(page);
+    // The combined load's response is held until the page has mounted, so the
+    // page's own load overlaps the warm-up's request.
+    let releaseRows!: () => void;
+    await stubSupabase(page, new Promise<void>((resolve) => (releaseRows = resolve)));
     // Hold the dashboard page's own module, so only the boot warm-up can
     // send a query before the page mounts.
     let releasePage!: () => void;
@@ -149,15 +184,52 @@ test.describe('Grind Dashboard Load Cache', () => {
       await pageHeld;
       await route.continue();
     });
+    const requests = dataRequests(page);
     const firstQuery = page.waitForRequest(
-      (request) => request.url().startsWith(`${origin}/rest/v1/`) && request.method() === 'GET',
+      (request) =>
+        request.url() === `${origin}/rest/v1/rpc/load_game_rows` && request.method() === 'POST',
     );
     await page.goto('/dashboard', { waitUntil: 'commit' });
 
     await firstQuery;
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toHaveCount(0);
     releasePage();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('status').first()).toBeVisible();
+    releaseRows();
     await expect(page.getByRole('button', { name: /Acheron/ })).toBeVisible();
+    // The dashboard's own load joined the warm-up's request: one in all.
+    expect(requests).toEqual(['/rest/v1/rpc/load_game_rows']);
+  });
+
+  test('loads every game with one request, and a game page then paints from it', async ({
+    page,
+  }) => {
+    await signIn(page);
+    await stubSupabase(page);
+    const requests = dataRequests(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: /Acheron/ })).toBeVisible();
+    await expect(page.locator('.freshness-bar')).toHaveCount(0);
+    expect(requests).toEqual(['/rest/v1/rpc/load_game_rows']);
+
+    // Hold every response: the HSR page can only show what the dashboard's load cached.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await stubSupabase(page, new Promise<void>(() => {}));
+    await page.getByRole('region', { name: 'Honkai Star Rail' }).getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/honkai-star-rail$/);
+    await expect(page.locator('.freshness-bar')).toContainText('Refreshing…');
+    await expect(page.getByText('Acheron').first()).toBeVisible();
+  });
+
+  test('retries once when the load gets no response', async ({ page }) => {
+    await signIn(page);
+    await stubSupabase(page, undefined, 1);
+    const requests = dataRequests(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: /Acheron/ })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(requests).toEqual(['/rest/v1/rpc/load_game_rows', '/rest/v1/rpc/load_game_rows']);
   });
 
   test('an expired session that cannot refresh never shows the cached copy', async ({ page }) => {

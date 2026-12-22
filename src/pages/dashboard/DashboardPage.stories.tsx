@@ -3,26 +3,26 @@ import { fn } from 'storybook/test';
 import { MemoryRouter } from 'react-router';
 import { DashboardPage } from './DashboardPage';
 import type { Session } from '@supabase/supabase-js';
-import { dashGame, dashParty, dashUnit } from '@/test/dashboard';
+import { dashGame, dashLoader, dashParty, dashUnit } from '@/test/dashboard';
+import type { DashboardLoader } from '@/services/dashboardLoad';
 
-const busy = dashGame('hsr', 'Honkai Star Rail', {
-  loadRoster: async () => [
-    dashUnit('kafka', { level: 70, score: 50 }),
-    dashUnit('robin', { score: 40 }),
-    dashUnit('march', { level: 20 }),
-  ],
-  loadParties: async () => [dashParty('Abyss', 'S+', ['kafka', 'robin', 'march'])],
+const busy = dashGame('hsr', 'Honkai Star Rail');
+const quiet = dashGame('zzz', 'Zenless Zone Zero');
+const empty = dashGame('ae', 'Arknights: Endfield');
+
+const loaded = dashLoader({
+  hsr: {
+    entities: [
+      dashUnit('kafka', { level: 70, score: 50 }),
+      dashUnit('robin', { score: 40 }),
+      dashUnit('march', { level: 20 }),
+    ],
+    parties: [dashParty('Abyss', 'S+', ['kafka', 'robin', 'march'])],
+  },
+  zzz: { entities: [dashUnit('ellen')], parties: [dashParty('Shiyu', 'S', ['ellen'])] },
 });
-const quiet = dashGame('zzz', 'Zenless Zone Zero', {
-  loadRoster: async () => [dashUnit('ellen')],
-  loadParties: async () => [dashParty('Shiyu', 'S', ['ellen'])],
-});
-const broken = dashGame('ae', 'Arknights: Endfield', {
-  loadParties: () => Promise.reject(new Error('down')),
-});
-const loading = dashGame('n2e', 'Neverness to Everness', {
-  loadRoster: () => new Promise(() => {}),
-});
+const pending: DashboardLoader = () => new Promise(() => {});
+const failing: DashboardLoader = () => Promise.reject(new Error('down'));
 
 const meta = {
   title: 'Pages/DashboardPage',
@@ -38,15 +38,22 @@ const meta = {
     session: { user: { id: 'mock-user-id' } } as unknown as Session,
     isAuthLoading: false,
     signInWithGoogle: fn(),
-    games: [busy, quiet, broken, loading],
+    games: [busy, quiet, empty],
+    load: loaded,
   },
 } satisfies Meta<typeof DashboardPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One game with rows, one with nothing to farm, one failed, one still loading. */
-export const Mixed: Story = {};
+/** One game with rows and two with nothing to farm, all from one combined load. */
+export const Loaded: Story = {};
+
+/** The combined load is still running and nothing is cached. */
+export const Loading: Story = { args: { load: pending } };
+
+/** The combined load failed and nothing is cached: every game offers Retry, which reloads them all. */
+export const Failed: Story = { args: { load: failing } };
 
 /** Phone width (375px). */
 export const Phone: Story = {
@@ -68,16 +75,16 @@ const cachedBusy = dashGame('hsr', 'Honkai Star Rail', {
     at: cachedAt,
   }),
   readCachedParties: () => ({ data: [dashParty('Abyss', 'S+', ['kafka', 'march'])], at: cachedAt }),
-  loadRoster: () => new Promise(() => {}),
-});
-const cachedBroken = dashGame('ae', 'Arknights: Endfield', {
-  readCachedRoster: () => ({ data: [dashUnit('perlica', { level: 40 })], at: cachedAt }),
-  readCachedParties: () => ({ data: [dashParty('Squad', 'A', ['perlica'])], at: cachedAt }),
-  loadParties: () => Promise.reject(new Error('down')),
 });
 
 /**
- * Load Cache copies on screen (`shared-load-cache`): one still refreshing, one
- * whose refresh failed. Both are read-only until fresh rows arrive.
+ * Load Cache copy on screen (`shared-load-cache`) while the combined load
+ * runs: read-only until fresh rows arrive. The uncached game shows its loader.
  */
-export const Cached: Story = { args: { games: [cachedBusy, cachedBroken] } };
+export const CachedRefreshing: Story = { args: { games: [cachedBusy, quiet], load: pending } };
+
+/**
+ * The combined load failed: the cached game keeps its copy with Retry on its
+ * freshness line, the uncached one shows an error. Either Retry reloads both.
+ */
+export const CachedRefreshFailed: Story = { args: { games: [cachedBusy, quiet], load: failing } };

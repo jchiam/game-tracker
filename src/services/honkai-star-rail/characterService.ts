@@ -102,6 +102,7 @@ export const loadCharactersFromDB = svc.load;
 export const readCachedRoster = svc.readCached;
 export const refreshRosterCache = svc.refreshCache;
 export const prefetchRoster = svc.prefetch;
+export const rosterQuery = svc.combined;
 export const insertCharacter = svc.insert;
 export const deleteCharacter = svc.remove;
 export const restoreCharacter = svc.restore;
