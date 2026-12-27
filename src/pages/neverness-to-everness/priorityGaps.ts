@@ -19,6 +19,7 @@ const hasCartridge = (c: N2ETrackedCharacter) =>
  */
 export const N2E_GAP_RULES: GapRule<N2ETrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, N2E_MAX_LEVEL),
+  flagGap('abilities', 'Abilities', (c) => c.abilitiesMaxed),
   flagGap('modules', 'Modules', (c) => c.modulesConfigured),
   equipGap('arc', 'No Arc', (c) => c.arcId !== null),
   levelGap(
@@ -43,7 +44,7 @@ export const N2E_PRIORITY_CONFIG: PriorityViewConfig<N2ETrackedCharacter> = {
   rules: N2E_GAP_RULES,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
-    order: ['modules', 'cartridgeScore'],
+    order: ['abilities', 'modules', 'cartridgeScore'],
     level: (e) => e.level,
     score: calculateCartridgeScore,
   },

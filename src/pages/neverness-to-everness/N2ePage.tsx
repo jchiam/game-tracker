@@ -34,6 +34,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     removeCharacter,
     updateCharacterLevel,
     toggleModulesConfigured,
+    toggleAbilitiesMaxed,
     toggleAwakeningSlot,
     updateArc,
     updateCartridge,
@@ -137,6 +138,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
           onRemove={removeCharacter}
           onUpdateLevel={updateCharacterLevel}
           onToggleModules={toggleModulesConfigured}
+          onToggleAbilities={toggleAbilitiesMaxed}
           onToggleAwakening={toggleAwakeningSlot}
           onUpdateArc={updateArc}
           onUpdateCartridge={updateCartridge}

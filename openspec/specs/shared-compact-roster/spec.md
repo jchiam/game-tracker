@@ -109,7 +109,7 @@ The glance orders SHALL be:
 - R1999: resonance, euphoria
 - P5X: skills, Mindscape, Mindscape Core, revelations
 - AE: phase, skills
-- N2E: modules, cartridge score
+- N2E: abilities, modules, cartridge score
 - CZN: potential, fragments
 - SP: implements, implement set
 
@@ -122,6 +122,11 @@ The glance orders SHALL be:
 
 - **WHEN** an SP character has three of four Implement slots filled
 - **THEN** its tile shows the implements ladder
+
+#### Scenario: N2E shows abilities before modules
+
+- **WHEN** an N2E character has abilities not maxed and modules not configured
+- **THEN** its tile shows the abilities ladder
 
 ### Requirement: Tile opens the card sheet
 

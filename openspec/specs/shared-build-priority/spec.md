@@ -136,12 +136,17 @@ The gap rules SHALL cover these investments. R1999: level, resonance, euphoria (
 
 ### Requirement: Gap sets for N2E and P5X
 
-The gap rules SHALL cover these investments. N2E: level, modules, arc equipped, arc level, cartridge equipped, cartridge level, cartridge score. P5X: level, skill progress, mindscape progress, Mindscape Core (only for thieves that have one), weapon level, revelation score.
+The gap rules SHALL cover these investments. N2E: level, abilities, modules, arc equipped, arc level, cartridge equipped, cartridge level, cartridge score. P5X: level, skill progress, mindscape progress, Mindscape Core (only for thieves that have one), weapon level, revelation score.
 
 #### Scenario: N2E modules pending
 
 - **WHEN** an N2E character is otherwise maxed and modules are not configured
 - **THEN** exactly one gap, modules, is open
+
+#### Scenario: N2E abilities pending
+
+- **WHEN** an N2E character is otherwise maxed and abilities are not maxed
+- **THEN** exactly one gap, abilities, is open
 
 #### Scenario: Level cap follows the game's own cap
 

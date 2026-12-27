@@ -33,7 +33,7 @@ const EXPECTED_ORDERS: Record<string, string[]> = {
   r1999: ['resonance', 'euphoria'],
   p5x: ['skills', 'mindscape', 'mindscapeCore', 'revelations'],
   ae: ['phase', 'skills'],
-  n2e: ['modules', 'cartridgeScore'],
+  n2e: ['abilities', 'modules', 'cartridgeScore'],
   czn: ['potential', 'fragments'],
   sp: ['implements', 'implementSet'],
 };

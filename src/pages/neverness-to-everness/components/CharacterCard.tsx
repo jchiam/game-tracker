@@ -25,6 +25,7 @@ interface CharacterCardProps {
   onRemove: (id: string, e: React.MouseEvent) => void;
   onUpdateLevel: (id: string, level: number) => void;
   onToggleModules: (id: string, value: boolean) => void;
+  onToggleAbilities: (id: string, value: boolean) => void;
   onToggleAwakening: (id: string, slotIndex: number) => void;
   onUpdateArc: (id: string, arcId: string | null, arcLevel: number, arcTier: number) => void;
   onUpdateCartridge: (id: string, patch: N2ECartridgePatch) => void;
@@ -46,6 +47,7 @@ export function CharacterCard({
   onRemove,
   onUpdateLevel,
   onToggleModules,
+  onToggleAbilities,
   onToggleAwakening,
   onUpdateArc,
   onUpdateCartridge,
@@ -77,6 +79,7 @@ export function CharacterCard({
   // Progress color styles per dimension
   const levelPs = getProgressStyle(character.level, 1, 90);
   const modulesPs = getProgressStyle(character.modulesConfigured ? 1 : 0, 0, 1);
+  const abilitiesPs = getProgressStyle(character.abilitiesMaxed ? 1 : 0, 0, 1);
   const awakeningPs = getProgressStyle(awakeningCount, 0, 6);
   const arcNamePs = character.arcId
     ? getProgressStyle(90, 1, 90) // teal when equipped
@@ -125,6 +128,10 @@ export function CharacterCard({
             <StatChip
               label={`A ${awakeningCount}/6`}
               style={{ color: awakeningPs.color, borderColor: awakeningPs.borderColor }}
+            />
+            <StatChip
+              label={`Abilities ${character.abilitiesMaxed ? '✓' : '✗'}`}
+              style={{ color: abilitiesPs.color, borderColor: abilitiesPs.borderColor }}
             />
             <StatChip
               label={`Modules ${character.modulesConfigured ? '✓' : '✗'}`}
@@ -202,6 +209,15 @@ export function CharacterCard({
                   );
                 })}
               </div>
+            </ProgressSection>
+
+            {/* ── Abilities ─────────────────────────────────────── */}
+            <ProgressSection label="Abilities">
+              <ConfirmCheckbox
+                checked={character.abilitiesMaxed}
+                onChange={(val) => onToggleAbilities(character.id!, val)}
+                label="Abilities Maxed"
+              />
             </ProgressSection>
 
             {/* ── Arc ───────────────────────────────────────────── */}
