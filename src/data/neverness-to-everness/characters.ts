@@ -16,16 +16,6 @@ export interface N2ECharacter {
 export const ALL_CHARACTERS: N2ECharacter[] = [
   // S-Rank
   {
-    id: 'unnamed_1044',
-    sourceId: '1044',
-    name: ' ',
-    rarity: 'S',
-    esperType: 'Incantation',
-    arcType: 'Condensate',
-    roles: [],
-    imageUrl: '/assets/neverness-to-everness/characters/unnamed_1044.webp',
-  },
-  {
     id: 'unnamed_1057',
     sourceId: '1057',
     name: 'Akane Rin',
@@ -84,6 +74,16 @@ export const ALL_CHARACTERS: N2ECharacter[] = [
     arcType: 'Liquid',
     roles: ['Damage', 'Burst DPS', 'Break Boost'],
     imageUrl: '/assets/neverness-to-everness/characters/daffodill.webp',
+  },
+  {
+    id: 'unnamed_1044',
+    sourceId: '1044',
+    name: 'Ellie',
+    rarity: 'S',
+    esperType: 'Incantation',
+    arcType: 'Condensate',
+    roles: [],
+    imageUrl: '/assets/neverness-to-everness/characters/unnamed_1044.webp',
   },
   {
     id: 'elyms',
@@ -186,6 +186,16 @@ export const ALL_CHARACTERS: N2ECharacter[] = [
     imageUrl: '/assets/neverness-to-everness/characters/nanally.webp',
   },
   {
+    id: 'unnamed_1078',
+    sourceId: '1078',
+    name: 'Nitsa',
+    rarity: 'S',
+    esperType: 'Psyche',
+    arcType: 'Solid',
+    roles: [],
+    imageUrl: '/assets/neverness-to-everness/characters/unnamed_1078.webp',
+  },
+  {
     id: 'sakiri',
     sourceId: '1003',
     name: 'Sakiri',
@@ -224,16 +234,6 @@ export const ALL_CHARACTERS: N2ECharacter[] = [
     arcType: 'Solid',
     roles: ['Damage', 'Instant Cycle', 'Burst DPS'],
     imageUrl: '/assets/neverness-to-everness/characters/zero.webp',
-  },
-  {
-    id: 'unnamed_1078',
-    sourceId: '1078',
-    name: '妮夏',
-    rarity: 'S',
-    esperType: 'Psyche',
-    arcType: 'Solid',
-    roles: [],
-    imageUrl: '/assets/neverness-to-everness/characters/unnamed_1078.webp',
   },
   // A-Rank
   {

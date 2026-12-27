@@ -12,6 +12,13 @@ export interface N2EArc {
 export const ALL_ARCS: N2EArc[] = [
   // S-Rank
   {
+    id: 'fork_ellie',
+    name: 'Blossom Theater',
+    rarity: 'S',
+    arcType: 'Synthesis',
+    imageUrl: '/assets/neverness-to-everness/arcs/fork_ellie.webp',
+  },
+  {
     id: 'fork_BitGame',
     name: 'Blow up the Crowd',
     rarity: 'S',
@@ -241,13 +248,6 @@ export const ALL_ARCS: N2EArc[] = [
     rarity: 'S',
     arcType: 'Liquid',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_BlackBook.webp',
-  },
-  {
-    id: 'fork_ellie',
-    name: '花匣剧场',
-    rarity: 'S',
-    arcType: 'Synthesis',
-    imageUrl: '/assets/neverness-to-everness/arcs/fork_ellie.webp',
   },
   // A-Rank
   {
