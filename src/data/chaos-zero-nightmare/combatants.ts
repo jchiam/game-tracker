@@ -72,6 +72,15 @@ export const ALL_CZN_COMBATANTS: CznCombatant[] = [
     imageUrl: '/assets/chaos-zero-nightmare/combatants/diana.webp',
   },
   {
+    id: 'ethea',
+    name: 'Ethea',
+    rarity: 5,
+    class: 'Controller',
+    element: 'Void',
+    faction: null,
+    imageUrl: '/assets/chaos-zero-nightmare/combatants/ethea.webp',
+  },
+  {
     id: 'fei',
     name: 'Fei',
     rarity: 5,
