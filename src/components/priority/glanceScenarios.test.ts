@@ -9,6 +9,7 @@ import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 import type {
   CznTrackedCombatant,
   HsrTrackedCharacter,
+  N2ETrackedCharacter,
   P5xTrackedThief,
   R1999TrackedArcanist,
   SpTrackedCharacter,
@@ -29,6 +30,7 @@ vi.mock('@/utils/cznBuildScore', () => ({ calculateCznBuildScore: () => score.va
 
 import { CZN_PRIORITY_CONFIG } from '@/pages/chaos-zero-nightmare/priorityGaps';
 import { HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
+import { N2E_PRIORITY_CONFIG } from '@/pages/neverness-to-everness/priorityGaps';
 import { P5X_PRIORITY_CONFIG } from '@/pages/persona-5-phantom-x/priorityGaps';
 import { R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import { SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
@@ -112,6 +114,23 @@ describe('glance ladder scenarios on the real game configs', () => {
     };
     expect(ladderId(glance(CZN_PRIORITY_CONFIG, combatant, GRADE_B))).toBe('fragments');
     expect(glance(CZN_PRIORITY_CONFIG, combatant, GRADE_S)).toEqual({ kind: 'built' });
+  });
+
+  it('N2E: abilities not maxed shows before unconfigured modules', () => {
+    const character: Partial<N2ETrackedCharacter> = {
+      level: 90,
+      abilitiesMaxed: false,
+      modulesConfigured: false,
+      arcId: null,
+      arcLevel: 1,
+      cartridgeId: null,
+      cartridgeRarity: null,
+      cartridgeMainStat: null,
+      cartridgeLevel: 0,
+      cartridgeSubStats: [],
+      cartridgePreferences: { cartridgeId: null, mainStats: [], subStats: [], comments: '' },
+    };
+    expect(ladderId(glance(N2E_PRIORITY_CONFIG, character))).toBe('abilities');
   });
 
   it('R1999: resonance below target shows before an open euphoria', () => {

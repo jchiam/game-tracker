@@ -99,6 +99,7 @@ describe('useCharacters', () => {
     expect(result.current.trackedCharacters[0].id).toBe(firstChar.id);
     expect(result.current.trackedCharacters[0].level).toBe(1);
     expect(result.current.trackedCharacters[0].modulesConfigured).toBe(false);
+    expect(result.current.trackedCharacters[0].abilitiesMaxed).toBe(false);
     expect(result.current.trackedCharacters[0].awakening).toEqual([
       false,
       false,
@@ -252,6 +253,20 @@ describe('useCharacters', () => {
 
     act(() => result.current.toggleModulesConfigured(id, false));
     expect(result.current.trackedCharacters[0].modulesConfigured).toBe(false);
+  });
+
+  it('toggleAbilitiesMaxed updates abilitiesMaxed and queues the DB write', async () => {
+    const { result } = await setupWithChar();
+    const id = result.current.trackedCharacters[0].id;
+    const mockUpdateCharacter = vi.mocked(characterService.updateCharacter);
+
+    act(() => result.current.toggleAbilitiesMaxed(id, true));
+    expect(result.current.trackedCharacters[0].abilitiesMaxed).toBe(true);
+    expect(mockUpdateCharacter).toHaveBeenLastCalledWith('new-db-id', { abilitiesMaxed: true });
+
+    act(() => result.current.toggleAbilitiesMaxed(id, false));
+    expect(result.current.trackedCharacters[0].abilitiesMaxed).toBe(false);
+    expect(mockUpdateCharacter).toHaveBeenLastCalledWith('new-db-id', { abilitiesMaxed: false });
   });
 
   it('saveCartridgePreferences updates preferences', async () => {

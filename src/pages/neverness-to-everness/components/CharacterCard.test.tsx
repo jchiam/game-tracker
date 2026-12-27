@@ -41,6 +41,7 @@ function makeChar(overrides: Partial<N2ETrackedCharacter> = {}): N2ETrackedChara
     isFavorited: false,
     level: 60,
     modulesConfigured: false,
+    abilitiesMaxed: false,
     awakening: [true, true, false, false, false, false],
     arcId: null,
     arcLevel: 1,
@@ -59,6 +60,7 @@ const defaultProps = {
   onRemove: vi.fn(),
   onUpdateLevel: vi.fn(),
   onToggleModules: vi.fn(),
+  onToggleAbilities: vi.fn(),
   onToggleAwakening: vi.fn(),
   onUpdateArc: vi.fn(),
   onUpdateCartridge: vi.fn(),
@@ -105,6 +107,46 @@ describe('CharacterCard', () => {
   it('shows Modules ✓ in summary when configured', () => {
     render(<CharacterCard character={makeChar({ modulesConfigured: true })} {...defaultProps} />);
     expect(screen.getByText('Modules ✓')).toBeInTheDocument();
+  });
+
+  it('shows Abilities ✗ in summary when not maxed', () => {
+    render(<CharacterCard character={makeChar({ abilitiesMaxed: false })} {...defaultProps} />);
+    expect(screen.getByText('Abilities ✗')).toBeInTheDocument();
+  });
+
+  it('shows Abilities ✓ in summary when maxed', () => {
+    render(<CharacterCard character={makeChar({ abilitiesMaxed: true })} {...defaultProps} />);
+    expect(screen.getByText('Abilities ✓')).toBeInTheDocument();
+  });
+
+  it('calls onToggleAbilities after two clicks (confirm flow)', () => {
+    const onToggleAbilities = vi.fn();
+    render(
+      <CharacterCard
+        character={makeChar()}
+        {...defaultProps}
+        onToggleAbilities={onToggleAbilities}
+      />,
+    );
+    fireEvent.click(screen.getByText('Abilities Maxed'));
+    fireEvent.click(screen.getByText('Click to confirm'));
+    expect(onToggleAbilities).toHaveBeenCalledWith('char-1', true);
+  });
+
+  it('orders edit-body sections Level → Awakening → Abilities → Arc → Console', () => {
+    const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
+    const topLevel = [
+      ...container.querySelectorAll<HTMLElement>(
+        '.game-card-edit-body-inner > .progress-section > .section-header > span:first-child, .game-card-edit-body-inner > .card-section-group > .card-section-group-header',
+      ),
+    ].map((s) => s.textContent);
+    expect(topLevel).toEqual(['Level', 'Awakening', 'Abilities', 'Arc', 'Console']);
+  });
+
+  it('renders the Abilities toggle outside the Console group', () => {
+    const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
+    const group = container.querySelector('.card-section-group');
+    expect(group?.contains(screen.getByText('Abilities Maxed'))).toBe(false);
   });
 
   it('calls onToggleModules after two clicks (confirm flow)', () => {

@@ -138,6 +138,7 @@ export interface N2ETrackedCharacter extends N2ECharacter {
   isFavorited: boolean;
   level: number;
   modulesConfigured: boolean; // flag-only: modules system tracked as done/not-done
+  abilitiesMaxed: boolean; // flag-only: all four combat abilities at max level
   awakening: boolean[]; // 6 individual toggle slots
   arcId: string | null;
   arcLevel: number;
@@ -159,6 +160,7 @@ export interface N2ETrackedCharacter extends N2ECharacter {
 export interface N2ECharacterPatch {
   level?: number;
   modulesConfigured?: boolean;
+  abilitiesMaxed?: boolean;
   awakening?: boolean[];
   arcId?: string | null;
   arcLevel?: number;

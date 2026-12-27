@@ -75,6 +75,7 @@ function makeCharacter(overrides: Partial<N2ETrackedCharacter> = {}): N2ETracked
     isFavorited: false,
     level: 1,
     modulesConfigured: false,
+    abilitiesMaxed: false,
     awakening: [false, false, false, false, false, false],
     arcId: null,
     arcLevel: 1,

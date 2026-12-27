@@ -33,6 +33,7 @@ describe('characterService', () => {
       character_id: 'baicang',
       level: 45,
       modules_configured: true,
+      abilities_maxed: true,
       awakening_slots: [true, true, false, false, false, false],
       arc_id: 1,
       arc_level: 30,
@@ -56,6 +57,7 @@ describe('characterService', () => {
     expect(result[0].dbId).toBe('db-uuid-1');
     expect(result[0].level).toBe(45);
     expect(result[0].modulesConfigured).toBe(true);
+    expect(result[0].abilitiesMaxed).toBe(true);
     expect(result[0].awakening).toEqual([true, true, false, false, false, false]);
     expect(result[0].arcId).toBe(1);
     expect(result[0].arcTier).toBe(2);
@@ -145,6 +147,7 @@ describe('characterService', () => {
       character_id: 'baicang',
       level: 1,
       modules_configured: false,
+      abilities_maxed: false,
       awakening_slots: [false, false, false, false, false, false],
       arc_id: null,
       arc_level: 1,
@@ -166,6 +169,7 @@ describe('characterService', () => {
     await service.updateCharacter('db-uuid-1', {
       level: 40,
       modulesConfigured: true,
+      abilitiesMaxed: true,
       awakening: [true, true, true, false, false, false],
       arcId: 'arc-1',
       cartridgeSubStats: ['ATK%', 'CRIT DMG'],
@@ -176,6 +180,7 @@ describe('characterService', () => {
     expect(builder.update).toHaveBeenCalledWith({
       level: 40,
       modules_configured: true,
+      abilities_maxed: true,
       awakening_slots: [true, true, true, false, false, false],
       arc_id: 'arc-1',
       cartridge_sub_stats: ['ATK%', 'CRIT DMG'],

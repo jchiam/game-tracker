@@ -33,6 +33,7 @@ const make = (over: Partial<T> = {}): T => ({
   isFavorited: false,
   level: 90,
   modulesConfigured: true,
+  abilitiesMaxed: true,
   awakening: [false, false, false, false, false, false],
   arcId: 'arc',
   arcLevel: 80,
@@ -53,6 +54,10 @@ describe('N2E gap rules', () => {
 
   it('opens exactly the modules gap when only modules are pending', () => {
     expect(open(make({ modulesConfigured: false }))).toEqual(['modules']);
+  });
+
+  it('opens exactly the abilities gap when only abilities are pending', () => {
+    expect(open(make({ abilitiesMaxed: false }))).toEqual(['abilities']);
   });
 
   it('counts a missing arc as one gap', () => {
@@ -81,6 +86,7 @@ describe('N2E gap rules', () => {
   it('gives every rule its gap kind', () => {
     expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
       level: 'finite',
+      abilities: 'finite',
       modules: 'finite',
       arc: 'blocked',
       arcLevel: 'finite',

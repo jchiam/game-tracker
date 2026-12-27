@@ -25,6 +25,7 @@ function createTrackedCharacter(character: N2ECharacter): N2ETrackedCharacter {
     isFavorited: false,
     level: 1,
     modulesConfigured: false,
+    abilitiesMaxed: false,
     awakening: [...DEFAULT_AWAKENING],
     arcId: null,
     arcLevel: 1,
@@ -75,6 +76,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, N2E_MAX_LEVEL] });
   const toggleFavoriteCharacter = makeFieldUpdater('isFavorited');
   const toggleModulesConfigured = makeFieldUpdater('modulesConfigured');
+  const toggleAbilitiesMaxed = makeFieldUpdater('abilitiesMaxed');
 
   const toggleAwakeningSlot = (id: string, slotIndex: number) => {
     setTrackedCharacters((prev) =>
@@ -139,6 +141,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     removeCharacter,
     updateCharacterLevel,
     toggleModulesConfigured,
+    toggleAbilitiesMaxed,
     toggleAwakeningSlot,
     updateArc,
     updateCartridge,
