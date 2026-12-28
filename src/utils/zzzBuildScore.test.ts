@@ -78,9 +78,14 @@ describe('calculateZzzBuildScore', () => {
     expect(calculateZzzBuildScore(a)).toBeCloseTo(100);
   });
 
-  it('engine side alone when disc score is the -1 sentinel', () => {
+  it('is worth 25, not 100, for the #1 engine with no discs', () => {
+    const a = agent({ wEngineId: '14110', wEnginePreferences: ['14110'] });
+    expect(calculateZzzBuildScore(a)).toBeCloseTo(25);
+  });
+
+  it('counts a -1 disc score as 0 at its full weight', () => {
     const a = agent({ wEngineId: '13005', wEnginePreferences: ['14110', '13005'] });
-    expect(calculateZzzBuildScore(a)).toBeCloseTo(75);
+    expect(calculateZzzBuildScore(a)).toBeCloseTo(18.75);
   });
 
   it('rank decay floors at 0.25 for deep ranks', () => {
@@ -88,7 +93,7 @@ describe('calculateZzzBuildScore', () => {
       wEngineId: '13010',
       wEnginePreferences: ['a', 'b', 'c', 'd', 'e', '13010'], // rank #6
     });
-    expect(calculateZzzBuildScore(a)).toBeCloseTo(25);
+    expect(calculateZzzBuildScore(a)).toBeCloseTo(6.25);
   });
 
   it('off-build equipped engine scores 0 on the engine side', () => {

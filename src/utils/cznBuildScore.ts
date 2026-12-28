@@ -1,8 +1,8 @@
 import type { CznTrackedCombatant } from '../types';
 import { calculateFragmentScore } from './fragmentScoring';
 
-// Blend weights when both sides are active; a lone active side takes the
-// whole score (active-side renormalization — see czn-build-scoring spec).
+// Blend weights once Partner preferences exist. A missing fragment score counts
+// as 0 at its full weight; it never hands that weight to the Partner.
 const PARTNER_WEIGHT = 0.25;
 const FRAGMENT_WEIGHT = 0.75;
 
@@ -23,22 +23,19 @@ function partnerTerm(combatant: CznTrackedCombatant): number {
  * Overall CZN build score in 0–100, or -1 for insufficient data: the fragment
  * score (unchanged, see fragmentScoring) blended with the Partner
  * preference-rank term. An empty Partner preference list is don't-care
- * (fragment side alone); a -1 fragment score drops the fragment side (Partner
- * side alone); -1 only when both sides are inactive. Partner level and
- * Manifest Ego are display-only and never affect the score.
+ * (fragment side alone); with Partner preferences a -1 fragment score counts
+ * as 0, so the Partner alone is worth at most 25; -1 only when both sides are
+ * inactive. Partner level and Manifest Ego are display-only and never affect
+ * the score.
  */
 export function calculateCznBuildScore(combatant: CznTrackedCombatant): number {
   const fragmentScore = calculateFragmentScore(combatant);
-  const partnerActive = combatant.partnerPreferences.length > 0;
-  const fragmentActive = fragmentScore !== -1;
-
-  if (partnerActive && fragmentActive)
-    return (
-      (PARTNER_WEIGHT * partnerTerm(combatant) + FRAGMENT_WEIGHT * (fragmentScore / 100)) * 100
-    );
-  if (partnerActive) return partnerTerm(combatant) * 100;
-  if (fragmentActive) return fragmentScore;
-  return -1;
+  if (combatant.partnerPreferences.length === 0) return fragmentScore;
+  return (
+    (PARTNER_WEIGHT * partnerTerm(combatant) +
+      FRAGMENT_WEIGHT * (Math.max(fragmentScore, 0) / 100)) *
+    100
+  );
 }
 
 export { getScoreGrade } from './scoring';

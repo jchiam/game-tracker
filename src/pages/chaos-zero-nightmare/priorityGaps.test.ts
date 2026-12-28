@@ -2,12 +2,12 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 
 // Lets a test pin the equipment score; null keeps the real scorer.
 const pinned = vi.hoisted(() => ({ score: null as number | null }));
-vi.mock('@/utils/cznBuildScore', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/utils/cznBuildScore')>();
+vi.mock('@/utils/fragmentScoring', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/fragmentScoring')>();
   return {
     ...real,
-    calculateCznBuildScore: (...args: Parameters<typeof real.calculateCznBuildScore>) =>
-      pinned.score ?? real.calculateCznBuildScore(...args),
+    calculateFragmentScore: (...args: Parameters<typeof real.calculateFragmentScore>) =>
+      pinned.score ?? real.calculateFragmentScore(...args),
   };
 });
 
@@ -20,6 +20,16 @@ import type { CznTrackedCombatant as T } from '@/types';
 
 const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
 const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
+
+const piece = { setId: 'black-wing', mainStat: 'ATK%', subStats: [] };
+const fullGear: T['fragments'] = {
+  1: piece,
+  2: piece,
+  3: piece,
+  4: piece,
+  5: piece,
+  6: piece,
+};
 
 const make = (over: Partial<T> = {}): T => ({
   id: 'mei-lin',
@@ -37,7 +47,7 @@ const make = (over: Partial<T> = {}): T => ({
   partnerLevel: 60,
   partnerEgo: 0,
   partnerPreferences: [],
-  fragments: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null },
+  fragments: fullGear,
   fragmentPreferences: { mainStats: { 4: [], 5: [], 6: [] }, subStats: [], targetSetIds: [] },
   ...over,
 });
@@ -74,8 +84,21 @@ describe('CZN gap rules', () => {
       potential: 'finite',
       partner: 'blocked',
       partnerLevel: 'finite',
+      fragmentSlots: 'finite',
       fragments: 'rng',
     });
+  });
+
+  it('opens the slot gap while any slot is empty, with or without a Target Build', () => {
+    expect(
+      labels(make({ fragments: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null } })),
+    ).toEqual(['Fragments 0/6']);
+    expect(labels(make({ fragments: { ...fullGear, 6: null } }))).toEqual(['Fragments 5/6']);
+    const targeted = make({
+      fragmentPreferences: { ...make().fragmentPreferences, targetSetIds: ['black-wing'] },
+      fragments: { ...fullGear, 6: null },
+    });
+    expect(labels(targeted)).toContain('Fragments 5/6');
   });
 
   describe('equipment pass grade', () => {
@@ -93,6 +116,13 @@ describe('CZN gap rules', () => {
     it('opens the score gap below grade A', () => {
       pinned.score = 69;
       expect(open(make())).toContain('fragments');
+    });
+
+    it('reads the gear alone, whatever item is equipped beside it', () => {
+      pinned.score = 90;
+      expect(open(make({ partnerPreferences: ['another'] }))).not.toContain('fragments');
+      pinned.score = 60;
+      expect(labels(make({ partnerPreferences: ['zeta'] }))).toEqual(['Fragments B']);
     });
   });
 });

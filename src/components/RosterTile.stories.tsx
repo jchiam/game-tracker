@@ -52,6 +52,11 @@ export const GatedLadder: Story = {
   },
 };
 
+/** Every glance ladder is closed, so the tile falls back to another open gap. */
+export const FallbackGap: Story = {
+  args: { score: 92, ladder: { kind: 'ladder', id: 'lightCone', label: 'No Light Cone' } },
+};
+
 export const Built: Story = { args: { score: 92, ladder: { kind: 'built' } } };
 
 export const Held: Story = {

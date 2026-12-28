@@ -183,7 +183,7 @@ export interface AeTrackedOperator extends AeOperator {
   dbId?: string;
   isFavorited: boolean;
   level: number; // 1–90
-  phase: number; // 0–5
+  phase: number; // Potential, 0–5 (raised by duplicate copies)
   skillsMaxed: boolean;
   weaponName: string | null; // display name from ALL_WEAPONS
   weaponLevel: number; // 1–90

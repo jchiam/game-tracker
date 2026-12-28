@@ -84,7 +84,12 @@ Each roster-modality game SHALL declare an ordered set of gap rules. A gap rule 
 
 ### Requirement: Dupe-gated ranks are never gaps
 
-No gap rule SHALL depend on a rank that is raised by obtaining duplicate copies, for the entity or for its equipment. This excludes at least: R1999 portrait and psychube amplification; N2E awakening and arc tier; ZZZ mindscape and W-Engine phase; CZN ego and Partner ego; P5X awareness, weapon forge, and weapon rarity; SP psyche and Motive rank; HSR Light Cone superimposition.
+No gap rule SHALL depend on a rank that is raised by obtaining duplicate copies, for the entity or for its equipment. This excludes at least: R1999 portrait and psychube amplification; N2E awakening and arc tier; ZZZ mindscape and W-Engine phase; CZN ego and Partner ego; P5X awareness, weapon forge, and weapon rarity; SP psyche and Motive rank; HSR Light Cone superimposition; AE Potential.
+
+#### Scenario: AE Potential does not open a gap
+
+- **WHEN** an AE operator is at Potential 0 and every other investment is maxed
+- **THEN** the operator has no open gaps
 
 #### Scenario: Low dupe rank does not open a gap
 
@@ -98,7 +103,7 @@ No gap rule SHALL depend on a rank that is raised by obtaining duplicate copies,
 
 ### Requirement: Gap sets for HSR, ZZZ, and CZN
 
-The gap rules SHALL cover these investments. HSR: level, traces, Light Cone equipped, Light Cone level, relic score. ZZZ: level, core skill, skill progress, W-Engine equipped, W-Engine level, disc score. CZN: level, potential, Partner equipped, Partner level, fragment score.
+The gap rules SHALL cover these investments. HSR: level, traces, Light Cone equipped, Light Cone level, relic slots filled, relic score. ZZZ: level, core skill, skill progress, W-Engine equipped, W-Engine level, disc slots filled, disc score. CZN: level, potential, Partner equipped, Partner level, fragment slots filled, fragment score.
 
 #### Scenario: HSR character with traces pending
 
@@ -117,7 +122,7 @@ The gap rules SHALL cover these investments. HSR: level, traces, Light Cone equi
 
 ### Requirement: Gap sets for R1999, AE, and SP
 
-The gap rules SHALL cover these investments. R1999: level, resonance, euphoria (only for arcanists that have it), psychube equipped, psychube level. AE: level, phase, skills, weapon equipped, weapon level. SP: level, Motive equipped, Motive level, Implements equipped, Implement set.
+The gap rules SHALL cover these investments. R1999: level, resonance, euphoria (only for arcanists that have it), psychube equipped, psychube level. AE: level, skills, weapon equipped, weapon level. SP: level, Motive equipped, Motive level, Implements equipped, Implement set.
 
 #### Scenario: Fully invested entity has no gaps
 
@@ -136,7 +141,7 @@ The gap rules SHALL cover these investments. R1999: level, resonance, euphoria (
 
 ### Requirement: Gap sets for N2E and P5X
 
-The gap rules SHALL cover these investments. N2E: level, abilities, modules, arc equipped, arc level, cartridge equipped, cartridge level, cartridge score. P5X: level, skill progress, mindscape progress, Mindscape Core (only for thieves that have one), weapon level, revelation score.
+The gap rules SHALL cover these investments. N2E: level, abilities, modules, arc equipped, arc level, cartridge equipped, cartridge level, cartridge score. P5X: level, skill progress, mindscape progress, Mindscape Core (only for thieves that have one), weapon level, revelation card slots filled, revelation score.
 
 #### Scenario: N2E modules pending
 
@@ -380,3 +385,36 @@ A gap that is open at a rung waiting on a Gate Item, the same condition under wh
 
 - **WHEN** a P5X thief's mindscape progress waits on a Venus Gem
 - **THEN** its mindscape gap is open with kind `blocked`
+
+### Requirement: Gear slot gaps
+
+HSR relics, ZZZ discs, CZN fragments, and P5X revelation cards SHALL each have a gear slot gap, open while any of the game's gear slots is empty and labelled with the filled and total slot counts. It SHALL be evaluated whether or not a Target Build is set, and SHALL have kind `finite`.
+
+#### Scenario: No gear equipped
+
+- **WHEN** a ZZZ agent has its #1 W-Engine equipped, every other ladder maxed, and no discs
+- **THEN** its disc slot gap is open, labelled `Discs 0/6`, and the agent stays on the Priority list
+
+#### Scenario: Some slots empty
+
+- **WHEN** an HSR character has relics in four of six slots
+- **THEN** its relic slot gap is open, labelled `Relics 4/6`, with kind `finite`
+
+#### Scenario: No Target Build
+
+- **WHEN** a P5X thief has no revelation preferences and no cards
+- **THEN** its card slot gap is open and its revelation score gap is closed
+
+### Requirement: Score gaps read the gear score alone
+
+An equipment score gap SHALL be decided and labelled by the score of the named gear alone: relics, discs, fragments, cartridge, or revelations. The equipped Light Cone, W-Engine, or Partner SHALL NOT affect it.
+
+#### Scenario: Off-build Light Cone does not open the relic gap
+
+- **WHEN** an HSR character has a relic score of 90 and a Light Cone outside its preference list
+- **THEN** the relic score gap is closed
+
+#### Scenario: Preferred Partner does not close the fragment gap
+
+- **WHEN** a CZN combatant has a fragment score of 60 and its #1 Partner equipped
+- **THEN** the fragment score gap is open, labelled with grade B

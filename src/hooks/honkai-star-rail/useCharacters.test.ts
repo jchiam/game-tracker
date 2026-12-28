@@ -4,6 +4,7 @@ import { useCharacters } from '@/hooks/honkai-star-rail/useCharacters';
 import type { Session } from '@supabase/supabase-js';
 import type { HsrTrackedCharacter } from '@/types';
 import * as toastUtils from '@/utils/toast';
+import { calculateRelicScore } from '@/utils/relicScoring';
 
 vi.mock('@/services/honkai-star-rail/characterService', () => ({
   readCachedRoster: vi.fn(() => null),
@@ -607,7 +608,7 @@ describe('useCharacters', () => {
   });
 
   describe('removeRelicData', () => {
-    it('resets relic slot to empty and queues DB delete', async () => {
+    it('empties the slot at once, so it no longer scores, and queues DB delete', async () => {
       mockLoadCharactersFromDB.mockResolvedValue({
         live: [
           trackedChar('acheron', 'Acheron', {
@@ -620,6 +621,7 @@ describe('useCharacters', () => {
               sphere: null,
               rope: null,
             },
+            buildPreferences: { ...defaultBuildPrefs, relicSetId: '101' },
           }),
         ],
         removed: [],
@@ -627,16 +629,14 @@ describe('useCharacters', () => {
 
       const { result } = renderHook(() => useCharacters(mockSession, false));
       await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
+      expect(calculateRelicScore(result.current.trackedCharacters[0])).toBeGreaterThan(0);
 
       await act(async () => {
         await result.current.removeRelicData({ charId: 'acheron', slot: 'head' });
       });
 
-      expect(result.current.trackedCharacters[0].relics.head).toEqual({
-        setId: null,
-        mainStat: null,
-        subStats: [],
-      });
+      expect(result.current.trackedCharacters[0].relics.head).toBeNull();
+      expect(calculateRelicScore(result.current.trackedCharacters[0])).toBe(-1);
       expect(mockDeleteRelic).toHaveBeenCalledWith('db-id', 'head');
     });
   });

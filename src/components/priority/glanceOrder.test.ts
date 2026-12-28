@@ -28,13 +28,13 @@ const CONFIGS: Record<string, PriorityViewConfig<any>> = {
 };
 
 const EXPECTED_ORDERS: Record<string, string[]> = {
-  hsr: ['traces', 'relics'],
-  zzz: ['skills', 'coreSkill', 'discs'],
+  hsr: ['traces', 'relicSlots', 'relics'],
+  zzz: ['skills', 'coreSkill', 'discSlots', 'discs'],
   r1999: ['resonance', 'euphoria'],
-  p5x: ['skills', 'mindscape', 'mindscapeCore', 'revelations'],
-  ae: ['phase', 'skills'],
+  p5x: ['skills', 'mindscape', 'mindscapeCore', 'revelationSlots', 'revelations'],
+  ae: ['skills'],
   n2e: ['abilities', 'modules', 'cartridgeScore'],
-  czn: ['potential', 'fragments'],
+  czn: ['potential', 'fragmentSlots', 'fragments'],
   sp: ['implements', 'implementSet'],
 };
 

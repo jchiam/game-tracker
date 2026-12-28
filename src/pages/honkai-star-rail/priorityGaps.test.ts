@@ -2,12 +2,12 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 
 // Lets a test pin the equipment score; null keeps the real scorer.
 const pinned = vi.hoisted(() => ({ score: null as number | null }));
-vi.mock('@/utils/buildScore', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/utils/buildScore')>();
+vi.mock('@/utils/relicScoring', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/relicScoring')>();
   return {
     ...real,
-    calculateBuildScore: (...args: Parameters<typeof real.calculateBuildScore>) =>
-      pinned.score ?? real.calculateBuildScore(...args),
+    calculateRelicScore: (...args: Parameters<typeof real.calculateRelicScore>) =>
+      pinned.score ?? real.calculateRelicScore(...args),
   };
 });
 
@@ -17,6 +17,16 @@ import type { HsrTrackedCharacter as T } from '@/types';
 
 const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
 const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
+
+const piece = { setId: '101', mainStat: 'HP', subStats: [] };
+const fullGear: T['relics'] = {
+  head: piece,
+  hands: piece,
+  body: piece,
+  feet: piece,
+  sphere: piece,
+  rope: piece,
+};
 
 const make = (over: Partial<T> = {}): T => ({
   id: 'acheron',
@@ -32,7 +42,7 @@ const make = (over: Partial<T> = {}): T => ({
   lightConeLevel: 80,
   lightConeSuperimposition: 1,
   lightConePreferences: [],
-  relics: { head: null, hands: null, body: null, feet: null, sphere: null, rope: null },
+  relics: fullGear,
   buildPreferences: { mainStats: { body: [], feet: [], sphere: [], rope: [] }, subStats: [] },
   ...over,
 });
@@ -69,8 +79,25 @@ describe('HSR gap rules', () => {
       traces: 'finite',
       lightCone: 'blocked',
       lightConeLevel: 'finite',
+      relicSlots: 'finite',
       relics: 'rng',
     });
+  });
+
+  it('opens the slot gap while any slot is empty, with or without a Target Build', () => {
+    expect(
+      labels(
+        make({
+          relics: { head: null, hands: null, body: null, feet: null, sphere: null, rope: null },
+        }),
+      ),
+    ).toEqual(['Relics 0/6']);
+    expect(labels(make({ relics: { ...fullGear, rope: null } }))).toEqual(['Relics 5/6']);
+    const targeted = make({
+      buildPreferences: { ...make().buildPreferences, relicSetId: '101' },
+      relics: { ...fullGear, rope: null },
+    });
+    expect(labels(targeted)).toContain('Relics 5/6');
   });
 
   describe('equipment pass grade', () => {
@@ -88,6 +115,13 @@ describe('HSR gap rules', () => {
     it('opens the score gap below grade A', () => {
       pinned.score = 69;
       expect(open(make())).toContain('relics');
+    });
+
+    it('reads the gear alone, whatever item is equipped beside it', () => {
+      pinned.score = 90;
+      expect(open(make({ lightConePreferences: ['another'] }))).not.toContain('relics');
+      pinned.score = 60;
+      expect(labels(make({ lightConePreferences: ['cone'] }))).toEqual(['Relics B']);
     });
   });
 });
