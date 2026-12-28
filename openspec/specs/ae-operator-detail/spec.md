@@ -1,6 +1,6 @@
 ## Purpose
 
-Arknights: Endfield per-operator tracked fields. Covers level (1–90), phase (0–5), skills-maxed toggle, weapon equipment (name + level), favorite toggle, level-based sort, and search keys (name, class, element, weapon).
+Arknights: Endfield per-operator tracked fields. Covers level (1–90), Potential (0–5), skills-maxed toggle, weapon equipment (name + level), favorite toggle, level-based sort, and search keys (name, class, element, weapon).
 
 ## Requirements
 
@@ -23,40 +23,40 @@ The system SHALL track an operator's level as an integer in the range 1–90, de
 - **WHEN** user sets an operator's level above 90
 - **THEN** level is clamped to 90 before update
 
-### Requirement: Operator phase field
+### Requirement: Operator Potential field
 
-The system SHALL track an operator's phase as an integer in the range 0–5,
+The system SHALL track an operator's Potential as an integer in the range 0–5,
 defaulting to 0 on add. Updates SHALL be clamped to this range before persisting.
-Phase 0 represents an un-invested/base operator; phase 5 is the maximum.
+Potential 0 is an operator with no duplicate copies spent; Potential 5 is the maximum.
 
-The phase toggle button row SHALL render buttons with equal width using `flex: 1`.
+The Potential toggle button row SHALL render buttons with equal width using `flex: 1`.
 The row container SHALL NOT use `flex-wrap` — all buttons MUST fit on a single line.
 This matches the uniform-stretch pattern used by R1999's portrait-row.
 
 #### Scenario: Phase updated within range
 
-- **WHEN** user sets an operator's phase to a value between 0 and 5 inclusive
-- **THEN** phase is updated in local state immediately and queued for DB write via debounced save
+- **WHEN** user sets an operator's Potential to a value between 0 and 5 inclusive
+- **THEN** Potential is updated in local state immediately and queued for DB write via debounced save
 
 #### Scenario: Phase clamped below minimum
 
-- **WHEN** user sets an operator's phase below 0
-- **THEN** phase is clamped to 0 before update
+- **WHEN** user sets an operator's Potential below 0
+- **THEN** Potential is clamped to 0 before update
 
 #### Scenario: Phase clamped above maximum
 
-- **WHEN** user sets an operator's phase above 5
-- **THEN** phase is clamped to 5 before update
+- **WHEN** user sets an operator's Potential above 5
+- **THEN** Potential is clamped to 5 before update
 
 #### Scenario: Default phase state
 
 - **WHEN** an operator is added to the roster
-- **THEN** phase is 0
+- **THEN** Potential is 0
 
 #### Scenario: Toggle buttons stretch uniformly
 
-- **WHEN** the phase row is rendered
-- **THEN** all phase buttons have equal width via `flex: 1` with no wrapping
+- **WHEN** the Potential row is rendered
+- **THEN** all Potential buttons have equal width via `flex: 1` with no wrapping
 
 ### Requirement: Operator skills-maxed field
 
@@ -319,3 +319,12 @@ of preferred weapons.
 
 - **WHEN** preferred weapons are removed from the list
 - **THEN** the edit-body height budget shrinks back to the measured content height
+
+### Requirement: Potential is labelled as a duplicate rank
+
+The operator card SHALL label the field "Potential", with ranks shown as `P0`–`P5`. Potential is raised by duplicate copies and SHALL be treated as a duplicate rank everywhere.
+
+#### Scenario: Potential labelled on the card
+
+- **WHEN** an operator card's edit body is shown
+- **THEN** the P0–P5 row is headed "Potential", and "Phase" appears nowhere on the card

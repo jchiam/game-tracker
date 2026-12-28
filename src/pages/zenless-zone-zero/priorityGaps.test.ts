@@ -2,12 +2,12 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 
 // Lets a test pin the equipment score; null keeps the real scorer.
 const pinned = vi.hoisted(() => ({ score: null as number | null }));
-vi.mock('@/utils/zzzBuildScore', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/utils/zzzBuildScore')>();
+vi.mock('@/utils/discScoring', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/utils/discScoring')>();
   return {
     ...real,
-    calculateZzzBuildScore: (...args: Parameters<typeof real.calculateZzzBuildScore>) =>
-      pinned.score ?? real.calculateZzzBuildScore(...args),
+    calculateDiscScore: (...args: Parameters<typeof real.calculateDiscScore>) =>
+      pinned.score ?? real.calculateDiscScore(...args),
   };
 });
 
@@ -21,6 +21,9 @@ import type { ZzzTrackedAgent as T } from '@/types';
 const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
 const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
 
+const piece = { suitId: '31000', mainStat: 'HP', subStats: [] };
+const fullGear: T['discs'] = { 1: piece, 2: piece, 3: piece, 4: piece, 5: piece, 6: piece };
+
 const make = (over: Partial<T> = {}): T => ({
   id: '1011',
   name: 'Anby',
@@ -33,7 +36,7 @@ const make = (over: Partial<T> = {}): T => ({
   mindscape: 0,
   coreSkill: 6,
   skillProgress: 2,
-  discs: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null },
+  discs: fullGear,
   buildPreferences: { mainStats: { 4: [], 5: [], 6: [] }, subStats: [] },
   wEngineId: 'engine',
   wEngineLevel: 60,
@@ -82,6 +85,7 @@ describe('ZZZ gap rules', () => {
       skills: 'finite',
       wEngine: 'blocked',
       wEngineLevel: 'finite',
+      discSlots: 'finite',
       discs: 'rng',
     });
   });
@@ -90,6 +94,18 @@ describe('ZZZ gap rules', () => {
     const rule = RULES.find((r) => r.id === 'skills')!;
     expect(gapKind(rule, make({ skillProgress: 1 }))).toBe('blocked');
     expect(gapKind(rule, make({ skillProgress: 0 }))).toBe('finite');
+  });
+
+  it('opens the slot gap while any slot is empty, with or without a Target Build', () => {
+    expect(
+      labels(make({ discs: { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null } })),
+    ).toEqual(['Discs 0/6']);
+    expect(labels(make({ discs: { ...fullGear, 6: null } }))).toEqual(['Discs 5/6']);
+    const targeted = make({
+      buildPreferences: { ...make().buildPreferences, discSuit4Id: '31000' },
+      discs: { ...fullGear, 6: null },
+    });
+    expect(labels(targeted)).toContain('Discs 5/6');
   });
 
   describe('equipment pass grade', () => {
@@ -107,6 +123,13 @@ describe('ZZZ gap rules', () => {
     it('opens the score gap below grade A', () => {
       pinned.score = 69;
       expect(open(make())).toContain('discs');
+    });
+
+    it('reads the gear alone, whatever item is equipped beside it', () => {
+      pinned.score = 90;
+      expect(open(make({ wEnginePreferences: ['another'] }))).not.toContain('discs');
+      pinned.score = 60;
+      expect(labels(make({ wEnginePreferences: ['engine'] }))).toEqual(['Discs B']);
     });
   });
 });

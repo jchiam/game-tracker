@@ -249,14 +249,14 @@ describe('CharacterCard', () => {
     expect(container.querySelector('.score-badge.grade-b')).toBeInTheDocument();
   });
 
-  it('shows the badge from the cone side alone when the relic score is -1', () => {
+  it('grades the #1 cone D, not S, when the relic score is -1', () => {
     vi.mocked(calculateRelicScore).mockReturnValue(-1);
     const char = makeChar({
       lightConePreferences: [ALL_LIGHT_CONES[0].id],
       lightConeId: ALL_LIGHT_CONES[0].id,
     });
     const { container } = render(<CharacterCard char={char} {...defaultProps} />);
-    expect(container.querySelector('.score-badge.grade-s')).toBeInTheDocument();
+    expect(container.querySelector('.score-badge.grade-d')).toBeInTheDocument();
   });
 
   // --- Relic slot rendering ---

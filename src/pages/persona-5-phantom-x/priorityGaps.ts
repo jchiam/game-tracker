@@ -9,6 +9,7 @@ import {
   P5X_WEAPON_MAX_LEVEL,
 } from '@/hooks/persona-5-phantom-x/thiefLimits';
 import { p5xLevelCap } from '@/utils/p5xLevelCap';
+import { countEquippedRevelations, REVELATION_SLOTS } from '@/data/persona-5-phantom-x/revelations';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
 import { getMugshotUrl } from '@/lib/imagekit';
 import { namedGateIcon } from '@/lib/gateItems';
@@ -59,6 +60,12 @@ export const P5X_GAP_RULES: GapRule<P5xTrackedThief>[] = [
     (t) => t.hasMindscapeCore,
   ),
   levelGap('weaponLevel', 'Weapon Lv', (t) => t.weaponLevel, P5X_WEAPON_MAX_LEVEL),
+  levelGap(
+    'revelationSlots',
+    'Revelations',
+    (t) => countEquippedRevelations(t.revelations),
+    REVELATION_SLOTS.length,
+  ),
   scoreGap('revelations', 'Revelations', calculateRevelationScore),
 ];
 
@@ -66,7 +73,7 @@ export const P5X_PRIORITY_CONFIG: PriorityViewConfig<P5xTrackedThief> = {
   rules: P5X_GAP_RULES,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
-    order: ['skills', 'mindscape', 'mindscapeCore', 'revelations'],
+    order: ['skills', 'mindscape', 'mindscapeCore', 'revelationSlots', 'revelations'],
     level: (e) => e.level,
     score: calculateRevelationScore,
   },

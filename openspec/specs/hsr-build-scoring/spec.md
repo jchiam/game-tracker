@@ -6,7 +6,7 @@ Overall build score for Honkai: Star Rail characters — blends the existing rel
 
 ### Requirement: Blended build score composition
 
-The system SHALL compute an overall HSR build score in 0–100 as a weighted blend of two sides: a cone term (weight 0.25) derived from the equipped Light Cone's rank in the character's Light Cone preference list, and the relic score (weight 0.75) as defined by hsr-relic-scoring, unchanged. When only one side is active, the blend SHALL renormalize so the active side alone determines the score. The relic score formula itself and the shared scoring core (see shared-equipment-scoring) SHALL NOT change.
+The system SHALL compute an overall HSR build score in 0–100 as a weighted blend of two sides: a cone term (weight 0.25) derived from the equipped Light Cone's rank in the character's Light Cone preference list, and the relic score (weight 0.75) as defined by hsr-relic-scoring, unchanged. With no Light Cone preferences the relic score alone SHALL determine the score; with them, a `-1` relic score SHALL count as 0 at full weight. The relic score formula itself and the shared scoring core (see shared-equipment-scoring) SHALL NOT change.
 
 #### Scenario: Both sides active
 
@@ -21,7 +21,7 @@ The system SHALL compute an overall HSR build score in 0–100 as a weighted ble
 #### Scenario: Cone side only
 
 - **WHEN** a character has Light Cone preferences and an equipped #1 cone but the relic score is `-1` (no relic preferences or no relics)
-- **THEN** the build score is 100 — the cone term alone, renormalized
+- **THEN** the build score is 25: the cone term at its own weight, and 0 for relics
 
 ### Requirement: Cone term from preference rank
 
@@ -58,7 +58,7 @@ The build score SHALL measure build match only: Light Cone level and superimposi
 
 ### Requirement: Insufficient-data sentinel
 
-The build score SHALL be `-1` only when both sides are insufficient: the relic score is `-1` (per hsr-relic-scoring) and the Light Cone preference list is empty. A character with only Light Cone preferences SHALL receive a numeric score from the cone side alone.
+The build score SHALL be `-1` only when both sides are insufficient: the relic score is `-1` (per hsr-relic-scoring) and the Light Cone preference list is empty. A character with only Light Cone preferences SHALL receive a numeric score of at most 25, from the cone term at its own weight.
 
 #### Scenario: Neither side active
 

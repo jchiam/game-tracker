@@ -23,10 +23,10 @@ import type {
  * would only restate the scoring tests.
  */
 const score = vi.hoisted(() => ({ value: -1 }));
-vi.mock('@/utils/buildScore', () => ({ calculateBuildScore: () => score.value }));
-vi.mock('@/utils/zzzBuildScore', () => ({ calculateZzzBuildScore: () => score.value }));
+vi.mock('@/utils/relicScoring', () => ({ calculateRelicScore: () => score.value }));
+vi.mock('@/utils/discScoring', () => ({ calculateDiscScore: () => score.value }));
 vi.mock('@/utils/revelationScoring', () => ({ calculateRevelationScore: () => score.value }));
-vi.mock('@/utils/cznBuildScore', () => ({ calculateCznBuildScore: () => score.value }));
+vi.mock('@/utils/fragmentScoring', () => ({ calculateFragmentScore: () => score.value }));
 
 import { CZN_PRIORITY_CONFIG } from '@/pages/chaos-zero-nightmare/priorityGaps';
 import { HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
@@ -49,6 +49,9 @@ function glance<E extends PriorityEntity>(
   return resolveGlance(entity as E, config.rules, config.glance!.order);
 }
 
+/** One filled gear slot, in the `setId` shape HSR, CZN, and P5X share. */
+const piece = { setId: 'x', mainStat: null, subStats: [] };
+
 const ladderId = (l: GlanceLadder) => (l.kind === 'ladder' ? l.id : GLANCE_BUILT_LABEL);
 
 describe('glance ladder scenarios on the real game configs', () => {
@@ -59,7 +62,8 @@ describe('glance ladder scenarios on the real game configs', () => {
       mindscapeProgress: 3,
       hasMindscapeCore: false,
       mindscapeCoreProgress: 0,
-      weaponLevel: 1,
+      weaponLevel: 80,
+      revelations: { sun: piece, moon: piece, star: piece, sky: piece, space: piece },
       ...over,
     });
 
@@ -79,7 +83,21 @@ describe('glance ladder scenarios on the real game configs', () => {
       expect(ladderId(glance(P5X_PRIORITY_CONFIG, thief({}), GRADE_B))).toBe('revelations');
     });
 
-    it('never shows the weapon level (not in the order)', () => {
+    it('shows empty card slots before the revelation score', () => {
+      const revelations = { sun: piece, moon: piece, star: piece, sky: piece, space: null };
+      expect(glance(P5X_PRIORITY_CONFIG, thief({ revelations }), GRADE_B)).toMatchObject({
+        id: 'revelationSlots',
+        label: 'Revelations 4/5',
+      });
+    });
+
+    it('shows the weapon level only once every ladder is closed', () => {
+      expect(ladderId(glance(P5X_PRIORITY_CONFIG, thief({ weaponLevel: 1 }), GRADE_B))).toBe(
+        'revelations',
+      );
+      expect(ladderId(glance(P5X_PRIORITY_CONFIG, thief({ weaponLevel: 1 }), GRADE_S))).toBe(
+        'weaponLevel',
+      );
       expect(glance(P5X_PRIORITY_CONFIG, thief({}), GRADE_S)).toEqual({ kind: 'built' });
     });
   });
@@ -94,26 +112,33 @@ describe('glance ladder scenarios on the real game configs', () => {
     expect(ladder.kind === 'ladder' && ladder.icon?.alt).toMatch(/Hamster Cage Pass/);
   });
 
-  it('HSR: traces attained and relics at the pass grade, with no Light Cone, is Built', () => {
+  it('HSR: is Built only with a maxed Light Cone too, not when it is missing', () => {
     const char: Partial<HsrTrackedCharacter> = {
       level: 80,
       tracesAttained: true,
-      lightConeId: null,
-      lightConeLevel: 1,
+      lightConeId: 'cone',
+      lightConeLevel: 80,
+      relics: { head: piece, hands: piece, body: piece, feet: piece, sphere: piece, rope: piece },
     };
     expect(glance(HSR_PRIORITY_CONFIG, char, GRADE_S)).toEqual({ kind: 'built' });
-    expect(ladderId(glance(HSR_PRIORITY_CONFIG, char, GRADE_B))).toBe('relics');
+    const noCone = { ...char, lightConeId: null };
+    expect(glance(HSR_PRIORITY_CONFIG, noCone, GRADE_S)).toMatchObject({
+      kind: 'ladder',
+      label: 'No Light Cone',
+    });
+    expect(ladderId(glance(HSR_PRIORITY_CONFIG, noCone, GRADE_B))).toBe('relics');
   });
 
-  it('CZN: a combatant with no Partner shows fragments or Built, never No Partner', () => {
+  it('CZN: a combatant with no Partner shows its fragments ladder first', () => {
     const combatant: Partial<CznTrackedCombatant> = {
       level: 60,
       potentialAttained: true,
       partnerId: null,
       partnerLevel: 1,
+      fragments: { 1: piece, 2: piece, 3: piece, 4: piece, 5: piece, 6: piece },
     };
     expect(ladderId(glance(CZN_PRIORITY_CONFIG, combatant, GRADE_B))).toBe('fragments');
-    expect(glance(CZN_PRIORITY_CONFIG, combatant, GRADE_S)).toEqual({ kind: 'built' });
+    expect(ladderId(glance(CZN_PRIORITY_CONFIG, combatant, GRADE_S))).toBe('partner');
   });
 
   it('N2E: abilities not maxed shows before unconfigured modules', () => {
@@ -131,6 +156,23 @@ describe('glance ladder scenarios on the real game configs', () => {
       cartridgePreferences: { cartridgeId: null, mainStats: [], subStats: [], comments: '' },
     };
     expect(ladderId(glance(N2E_PRIORITY_CONFIG, character))).toBe('abilities');
+  });
+
+  it('N2E: a level 1 character with every ladder closed shows its level, not Built', () => {
+    const character: Partial<N2ETrackedCharacter> = {
+      level: 1,
+      abilitiesMaxed: true,
+      modulesConfigured: true,
+      arcId: null,
+      arcLevel: 1,
+      cartridgeId: null,
+      cartridgeRarity: null,
+      cartridgeMainStat: null,
+      cartridgeLevel: 0,
+      cartridgeSubStats: [],
+      cartridgePreferences: { cartridgeId: null, mainStats: [], subStats: [], comments: '' },
+    };
+    expect(glance(N2E_PRIORITY_CONFIG, character)).toMatchObject({ id: 'level', label: 'Lv 1/90' });
   });
 
   it('R1999: resonance below target shows before an open euphoria', () => {

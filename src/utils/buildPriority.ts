@@ -297,18 +297,20 @@ export interface GlanceConfig<TEntity> {
   score?: (entity: TEntity) => number;
 }
 
-/** What a tile shows in its ladder line. */
+/** What a tile shows in its ladder line; `built` only when no gap is open. */
 export type GlanceLadder =
   { kind: 'ladder'; id: string; label: string; icon?: InlineIcon } | { kind: 'built' };
 
-/** Text a tile shows when no ladder in its glance order is open. */
+/** Text a tile shows when the entity has no open gap. */
 export const GLANCE_BUILT_LABEL = 'Built ✓';
 
 /**
  * Glance Ladder derivation (CONTEXT.md): the first rule in `order` that is
  * open for the entity, with the label and gate icon its Grind Brief chip
- * shows; `built` when none is. A rule that does not apply to the entity is
- * never open, so it is skipped. Ids naming no rule are skipped too — the
+ * shows. When every ladder in the order is closed, falls back to the first
+ * open rule in declaration order (level, missing equipment), so `built` means
+ * no gap is open at all. A rule that does not apply to the entity is never
+ * open, so it is skipped. Ids naming no rule are skipped too — the
  * glance-order contract test keeps that from happening. Pure.
  */
 export function resolveGlance<TEntity>(
@@ -316,11 +318,9 @@ export function resolveGlance<TEntity>(
   rules: readonly GapRule<TEntity>[],
   order: readonly string[],
 ): GlanceLadder {
-  for (const id of order) {
-    const rule = rules.find((r) => r.id === id);
-    if (!rule || !rule.isOpen(entity)) continue;
-    const icon = rule.icon?.(entity);
-    return { kind: 'ladder', id, label: rule.label(entity), ...(icon ? { icon } : {}) };
-  }
-  return { kind: 'built' };
+  const ordered = order.flatMap((id) => rules.find((r) => r.id === id) ?? []);
+  const rule = [...ordered, ...rules].find((r) => r.isOpen(entity));
+  if (!rule) return { kind: 'built' };
+  const icon = rule.icon?.(entity);
+  return { kind: 'ladder', id: rule.id, label: rule.label(entity), ...(icon ? { icon } : {}) };
 }

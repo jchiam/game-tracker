@@ -5,7 +5,7 @@
 
 /** Operator level cap. */
 export const AE_MAX_LEVEL = 90;
-/** Highest phase (shown as P0–P5). */
+/** Highest Potential (shown as P0–P5), raised by duplicate copies; stored as `phase`. */
 export const AE_MAX_PHASE = 5;
 /** Weapon level cap. */
 export const AE_WEAPON_MAX_LEVEL = 90;

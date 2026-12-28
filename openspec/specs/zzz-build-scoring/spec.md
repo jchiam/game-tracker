@@ -8,7 +8,7 @@ Overall build score for Zenless Zone Zero agents — blends the existing disc sc
 
 ### Requirement: Blended agent build score
 
-The system SHALL compute an overall ZZZ build score in `src/utils/zzzBuildScore.ts` blending the unchanged disc score with a W-Engine preference-rank term: when both sides are active, `0.25 × engineTerm + 0.75 × (discScore / 100)`, scaled to 0–100. A lone active side takes the whole score (active-side renormalization): an empty W-Engine preference list is don't-care (disc score passes through unchanged), and a `-1` disc score drops the disc side (engine term alone). The function SHALL return `-1` only when both sides are inactive. The disc scorer (`discScoring.ts`) SHALL NOT be modified by the blend.
+The system SHALL compute an overall ZZZ build score in `src/utils/zzzBuildScore.ts` blending the unchanged disc score with a W-Engine preference-rank term: when both sides are active, `0.25 × engineTerm + 0.75 × (discScore / 100)`, scaled to 0–100. An empty W-Engine preference list is don't-care (disc score passes through unchanged), and with a non-empty preference list a `-1` disc score counts as 0 at its full weight, so the engine term contributes at most 25. The function SHALL return `-1` only when both sides are inactive. The disc scorer (`discScoring.ts`) SHALL NOT be modified by the blend.
 
 #### Scenario: Both sides active
 
@@ -23,7 +23,7 @@ The system SHALL compute an overall ZZZ build score in `src/utils/zzzBuildScore.
 #### Scenario: Engine side alone
 
 - **WHEN** an agent has W-Engine preferences but the disc score is `-1`
-- **THEN** the build score is the engine term × 100
+- **THEN** the build score is the engine term × 25 (25 for the ranked #1 choice, never 100)
 
 #### Scenario: Both sides inactive
 

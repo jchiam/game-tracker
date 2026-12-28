@@ -19,6 +19,7 @@ import {
 } from '@/services/honkai-star-rail/characterService';
 import { useRoster } from '@/hooks/useRoster';
 
+/** Blank draft the relic editor starts from; an empty slot itself is `null`. */
 export const emptyRelic: EquippedRelic = { setId: null, mainStat: null, subStats: [] };
 const defaultRelics = { head: null, hands: null, body: null, feet: null, sphere: null, rope: null };
 
@@ -106,9 +107,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   }) => {
     const { charId, slot } = editingRelic;
     setTrackedCharacters((prev) =>
-      prev.map((c) =>
-        c.id === charId ? { ...c, relics: { ...c.relics, [slot]: emptyRelic } } : c,
-      ),
+      prev.map((c) => (c.id === charId ? { ...c, relics: { ...c.relics, [slot]: null } } : c)),
     );
     const char = trackedCharactersRef.current.find((c) => c.id === charId);
     if (char?.dbId) queueAction(`${char.dbId}-${slot}-delete`, () => deleteRelic(char.dbId!, slot));

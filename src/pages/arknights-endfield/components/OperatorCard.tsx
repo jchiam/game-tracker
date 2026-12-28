@@ -166,7 +166,7 @@ export function OperatorCard({
             />
           </ProgressSection>
 
-          <ProgressSection label="Phase" value={`${operator.phase} / ${AE_MAX_PHASE}`}>
+          <ProgressSection label="Potential" value={`${operator.phase} / ${AE_MAX_PHASE}`}>
             <SegmentedButtons
               className="phase-row"
               options={PHASE_OPTIONS}

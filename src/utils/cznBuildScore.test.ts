@@ -78,9 +78,14 @@ describe('calculateCznBuildScore', () => {
     expect(calculateCznBuildScore(perfectFragmentCombatant({}))).toBeCloseTo(100);
   });
 
-  it('Partner side alone when the fragment score is the -1 sentinel', () => {
+  it('is worth 25, not 100, for the #1 Partner with no fragments', () => {
+    const c = combatant({ partnerId: 'scarlet', partnerPreferences: ['scarlet'] });
+    expect(calculateCznBuildScore(c)).toBeCloseTo(25);
+  });
+
+  it('counts a -1 fragment score as 0 at its full weight', () => {
     const c = combatant({ partnerId: 'scarlet', partnerPreferences: ['asteria', 'scarlet'] });
-    expect(calculateCznBuildScore(c)).toBeCloseTo(75);
+    expect(calculateCznBuildScore(c)).toBeCloseTo(18.75);
   });
 
   it('rank decay floors at 0.25 for deep ranks', () => {
@@ -88,7 +93,7 @@ describe('calculateCznBuildScore', () => {
       partnerId: 'zeta',
       partnerPreferences: ['a', 'b', 'c', 'd', 'e', 'zeta'], // rank #6
     });
-    expect(calculateCznBuildScore(c)).toBeCloseTo(25);
+    expect(calculateCznBuildScore(c)).toBeCloseTo(6.25);
   });
 
   it('off-build equipped Partner scores 0 on the Partner side', () => {

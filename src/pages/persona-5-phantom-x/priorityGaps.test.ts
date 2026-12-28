@@ -21,6 +21,15 @@ import type { P5xTrackedThief as T } from '@/types';
 const open = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.id);
 const labels = (e: T) => RULES.filter((r) => r.isOpen(e)).map((r) => r.label(e));
 
+const piece: T['revelations']['sun'] = { setId: 'power', mainStat: null, subStats: [] };
+const fullGear: T['revelations'] = {
+  sun: piece,
+  moon: piece,
+  star: piece,
+  sky: piece,
+  space: piece,
+};
+
 const make = (over: Partial<T> = {}): T => ({
   id: 'ann-takamaki',
   name: 'Ann Takamaki',
@@ -40,7 +49,7 @@ const make = (over: Partial<T> = {}): T => ({
   weaponRarity: 2,
   weaponLevel: 80,
   weaponForge: 0,
-  revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+  revelations: fullGear,
   revelationPreferences: {
     heavensSetId: null,
     spaceSetId: null,
@@ -106,6 +115,7 @@ describe('P5X gap rules', () => {
       mindscape: 'finite',
       mindscapeCore: 'finite',
       weaponLevel: 'finite',
+      revelationSlots: 'finite',
       revelations: 'rng',
     });
   });
@@ -120,6 +130,20 @@ describe('P5X gap rules', () => {
     const rule = RULES.find((r) => r.id === 'mindscape')!;
     expect(gapKind(rule, make({ mindscapeProgress: 2 }))).toBe('blocked');
     expect(gapKind(rule, make({ mindscapeProgress: 1 }))).toBe('finite');
+  });
+
+  it('opens the slot gap while any slot is empty, with or without a Target Build', () => {
+    expect(
+      labels(make({ revelations: { sun: null, moon: null, star: null, sky: null, space: null } })),
+    ).toEqual(['Revelations 0/5']);
+    expect(labels(make({ revelations: { ...fullGear, space: null } }))).toEqual([
+      'Revelations 4/5',
+    ]);
+    const targeted = make({
+      revelationPreferences: { ...make().revelationPreferences, heavensSetId: 'power' },
+      revelations: { ...fullGear, space: null },
+    });
+    expect(labels(targeted)).toContain('Revelations 4/5');
   });
 
   describe('equipment pass grade', () => {

@@ -274,7 +274,7 @@ describe('RosterPageLayout cards and compact roster', () => {
     expect(screen.queryByTestId('card-a')).toBeNull();
     expect(document.querySelector('.roster-grid')).toHaveClass('is-compact');
     expect(screen.getByRole('button', { name: 'Alpha, Level 80, Traces' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Beta, Level 60, Built ✓' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Beta, Level 60, Lv 60/80' })).toBeInTheDocument();
   });
 
   it('keeps cards at phone width when no tile config is given', () => {

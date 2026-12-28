@@ -52,12 +52,12 @@ describe('calculateBuildScore', () => {
     expect(calculateBuildScore(char)).toBe(80);
   });
 
-  it('scores from the cone side alone when the relic score is -1', () => {
+  it('is worth 25, not 100, for the #1 cone when the relic score is -1', () => {
     const char = getBaseCharacter();
     char.lightConePreferences = ['cone-a'];
     char.lightConeId = 'cone-a';
     mockRelicScore.mockReturnValue(-1);
-    expect(calculateBuildScore(char)).toBe(100);
+    expect(calculateBuildScore(char)).toBeCloseTo(25);
   });
 
   it('steps the cone term down 0.25 per rank with a 0.25 floor', () => {
@@ -68,11 +68,11 @@ describe('calculateBuildScore', () => {
       char.lightConeId = id;
       return calculateBuildScore(char);
     };
-    expect(scoreFor('c1')).toBeCloseTo(100);
-    expect(scoreFor('c2')).toBeCloseTo(75);
-    expect(scoreFor('c3')).toBeCloseTo(50);
-    expect(scoreFor('c4')).toBeCloseTo(25);
-    expect(scoreFor('c5')).toBeCloseTo(25); // floor
+    expect(scoreFor('c1')).toBeCloseTo(25);
+    expect(scoreFor('c2')).toBeCloseTo(18.75);
+    expect(scoreFor('c3')).toBeCloseTo(12.5);
+    expect(scoreFor('c4')).toBeCloseTo(6.25);
+    expect(scoreFor('c5')).toBeCloseTo(6.25); // floor
   });
 
   it('is independent of preference-list length for the same rank', () => {
@@ -83,8 +83,8 @@ describe('calculateBuildScore', () => {
     long.lightConePreferences = ['c1', 'c2', 'c3', 'c4', 'c5'];
     long.lightConeId = 'c2';
     mockRelicScore.mockReturnValue(-1);
-    expect(calculateBuildScore(short)).toBeCloseTo(75);
-    expect(calculateBuildScore(long)).toBeCloseTo(75);
+    expect(calculateBuildScore(short)).toBeCloseTo(18.75);
+    expect(calculateBuildScore(long)).toBeCloseTo(18.75);
   });
 
   it('scores an off-build equipped cone as 0 on the cone side', () => {

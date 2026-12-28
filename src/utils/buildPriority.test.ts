@@ -375,11 +375,14 @@ describe('resolveGlance', () => {
     });
   });
 
-  it('reports built when every ladder in the order is closed', () => {
-    // The open level gap is outside the order, so it does not count.
-    expect(resolveGlance(unit('x', { level: 70 }), glanceRules, ['skills', 'weapon'])).toEqual({
-      kind: 'built',
-    });
+  it('falls back to the first open rule when every ladder in the order is closed', () => {
+    expect(
+      resolveGlance(unit('x', { level: 70 }), glanceRules, ['skills', 'weapon']),
+    ).toMatchObject({ kind: 'ladder', id: 'level' });
+  });
+
+  it('reports built only when no rule at all is open', () => {
+    expect(resolveGlance(unit('x'), glanceRules, ['skills', 'weapon'])).toEqual({ kind: 'built' });
   });
 
   it('skips an id that names no rule', () => {

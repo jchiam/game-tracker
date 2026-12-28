@@ -220,9 +220,15 @@ describe('OperatorCard', () => {
     expect(defaultProps.onUpdateLevel).toHaveBeenCalledWith('ember', 60);
   });
 
-  // --- Phase buttons ---
+  // --- Potential buttons (stored as `phase`) ---
 
-  it('renders all 6 phase buttons (P0–P5)', () => {
+  it('labels the P0–P5 row Potential, never Phase', () => {
+    render(<OperatorCard {...defaultProps} />);
+    expect(screen.getByText('Potential')).toBeInTheDocument();
+    expect(screen.queryByText(/phase/i)).not.toBeInTheDocument();
+  });
+
+  it('renders all 6 Potential buttons (P0–P5)', () => {
     render(<OperatorCard {...defaultProps} />);
     for (let p = 0; p <= 5; p++) {
       expect(screen.getByTitle(`P${p}`)).toBeInTheDocument();

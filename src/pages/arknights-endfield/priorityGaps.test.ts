@@ -16,7 +16,7 @@ const make = (over: Partial<T> = {}): T => ({
   imageUrl: '/assets/arknights-endfield/operators/ember.webp',
   isFavorited: false,
   level: 90,
-  phase: 5,
+  phase: 0,
   skillsMaxed: true,
   weaponName: 'Blade',
   weaponLevel: 90,
@@ -25,7 +25,7 @@ const make = (over: Partial<T> = {}): T => ({
 });
 
 describe('AE gap rules', () => {
-  it('has no gap for a fully invested operator', () => {
+  it('has no gap at Potential 0 when all else is maxed', () => {
     expect(open(make())).toEqual([]);
   });
 
@@ -37,12 +37,8 @@ describe('AE gap rules', () => {
     expect(open(make({ skillsMaxed: false }))).toEqual(['skills']);
   });
 
-  it('opens level, phase, and weapon level gaps below their caps', () => {
-    expect(labels(make({ level: 45, phase: 3, weaponLevel: 60 }))).toEqual([
-      'Lv 45/90',
-      'Phase 3/5',
-      'Weapon Lv 60/90',
-    ]);
+  it('opens level and weapon level gaps below their caps', () => {
+    expect(labels(make({ level: 45, weaponLevel: 60 }))).toEqual(['Lv 45/90', 'Weapon Lv 60/90']);
   });
 
   it('resolves a face image and names the Squads tab', () => {
@@ -53,7 +49,6 @@ describe('AE gap rules', () => {
   it('gives every rule its gap kind', () => {
     expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
       level: 'finite',
-      phase: 'finite',
       skills: 'finite',
       weapon: 'blocked',
       weaponLevel: 'finite',

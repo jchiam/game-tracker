@@ -1,8 +1,8 @@
 import type { HsrTrackedCharacter } from '../types';
 import { calculateRelicScore } from './relicScoring';
 
-// Blend weights when both sides are active; a lone active side takes the
-// whole score (active-side renormalization — see hsr-build-scoring spec).
+// Blend weights once Light Cone preferences exist. A missing relic score counts
+// as 0 at its full weight; it never hands that weight to the cone.
 const CONE_WEIGHT = 0.25;
 const RELIC_WEIGHT = 0.75;
 
@@ -23,20 +23,14 @@ function coneTerm(char: HsrTrackedCharacter): number {
  * Overall HSR build score in 0–100, or -1 for insufficient data: the relic
  * score (unchanged, see relicScoring) blended with the Light Cone
  * preference-rank term. An empty cone preference list is don't-care (relic
- * side alone); a -1 relic score drops the relic side (cone side alone);
- * -1 only when both sides are inactive. Cone level and superimposition are
- * display-only and never affect the score.
+ * side alone); with cone preferences a -1 relic score counts as 0, so the
+ * cone alone is worth at most 25; -1 only when both sides are inactive.
+ * Cone level and superimposition are display-only and never affect the score.
  */
 export function calculateBuildScore(char: HsrTrackedCharacter): number {
   const relicScore = calculateRelicScore(char);
-  const coneActive = char.lightConePreferences.length > 0;
-  const relicActive = relicScore !== -1;
-
-  if (coneActive && relicActive)
-    return (CONE_WEIGHT * coneTerm(char) + RELIC_WEIGHT * (relicScore / 100)) * 100;
-  if (coneActive) return coneTerm(char) * 100;
-  if (relicActive) return relicScore;
-  return -1;
+  if (char.lightConePreferences.length === 0) return relicScore;
+  return (CONE_WEIGHT * coneTerm(char) + RELIC_WEIGHT * (Math.max(relicScore, 0) / 100)) * 100;
 }
 
 export { getScoreGrade } from './scoring';

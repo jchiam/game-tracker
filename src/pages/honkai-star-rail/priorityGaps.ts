@@ -3,11 +3,19 @@ import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
 import { calculateBuildScore } from '@/utils/buildScore';
+import { calculateRelicScore } from '@/utils/relicScoring';
 import { getMugshotUrl } from '@/lib/imagekit';
+
+const RELIC_SLOTS = ['head', 'hands', 'body', 'feet', 'sphere', 'rope'] as const;
+
+/** Slots holding a relic, counted as the card's `Relics n/6` chip does. */
+const filledRelicCount = (c: HsrTrackedCharacter) =>
+  RELIC_SLOTS.filter((slot) => c.relics[slot]?.setId).length;
 
 /**
  * Honkai Star Rail Gap Rules. Light Cone superimposition is raised by
- * duplicate copies, so it gets no rule.
+ * duplicate copies, so it gets no rule. The relic score rule reads relics
+ * alone; the card badge and tile grade read the blended build score.
  */
 export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, HSR_MAX_LEVEL),
@@ -20,14 +28,15 @@ export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
     HSR_LIGHT_CONE_MAX_LEVEL,
     (c) => c.lightConeId !== null,
   ),
-  scoreGap('relics', 'Relics', calculateBuildScore),
+  levelGap('relicSlots', 'Relics', filledRelicCount, RELIC_SLOTS.length),
+  scoreGap('relics', 'Relics', calculateRelicScore),
 ];
 
 export const HSR_PRIORITY_CONFIG: PriorityViewConfig<HsrTrackedCharacter> = {
   rules: HSR_GAP_RULES,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
-    order: ['traces', 'relics'],
+    order: ['traces', 'relicSlots', 'relics'],
     level: (e) => e.level,
     score: calculateBuildScore,
   },
