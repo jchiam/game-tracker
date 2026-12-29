@@ -10,9 +10,6 @@ const meta = {
   title: 'Components/GameCardShell',
   component: GameCardShell,
   tags: ['autodocs'],
-  argTypes: {
-    temperScore: { control: { type: 'range', min: -1, max: 100, step: 1 } },
-  },
   args: {
     name: 'Acheron',
     imageUrl: 'https://picsum.photos/seed/gamecard/250/250',
@@ -152,15 +149,15 @@ export const CompletionAndScore: Story = {
         score={100}
       />
     ),
-    temperScore: 100,
+    completion: { percent: 100, missingTargets: [], noTargetSet: false },
   },
 };
 
-/** The anodized temper edge — a 3px crown coloured by the card's score position on
- * the investment ramp. Omitted or negative scores render no edge. */
+/** The anodized temper edge — a 3px crown coloured by the entity's completion on
+ * the investment ramp. A card without completion renders no edge. */
 export const WithTemperEdge: Story = {
   args: {
-    temperScore: 92,
+    completion: { percent: 92, missingTargets: [], noTargetSet: false },
   },
 };
 

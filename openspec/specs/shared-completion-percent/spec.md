@@ -211,7 +211,7 @@ A card whose entity has a match or gear score part with no target set SHALL show
 
 ### Requirement: Completion does not change gaps or the equipment score
 
-Completion SHALL NOT be an input to any gap rule, the Priority view, the Grind Brief, the equipment score, its grade, or the card's temper edge.
+Completion SHALL NOT be an input to any gap rule, the Priority view, the Grind Brief, the equipment score, or its grade.
 
 #### Scenario: Low level with perfect relics
 
@@ -231,3 +231,17 @@ Every roster-modality game SHALL offer a completion sort after its existing sort
 
 - **WHEN** the HSR page opens
 - **THEN** the build score sort is active, as before
+
+### Requirement: Completion colours the card edge
+
+The temper edge of every roster card and tile SHALL show completion on the shared investment gradient. The equipment score SHALL NOT affect it.
+
+#### Scenario: Good gear on a low-level character
+
+- **WHEN** an HSR character has a build score of 95 and a completion of 45
+- **THEN** its edge has the gradient colour for 45, not 95
+
+#### Scenario: Game without an equipment score
+
+- **WHEN** an SP character card is rendered
+- **THEN** it has an edge in its completion colour

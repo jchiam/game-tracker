@@ -69,7 +69,7 @@ The scorer SHALL bind a ZZZ stat-shape map to the shared stat matcher: HP/ATK/DE
 
 ### Requirement: Score badge on agent card
 
-The agent card SHALL render the blended build score (disc score + W-Engine preference-rank term, see zzz-build-scoring) via the shared `ScoreBadge` in the card header extra slot with the grade derived from the shared grade bands (S≥90, A≥70, B≥50, C≥30, else D), and pass the score as the card's temper score. The disc score itself SHALL remain computed as specified here and reach the badge only through the blend.
+The agent card SHALL render the blended build score (disc score + W-Engine preference-rank term, see zzz-build-scoring) via the shared `ScoreBadge` in the card header extra slot with the grade derived from the shared grade bands (S≥90, A≥70, B≥50, C≥30, else D). The disc score itself SHALL remain computed as specified here and reach the badge only through the blend.
 
 #### Scenario: Badge grade
 

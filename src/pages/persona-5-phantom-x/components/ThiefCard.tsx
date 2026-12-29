@@ -211,6 +211,8 @@ export function ThiefCard({
     ? (ALL_SPACE_SETS.find((s) => s.id === prefs.spaceSetId)?.name ?? prefs.spaceSetId)
     : null;
 
+  const completion = calculateCompletion(thief, P5X_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={thief.name}
@@ -236,13 +238,8 @@ export function ThiefCard({
           />
         </>
       }
-      headerExtra={
-        <BuildReadout
-          completion={calculateCompletion(thief, P5X_COMPLETION_PARTS)}
-          score={revScore}
-        />
-      }
-      temperScore={revScore}
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} score={revScore} />}
       summaryStats={
         <>
           <StatChip

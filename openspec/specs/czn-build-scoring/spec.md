@@ -56,7 +56,7 @@ The Partner term SHALL be a fixed-step rank decay over the combatant's ranked Pa
 
 ### Requirement: Score badge on combatant card
 
-The combatant card SHALL render the blended build score via the shared score badge in the card header extra slot (hidden on the `-1` sentinel) with the grade derived from the shared grade bands, and pass the score as the card's temper score. The score value SHALL appear nowhere else on the card as text.
+The combatant card SHALL render the blended build score via the shared score badge in the card header extra slot (hidden on the `-1` sentinel) with the grade derived from the shared grade bands. The score value SHALL appear nowhere else on the card as text.
 
 #### Scenario: Badge grade
 

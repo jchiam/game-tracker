@@ -79,6 +79,13 @@ describe('ProductCard', () => {
     onEditCommit: vi.fn(),
   };
 
+  it('wears no temper edge, which only roster cards have', () => {
+    const { container } = render(<ProductCard product={makeProduct()} {...props} />);
+    const card = container.querySelector<HTMLElement>('.game-card')!;
+    expect(card).not.toHaveClass('has-temper-edge');
+    expect(card.style.getPropertyValue('--temper')).toBe('');
+  });
+
   it('renders an owned product with a guide: badge, chips, dots, and bars', () => {
     const product = makeProduct({
       variantState: {

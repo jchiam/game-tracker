@@ -60,6 +60,13 @@ describe('AgentCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<AgentCard {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders name and rarity/specialty/element badges with mapped labels', () => {
     const { container } = render(<AgentCard {...defaultProps} />);
     expect(screen.getByText('Anby')).toBeInTheDocument();

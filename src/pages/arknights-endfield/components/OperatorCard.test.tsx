@@ -65,6 +65,13 @@ describe('OperatorCard', () => {
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<OperatorCard {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders operator name and badges', () => {
     render(<OperatorCard {...defaultProps} />);
     expect(screen.getByText('Ember')).toBeInTheDocument();

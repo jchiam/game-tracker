@@ -124,6 +124,8 @@ export function CharacterCard({
       : getProgressStyle(conePrefs.length - coneRank, 0, conePrefs.length);
   const coneMatchLabel = coneRank === -1 ? 'Off-build' : `#${coneRank + 1}`;
 
+  const completion = calculateCompletion(char, HSR_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={char.name}
@@ -147,10 +149,8 @@ export function CharacterCard({
           )}
         </>
       }
-      headerExtra={
-        <BuildReadout completion={calculateCompletion(char, HSR_COMPLETION_PARTS)} score={score} />
-      }
-      temperScore={score}
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} score={score} />}
       summaryStats={
         <>
           <StatChip

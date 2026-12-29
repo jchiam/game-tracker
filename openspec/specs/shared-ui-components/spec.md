@@ -944,25 +944,6 @@ The system SHALL provide a shared presentational `PreferenceChainReadout` compon
 - **WHEN** `chain` is empty
 - **THEN** the component renders no row
 
-### Requirement: GameCardShell renders the anodized temper edge
-
-`GameCardShell` SHALL accept an optional `temperScore` prop (number). When the prop is a non-negative score, the shell SHALL set the `--temper` custom property inline on the card root to the shared investment-progress gradient colour at that score (0–100) and tag the root with the `has-temper-edge` class, causing the shared edge rules to render the card's anodized edge. When the prop is omitted or negative (the insufficient-data sentinel), the shell SHALL set neither the property nor the class, and the card SHALL render identically to a card without the feature. Games without an equipment score SHALL simply not pass the prop.
-
-#### Scenario: Scored card wears its ramp colour
-
-- **WHEN** `GameCardShell` receives `temperScore={92}`
-- **THEN** the `.game-card` root has the `has-temper-edge` class and an inline `--temper` equal to the shared gradient colour at 92% investment
-
-#### Scenario: Sentinel and absence fall back neutrally
-
-- **WHEN** `GameCardShell` receives `temperScore={-1}` or no `temperScore` at all
-- **THEN** the root has no `has-temper-edge` class and no inline `--temper`, rendering as before the feature existed
-
-#### Scenario: Colour comes from the shared gradient
-
-- **WHEN** the inline `--temper` value is compared with `getProgressStyle(score, 0, 100).color`
-- **THEN** they are identical, so the edge, the score badge grades, and the investment sliders all speak the same ramp
-
 ### Requirement: TabbedEditorShell provides the N-tab editor modal scaffold
 
 `src/components/TabbedEditorShell.tsx` SHALL accept `title`, `tabs` (ordered `{ id, label, content, footerExtra?, disabled? }[]`, at least one), optional `initialTab` (defaults to the first enabled tab), optional `className`, `bodyClassName`, and `onClose`. It SHALL own the `Modal` chrome, a `.modal-tabs` bar with one `.tab-btn` per tab (`active` on the current one; a disabled tab renders its button `disabled` and never becomes active), the active-tab state (only the active tab's `content` renders), the top-scroll of the body on tab change (skipped on the first render), a body div classed `modal-body {bodyClassName}` kept outside the tab bar, and a footer rendering the active tab's `footerExtra` (when present) before a `btn primary-action` "Done" button that calls `onClose`. `EquipmentEditorShell` SHALL be a two-tab adapter over it with its existing props unchanged.
@@ -1039,3 +1020,32 @@ The system SHALL provide a shared `Stepper` component (`src/components/Stepper.t
 
 - **WHEN** the card is shown in the card sheet and the user activates the remove control at the end of its edit body once
 - **THEN** the control reads "Remove {name}?", its accessible name changes from `Remove {entityNoun}` to `Confirm remove {entityNoun}`, the sheet stays open, and the entity is not removed until the control is activated again
+
+### Requirement: GameCardShell shows completion on the temper edge
+
+`GameCardShell` SHALL accept an optional `completion` prop (`shared-completion-percent`). When it is given, the shell SHALL set `--temper` inline on the card root to the shared investment gradient colour at the unrounded percentage and add the `has-temper-edge` class. When it is omitted, the shell SHALL set neither. Every roster-modality game SHALL pass it; collection-modality trackers SHALL NOT.
+
+#### Scenario: Card wears its completion colour
+
+- **WHEN** `GameCardShell` receives a completion of 92 percent
+- **THEN** the `.game-card` root has the `has-temper-edge` class and an inline `--temper` equal to the shared gradient colour at 92% investment
+
+#### Scenario: Zero completion still has an edge
+
+- **WHEN** `GameCardShell` receives a completion of 0 percent
+- **THEN** the root has the `has-temper-edge` class and the gradient's uninvested colour
+
+#### Scenario: Absence falls back neutrally
+
+- **WHEN** `GameCardShell` receives no `completion`
+- **THEN** the root has no `has-temper-edge` class and no inline `--temper`, rendering as before the feature existed
+
+#### Scenario: Gear does not affect the edge
+
+- **WHEN** two HSR characters have the same completion and different build scores
+- **THEN** their edges have the same colour
+
+#### Scenario: Colour comes from the shared gradient
+
+- **WHEN** the inline `--temper` value is compared with `getProgressStyle(percent, 0, 100).color`
+- **THEN** they are identical, so the edge, the completion readout, and the investment sliders all speak the same ramp

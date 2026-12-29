@@ -301,25 +301,28 @@ describe('GameCardShell', () => {
   });
 
   describe('anodized temper edge', () => {
-    it('wears the ramp colour at the given score', () => {
-      const { container } = render(<GameCardShell {...defaultProps} temperScore={92} />);
+    it('wears the ramp colour at the given completion', () => {
+      const { container } = render(
+        <GameCardShell
+          {...defaultProps}
+          completion={{ percent: 92, missingTargets: [], noTargetSet: false }}
+        />,
+      );
       const card = container.querySelector('.game-card') as HTMLElement;
       expect(card).toHaveClass('has-temper-edge');
       expect(card.style.getPropertyValue('--temper')).toBe(getProgressStyle(92, 0, 100).color);
     });
 
-    it('edges a score of exactly 0 in rust', () => {
-      const { container } = render(<GameCardShell {...defaultProps} temperScore={0} />);
+    it('edges a completion of exactly 0 in rust', () => {
+      const { container } = render(
+        <GameCardShell
+          {...defaultProps}
+          completion={{ percent: 0, missingTargets: [], noTargetSet: false }}
+        />,
+      );
       const card = container.querySelector('.game-card') as HTMLElement;
       expect(card).toHaveClass('has-temper-edge');
       expect(card.style.getPropertyValue('--temper')).toBe(getProgressStyle(0, 0, 100).color);
-    });
-
-    it('renders no edge for the negative insufficient-data sentinel', () => {
-      const { container } = render(<GameCardShell {...defaultProps} temperScore={-1} />);
-      const card = container.querySelector('.game-card') as HTMLElement;
-      expect(card).not.toHaveClass('has-temper-edge');
-      expect(card.style.getPropertyValue('--temper')).toBe('');
     });
 
     it('renders no edge when the prop is omitted', () => {

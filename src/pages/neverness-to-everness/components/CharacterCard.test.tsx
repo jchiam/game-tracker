@@ -81,6 +81,13 @@ describe('CharacterCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders the character name', () => {
     render(<CharacterCard character={makeChar()} {...defaultProps} />);
     expect(screen.getByText('Baicang')).toBeInTheDocument();
@@ -241,16 +248,6 @@ describe('CharacterCard', () => {
     const { container } = render(<CharacterCard character={char} {...defaultProps} />);
     expect(screen.queryByText(/^Cart \d+%$/)).not.toBeInTheDocument();
     expect(container.querySelector('.score-badge-value')?.textContent).toBe('82');
-  });
-
-  it('wears the temper edge when scored, none for the sentinel', () => {
-    vi.mocked(calculateCartridgeScore).mockReturnValue(82);
-    const scored = render(<CharacterCard character={makeChar()} {...defaultProps} />);
-    expect(scored.container.querySelector('.game-card.has-temper-edge')).toBeInTheDocument();
-    scored.unmount();
-    vi.mocked(calculateCartridgeScore).mockReturnValue(-1);
-    const sentinel = render(<CharacterCard character={makeChar()} {...defaultProps} />);
-    expect(sentinel.container.querySelector('.game-card.has-temper-edge')).not.toBeInTheDocument();
   });
 
   // --- Favorite ---

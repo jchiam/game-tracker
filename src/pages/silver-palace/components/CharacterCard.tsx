@@ -159,6 +159,8 @@ export function CharacterCard({
     SP_MOTIVE_MAX_RANK,
   );
 
+  const completion = calculateCompletion(character, SP_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={character.name}
@@ -170,9 +172,8 @@ export function CharacterCard({
       autoEdit={autoEdit}
       inSheet={inSheet}
       onRemove={(e) => onRemove(character.id, e)}
-      headerExtra={
-        <BuildReadout completion={calculateCompletion(character, SP_COMPLETION_PARTS)} />
-      }
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} />}
       badges={
         <>
           <GameBadge label={rarity.label} variant="sp-rarity" modifier={rarity.modifier} />

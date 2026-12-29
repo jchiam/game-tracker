@@ -93,6 +93,8 @@ export function CharacterCard({
     ? (ALL_CARTRIDGES.find((c) => c.id === character.cartridgeId)?.name ?? null)
     : null;
 
+  const completion = calculateCompletion(character, N2E_COMPLETION_PARTS);
+
   return (
     <>
       <GameCardShell
@@ -119,13 +121,8 @@ export function CharacterCard({
             />
           </>
         }
-        headerExtra={
-          <BuildReadout
-            completion={calculateCompletion(character, N2E_COMPLETION_PARTS)}
-            score={cartridgeScore}
-          />
-        }
-        temperScore={cartridgeScore}
+        completion={completion}
+        headerExtra={<BuildReadout completion={completion} score={cartridgeScore} />}
         summaryStats={
           <>
             <StatChip

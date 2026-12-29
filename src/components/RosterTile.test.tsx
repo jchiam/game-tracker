@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RosterTile } from '@/components/RosterTile';
+import { getProgressStyle } from '@/utils/progressGradient';
 
 const ladder = { kind: 'ladder', id: 'traces', label: 'Traces' } as const;
 
@@ -22,18 +23,31 @@ describe('RosterTile', () => {
     expect(screen.getByText('Lv80')).toBeInTheDocument();
     expect(screen.getByText('Traces')).toBeInTheDocument();
     expect(screen.getByText('Gear').parentElement).toHaveClass('roster-tile-grade', 'grade-b');
-    expect(screen.getByRole('button')).toHaveClass('has-temper-edge');
     expect(screen.getByRole('button')).toHaveAccessibleName(
       'Acheron, Level 80, Traces, gear grade B',
     );
   });
 
-  it('shows no grade and no temper edge for an unscored entity', () => {
+  it.each([
+    ['with a gear score', 95],
+    ['without a gear score', undefined],
+  ])('wears the temper edge in its completion colour %s', (_, score) => {
     const { container } = render(
-      <RosterTile name="Vertin" imageUrl="/v.webp" level={60} ladder={ladder} onOpen={vi.fn()} />,
+      <RosterTile
+        name="Vertin"
+        imageUrl="/v.webp"
+        level={60}
+        ladder={ladder}
+        score={score}
+        completion={45}
+        onOpen={vi.fn()}
+      />,
     );
-    expect(container.querySelector('.roster-tile-grade')).toBeNull();
-    expect(screen.getByRole('button')).not.toHaveClass('has-temper-edge');
+    const tile = screen.getByRole('button');
+    const { color } = getProgressStyle(45, 0, 100);
+    expect(tile).toHaveClass('has-temper-edge');
+    expect(tile.style.getPropertyValue('--temper')).toBe(color);
+    expect(container.querySelector('.roster-tile-completion')).toHaveStyle({ color });
   });
 
   it('shows completion, rounded down, in the tile and its accessible name', () => {

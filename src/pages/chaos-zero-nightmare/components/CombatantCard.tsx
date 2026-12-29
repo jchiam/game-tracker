@@ -151,6 +151,8 @@ export function CombatantCard({
     Boolean(bp.comments) ||
     CZN_VARIABLE_MAIN_SLOTS.some((s) => bp.mainStats[s].length > 0);
 
+  const completion = calculateCompletion(combatant, CZN_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={combatant.name}
@@ -188,13 +190,8 @@ export function CombatantCard({
           />
         </>
       }
-      headerExtra={
-        <BuildReadout
-          completion={calculateCompletion(combatant, CZN_COMPLETION_PARTS)}
-          score={score}
-        />
-      }
-      temperScore={score}
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} score={score} />}
       summaryLine={[
         // Line 1: Partner readout. Always rendered so every card shows the
         // same two summary lines and collapsed heights stay uniform.

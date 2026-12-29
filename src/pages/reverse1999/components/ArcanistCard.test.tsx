@@ -49,6 +49,13 @@ describe('ArcanistCard', () => {
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders the arcanist name', () => {
     render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} />);
     expect(screen.getByText('Regulus')).toBeInTheDocument();

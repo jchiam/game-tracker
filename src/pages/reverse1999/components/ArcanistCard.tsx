@@ -98,6 +98,8 @@ export function ArcanistCard({
     ? getProgressStyle(arcanist.psychubeAmplification, 1, 5)
     : getProgressStyle(0, 0, 1); // rust when unequipped
 
+  const completion = calculateCompletion(arcanist, R1999_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={arcanist.name}
@@ -112,9 +114,8 @@ export function ArcanistCard({
       heldReason={heldReason}
       isExiting={isExiting}
       onExitEnd={onExitEnd}
-      headerExtra={
-        <BuildReadout completion={calculateCompletion(arcanist, R1999_COMPLETION_PARTS)} />
-      }
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} />}
       badges={
         <>
           <GameBadge

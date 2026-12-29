@@ -181,6 +181,8 @@ export function AgentCard({
   const suitName = (suitId: string) =>
     ALL_ZZZ_DISC_SUITS.find((s) => s.id === suitId)?.name ?? suitId;
 
+  const completion = calculateCompletion(agent, ZZZ_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={agent.name}
@@ -230,10 +232,8 @@ export function AgentCard({
           )}
         </>
       }
-      headerExtra={
-        <BuildReadout completion={calculateCompletion(agent, ZZZ_COMPLETION_PARTS)} score={score} />
-      }
-      temperScore={score}
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} score={score} />}
       summaryLine={[
         // Line 1: W-Engine readout. Always rendered so every card shows the
         // same two summary lines and collapsed heights stay uniform.
