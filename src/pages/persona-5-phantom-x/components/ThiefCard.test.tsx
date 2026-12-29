@@ -72,6 +72,32 @@ describe('ThiefCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('lists its completion parts in the edit view', () => {
+    const { container } = render(
+      <ThiefCard {...defaultProps} thief={makeThief({ hasMindscapeCore: true })} />,
+    );
+    fireEvent.click(screen.getByTitle('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: /^Complete \d+%$/ }));
+    const rows = [...container.querySelectorAll('.completion-breakdown-row')];
+    expect(rows.map((row) => row.firstElementChild!.textContent)).toEqual([
+      'Level',
+      'Skills',
+      'Mindscape',
+      'Mindscape Core',
+      'Weapon level',
+      'Revelation score',
+    ]);
+  });
+
+  it('leaves Mindscape Core out of the breakdown of a thief without one, and rescales the rest', () => {
+    const { container } = render(<ThiefCard {...defaultProps} thief={makeThief({ level: 80 })} />);
+    fireEvent.click(screen.getByTitle('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: /^Complete \d+%$/ }));
+    const rows = [...container.querySelectorAll('.completion-breakdown-row')];
+    expect(rows[0]).toHaveTextContent('Level 22.2 / 22.2');
+    expect(rows.map((row) => row.firstElementChild!.textContent)).not.toContain('Mindscape Core');
+  });
+
   it('wears the temper edge in its completion colour', () => {
     const { container } = render(<ThiefCard {...defaultProps} />);
     const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;

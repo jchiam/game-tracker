@@ -112,6 +112,20 @@ describe('CombatantCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('lists its completion parts in the edit view', () => {
+    const { container } = render(<CombatantCard {...defaultProps} />);
+    fireEvent.click(screen.getByTitle('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: /^Complete \d+%$/ }));
+    const rows = [...container.querySelectorAll('.completion-breakdown-row')];
+    expect(rows.map((row) => row.firstElementChild!.textContent)).toEqual([
+      'Level',
+      'Potential',
+      'Partner level',
+      'Partner match',
+      'Fragment score',
+    ]);
+  });
+
   it('wears the temper edge in its completion colour', () => {
     const { container } = render(<CombatantCard {...defaultProps} />);
     const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;

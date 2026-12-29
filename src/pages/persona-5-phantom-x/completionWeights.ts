@@ -24,22 +24,35 @@ const highestLevelCap = ({ hasMindscapeCore }: P5xTrackedThief) =>
  * weapon rarity are duplicate ranks and never count.
  */
 export const P5X_COMPLETION_PARTS: CompletionPart<P5xTrackedThief>[] = [
-  { id: 'level', weight: 20, value: (t) => ladderProgress(t.level, 1, highestLevelCap(t)) },
-  { id: 'skills', weight: 20, value: (t) => SKILL_SHARES[t.skillProgress] },
-  { id: 'mindscape', weight: 15, value: (t) => MINDSCAPE_SHARES[t.mindscapeProgress] },
+  {
+    id: 'level',
+    label: 'Level',
+    weight: 20,
+    value: (t) => ladderProgress(t.level, 1, highestLevelCap(t)),
+  },
+  { id: 'skills', label: 'Skills', weight: 20, value: (t) => SKILL_SHARES[t.skillProgress] },
+  {
+    id: 'mindscape',
+    label: 'Mindscape',
+    weight: 15,
+    value: (t) => MINDSCAPE_SHARES[t.mindscapeProgress],
+  },
   {
     id: 'mindscapeCore',
+    label: 'Mindscape Core',
     weight: 10,
     value: (t) => ladderProgress(t.mindscapeCoreProgress, 0, P5X_MAX_CORE_PROGRESS),
     applies: (t) => t.hasMindscapeCore,
   },
   {
     id: 'weaponLevel',
+    label: 'Weapon level',
     weight: 10,
     value: (t) => ladderProgress(t.weaponLevel, 1, P5X_WEAPON_MAX_LEVEL),
   },
   {
     id: 'revelationScore',
+    label: 'Revelation score',
     weight: 25,
     value: (t) => gearProgress(calculateRevelationScore(t)),
     target: {

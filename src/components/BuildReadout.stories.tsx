@@ -1,7 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { BuildReadout } from './BuildReadout';
 
-const complete = (percent: number) => ({ percent, missingTargets: [], noTargetSet: false });
+const complete = (percent: number) => ({
+  percent,
+  missingTargets: [],
+  noTargetSet: false,
+  parts: [],
+});
 
 const meta = {
   title: 'Components/BuildReadout',
@@ -28,13 +33,20 @@ export const Unscored: Story = { args: { score: undefined } };
 
 /** One target is missing; the score still comes from the other one. */
 export const MissingTarget: Story = {
-  args: { completion: { percent: 70, missingTargets: ['Light Cone'], noTargetSet: false } },
+  args: {
+    completion: { percent: 70, missingTargets: ['Light Cone'], noTargetSet: false, parts: [] },
+  },
 };
 
 /** No target at all: the marker takes the gear score's place. */
 export const NoTarget: Story = {
   args: {
-    completion: { percent: 50, missingTargets: ['Light Cone', 'relic'], noTargetSet: true },
+    completion: {
+      percent: 50,
+      missingTargets: ['Light Cone', 'relic'],
+      noTargetSet: true,
+      parts: [],
+    },
     score: -1,
   },
 };

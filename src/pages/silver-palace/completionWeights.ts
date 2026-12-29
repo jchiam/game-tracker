@@ -29,20 +29,28 @@ function setMatch(character: SpTrackedCharacter): number {
 
 /** Silver Palace completion parts. Psyche and Motive rank are duplicate ranks and never count. */
 export const SP_COMPLETION_PARTS: CompletionPart<SpTrackedCharacter>[] = [
-  { id: 'level', weight: 40, value: (c) => ladderProgress(c.level, 1, SP_MAX_LEVEL) },
-  { id: 'motive', weight: 5, value: (c) => Number(c.motiveId !== null) },
+  {
+    id: 'level',
+    label: 'Level',
+    weight: 40,
+    value: (c) => ladderProgress(c.level, 1, SP_MAX_LEVEL),
+  },
+  { id: 'motive', label: 'Motive equipped', weight: 5, value: (c) => Number(c.motiveId !== null) },
   {
     id: 'motiveLevel',
+    label: 'Motive level',
     weight: 20,
     value: (c) => (c.motiveId ? ladderProgress(c.motiveLevel, 1, SP_MOTIVE_MAX_LEVEL) : 0),
   },
   {
     id: 'implementSlots',
+    label: 'Implements equipped',
     weight: 15,
     value: (c) => filledImplementCount(c) / SP_IMPLEMENT_SLOTS.length,
   },
   {
     id: 'implementSet',
+    label: 'Implement set',
     weight: 20,
     value: setMatch,
     target: { name: 'Implement set', isSet: (c) => c.implementSetPreferences.length > 0 },

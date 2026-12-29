@@ -13,21 +13,29 @@ import { calculateFragmentScore, hasFragmentPreferences } from '@/utils/fragment
  * duplicate rank and never counts.
  */
 export const CZN_COMPLETION_PARTS: CompletionPart<CznTrackedCombatant>[] = [
-  { id: 'level', weight: 20, value: (c) => ladderProgress(c.level, 1, CZN_BASE_LEVEL_CAP) },
-  { id: 'potential', weight: 15, value: (c) => Number(c.potentialAttained) },
+  {
+    id: 'level',
+    label: 'Level',
+    weight: 20,
+    value: (c) => ladderProgress(c.level, 1, CZN_BASE_LEVEL_CAP),
+  },
+  { id: 'potential', label: 'Potential', weight: 15, value: (c) => Number(c.potentialAttained) },
   {
     id: 'partnerLevel',
+    label: 'Partner level',
     weight: 15,
     value: (c) => (c.partnerId ? ladderProgress(c.partnerLevel, 1, CZN_PARTNER_MAX_LEVEL) : 0),
   },
   {
     id: 'partnerMatch',
+    label: 'Partner match',
     weight: 10,
     value: partnerTerm,
     target: { name: 'Partner', isSet: (c) => c.partnerPreferences.length > 0 },
   },
   {
     id: 'fragmentScore',
+    label: 'Fragment score',
     weight: 40,
     value: (c) => gearProgress(calculateFragmentScore(c)),
     target: {

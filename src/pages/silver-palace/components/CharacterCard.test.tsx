@@ -158,6 +158,20 @@ describe('CharacterCard', () => {
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 
+  it('lists its completion parts in the edit view', () => {
+    const { container } = render(<CharacterCard {...defaultProps} />);
+    fireEvent.click(screen.getByTitle('Edit'));
+    fireEvent.click(screen.getByRole('button', { name: /^Complete \d+%$/ }));
+    const rows = [...container.querySelectorAll('.completion-breakdown-row')];
+    expect(rows.map((row) => row.firstElementChild!.textContent)).toEqual([
+      'Level',
+      'Motive equipped',
+      'Motive level',
+      'Implements equipped',
+      'Implement set',
+    ]);
+  });
+
   it('wears the temper edge in its completion colour', () => {
     const { container } = render(<CharacterCard {...defaultProps} />);
     const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;

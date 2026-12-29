@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AUTO_EDIT_DELAY_MS, GameCardShell } from '@/components/GameCardShell';
 import { getProgressStyle } from '@/utils/progressGradient';
 import { REMOVE_CONFIRM_MS } from '@/config/roster';
@@ -305,7 +306,7 @@ describe('GameCardShell', () => {
       const { container } = render(
         <GameCardShell
           {...defaultProps}
-          completion={{ percent: 92, missingTargets: [], noTargetSet: false }}
+          completion={{ percent: 92, missingTargets: [], noTargetSet: false, parts: [] }}
         />,
       );
       const card = container.querySelector('.game-card') as HTMLElement;
@@ -317,7 +318,7 @@ describe('GameCardShell', () => {
       const { container } = render(
         <GameCardShell
           {...defaultProps}
-          completion={{ percent: 0, missingTargets: [], noTargetSet: false }}
+          completion={{ percent: 0, missingTargets: [], noTargetSet: false, parts: [] }}
         />,
       );
       const card = container.querySelector('.game-card') as HTMLElement;
@@ -414,5 +415,93 @@ describe('GameCardShell in the card sheet', () => {
     render(<GameCardShell {...defaultProps} />);
     expect(card()).not.toHaveClass('in-sheet');
     expect(card()).not.toHaveClass('is-editing');
+  });
+});
+
+describe('GameCardShell completion breakdown', () => {
+  const completion = {
+    percent: 50,
+    missingTargets: [],
+    noTargetSet: false,
+    parts: [{ id: 'level', label: 'Level', earned: 50, possible: 100, hasTarget: true }],
+  };
+  const toggle = () => screen.getByRole('button', { name: 'Complete 50%' });
+
+  it('is the first item of the edit view, collapsed', () => {
+    const { container } = render(
+      <GameCardShell {...defaultProps} inSheet completion={completion} />,
+    );
+    const inner = container.querySelector('.game-card-edit-body-inner')!;
+    expect(inner.firstElementChild).toContainElement(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Level')).toBeNull();
+  });
+
+  it('opens and closes by keyboard', async () => {
+    const user = userEvent.setup();
+    render(<GameCardShell {...defaultProps} inSheet completion={completion} />);
+    toggle().focus();
+    await user.keyboard('{Enter}');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Level')).toBeInTheDocument();
+    await user.keyboard(' ');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Level')).toBeNull();
+  });
+
+  it('re-measures the edit body height when it opens', () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.querySelector('.completion-breakdown-list') ? 300 : 100;
+      });
+    try {
+      const { container } = render(
+        <GameCardShell {...defaultProps} inSheet completion={completion} />,
+      );
+      const card = container.querySelector<HTMLElement>('.game-card')!;
+      expect(card.style.getPropertyValue('--game-card-edit-max-height')).toBe('100px');
+      fireEvent.click(toggle());
+      expect(card.style.getPropertyValue('--game-card-edit-max-height')).toBe('300px');
+    } finally {
+      height.mockRestore();
+    }
+  });
+
+  it('stays open and updates while completion changes', () => {
+    const { rerender } = render(
+      <GameCardShell {...defaultProps} inSheet completion={completion} />,
+    );
+    fireEvent.click(toggle());
+    rerender(
+      <GameCardShell
+        {...defaultProps}
+        inSheet
+        completion={{ ...completion, percent: 60, parts: [{ ...completion.parts[0], earned: 60 }] }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Complete 60%' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByText('60 / 100')).toBeInTheDocument();
+  });
+
+  it('is out of reach while the card is collapsed, and collapsed again on the next edit', () => {
+    const { container } = render(<GameCardShell {...defaultProps} completion={completion} />);
+    const wrapper = container.querySelector('.completion-breakdown')!.parentElement!;
+    expect(wrapper).toHaveAttribute('inert');
+    fireEvent.click(screen.getByTitle('Edit'));
+    expect(wrapper).not.toHaveAttribute('inert');
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByTitle('Done editing'));
+    expect(wrapper).toHaveAttribute('inert');
+    fireEvent.click(screen.getByTitle('Edit'));
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is absent without completion', () => {
+    const { container } = render(<GameCardShell {...defaultProps} inSheet />);
+    expect(container.querySelector('.completion-breakdown')).toBeNull();
   });
 });
