@@ -2,16 +2,16 @@ import type { P5xRevelationPreferences, P5xTrackedThief } from '../types';
 import {
   HEAVENS_SLOTS,
   MAIN_STATS,
+  REVELATION_SLOTS,
   SUB_STATS,
   type RevelationSlot,
 } from '../data/persona-5-phantom-x/revelations';
-import { achievableSubSum, createEquipmentScore, makeStatMatcher, type StatShape } from './scoring';
+import { defineGear, makeStatMatcher, type StatShape } from './scoring';
 
 // Within the set term: four Heavens cards vs one Space card.
 const HEAVENS_SUBWEIGHT = 0.75;
 const SPACE_SUBWEIGHT = 0.25;
 
-const ALL_SLOTS: RevelationSlot[] = ['sun', 'moon', 'star', 'sky', 'space'];
 const VARIABLE_MAIN_SLOTS = ['moon', 'star', 'sky'] as const;
 
 // P5X stat-id vocabulary → normalized shape. Only the partial-match
@@ -28,8 +28,8 @@ const P5X_STAT_SHAPES: Record<string, StatShape> = {
   'crit-mult': { base: 'crit-mult', isPercent: false },
 };
 
-const { getStatMatchScore, bestMatch } = makeStatMatcher(P5X_STAT_SHAPES);
-export { getStatMatchScore };
+const matcher = makeStatMatcher(P5X_STAT_SHAPES);
+export const { getStatMatchScore } = matcher;
 
 function setTerm(thief: P5xTrackedThief): number {
   const { revelations } = thief;
@@ -72,44 +72,48 @@ export function hasRevelationPreferences(prefs: P5xRevelationPreferences): boole
   );
 }
 
-export const calculateRevelationScore = createEquipmentScore<P5xTrackedThief>({
-  hasPreferences: (thief) => hasRevelationPreferences(thief.revelationPreferences),
-  hasEquipment: (thief) => ALL_SLOTS.some((s) => thief.revelations[s] != null),
-  setTerm,
-  slots: (thief) => {
-    const { revelations } = thief;
-    const prefs = thief.revelationPreferences;
-    return ALL_SLOTS.map((slot) => {
-      const card = revelations[slot];
-      if (!card) return null;
-
-      const isFixed = slot === 'sun' || slot === 'space';
-      let mainMatch: number;
-      if (isFixed) {
-        mainMatch = 1.0; // fixed mains always match
-      } else {
-        const chain = prefs.mainStats[slot as (typeof VARIABLE_MAIN_SLOTS)[number]];
-        if (chain.length === 0)
-          mainMatch = 1.0; // don't-care: no preference expressed
-        else mainMatch = card.mainStat ? bestMatch(chain, card.mainStat) : 0;
+const revelationGear = defineGear<P5xTrackedThief, RevelationSlot>({
+  matcher,
+  subPool: SUB_STATS,
+  hasTarget: (thief) => hasRevelationPreferences(thief.revelationPreferences),
+  slots: (thief) =>
+    REVELATION_SLOTS.map((slot) => {
+      const card = thief.revelations[slot];
+      if (slot === 'sun' || slot === 'space') {
+        // Space's dual fixed mains (attack + defense) are derived, not stored, so
+        // fixed mains always come from the catalog.
+        const fixedMains = MAIN_STATS[slot === 'sun' ? 'SUN' : 'SPACE'];
+        return {
+          id: slot,
+          piece: card && { setId: card.setId, mains: fixedMains, subStats: card.subStats },
+          mainChain: null,
+          fixedMains,
+        };
       }
-
-      const subMatches =
-        card.subStats.length > 0 && prefs.subStats.length > 0
-          ? card.subStats.map((s) => bestMatch(prefs.subStats, s))
-          : [];
-      // Space's dual fixed mains (attack + defense) are derived, not stored — take
-      // fixed-slot exclusions from the catalog, variable-slot ones from the card.
-      const occupiedMains = isFixed
-        ? MAIN_STATS[slot.toUpperCase() as Uppercase<RevelationSlot>]
-        : card.mainStat
-          ? [card.mainStat]
-          : [];
-      const subAchievable = achievableSubSum(bestMatch, SUB_STATS, occupiedMains, prefs.subStats);
-
-      return { mainMatch, subMatches, subAchievable };
-    });
-  },
+      return {
+        id: slot,
+        piece: card && {
+          setId: card.setId,
+          mains: card.mainStat ? [card.mainStat] : [],
+          subStats: card.subStats,
+        },
+        mainChain: thief.revelationPreferences.mainStats[slot],
+      };
+    }),
+  subChain: (thief) => thief.revelationPreferences.subStats,
+  setTerm,
+  setPlaces: ({ revelationPreferences: { heavensSetId, spaceSetId } }) => [
+    ...(heavensSetId
+      ? [{ setId: heavensSetId, count: 4, value: HEAVENS_SUBWEIGHT / 4, slots: HEAVENS_SLOTS }]
+      : []),
+    ...(spaceSetId
+      ? [{ setId: spaceSetId, count: 1, value: SPACE_SUBWEIGHT, slots: ['space' as const] }]
+      : []),
+  ],
 });
+
+export const calculateRevelationScore = revelationGear.calculateScore;
+/** Rating of each revelation card against the Target Build, or `null` without one. */
+export const rateRevelations = revelationGear.ratePieces;
 
 export { getScoreGrade } from './scoring';

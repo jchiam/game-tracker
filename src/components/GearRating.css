@@ -1,0 +1,195 @@
+/* Per-piece gear ratings in the equipment editors: the strip above the slots
+   (`GearStrip`) and each slot card's header and lines (`GearSlotSummary`). */
+
+.gear-grade {
+  font-family: var(--typography-font-family-data);
+  font-weight: var(--typography-font-weight-bold);
+}
+
+.gear-grade.grade-s {
+  color: var(--color-score-grade-s);
+}
+
+.gear-grade.grade-a {
+  color: var(--color-score-grade-a);
+}
+
+.gear-grade.grade-b {
+  color: var(--color-score-grade-b);
+}
+
+.gear-grade.grade-c {
+  color: var(--color-score-grade-c);
+}
+
+.gear-grade.grade-d {
+  color: var(--color-score-grade-d);
+}
+
+/* ─── Strip ──────────────────────────────────────────────────────── */
+
+.gear-strip {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-md) var(--spacing-sm);
+  border-bottom: 1px solid var(--color-ui-border);
+}
+
+.gear-strip-note {
+  margin: 0 0 var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--typography-font-size-xs);
+}
+
+.gear-strip-prompt {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 var(--spacing-md) var(--spacing-sm);
+  border-bottom: 1px solid var(--color-ui-border);
+  font-size: var(--typography-font-size-sm);
+}
+
+.gear-strip-groups {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+/* Grows by its number of slots (inline), so cells are equally wide across groups. */
+.gear-strip-group {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gear-strip-group-label {
+  color: var(--color-text-secondary);
+  font-size: var(--typography-font-size-xs);
+}
+
+.gear-strip-cells {
+  display: flex;
+  flex: 1;
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gear-strip-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gear-strip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--spacing-1) 0;
+  background: var(--color-input-surface);
+  border: 1px solid var(--color-ui-border);
+  border-radius: var(--border-radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--typography-font-size-xs);
+  cursor: pointer;
+}
+
+.gear-strip-cell:hover {
+  background: var(--color-input-surface-focus);
+}
+
+.gear-strip-cell.is-marked {
+  border-color: var(--color-brand-primary);
+}
+
+/* One line height for both, so empty and graded cells are equally tall. */
+.gear-strip-cell .gear-grade,
+.gear-strip-empty {
+  line-height: 1.5rem;
+}
+
+.gear-strip-cell .gear-grade,
+.gear-slot-summary .gear-grade {
+  font-size: var(--typography-font-size-lg);
+}
+
+.gear-strip-empty,
+.gear-slot-empty {
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/* Keeps its line while unmarked, so marks moving never change the height. */
+.gear-strip-mark {
+  min-height: 1.5em;
+  color: var(--color-brand-primary);
+  white-space: nowrap;
+}
+
+/* ─── Slot card ──────────────────────────────────────────────────── */
+
+.gear-slot-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.gear-slot-summary .equip-slot-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-1) var(--spacing-sm);
+}
+
+.gear-slot-summary .equip-slot-header > .gear-grade {
+  margin-left: auto;
+}
+
+.gear-farm-mark {
+  padding: 0 var(--spacing-2);
+  border: 1px solid currentColor;
+  border-radius: var(--border-radius-sm);
+  color: var(--color-brand-primary);
+  font-size: var(--typography-font-size-xs);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.gear-slot-empty {
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.gear-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+  font-size: var(--typography-font-size-sm);
+  list-style: none;
+}
+
+.gear-line {
+  display: grid;
+  grid-template-columns: 1em 2.75em 1fr;
+  gap: var(--spacing-2);
+}
+
+.gear-line-name {
+  color: var(--color-text-secondary);
+}
+
+.gear-line.is-right .gear-line-state {
+  color: var(--color-score-grade-s);
+}
+
+.gear-line.is-partly .gear-line-state {
+  color: var(--color-score-grade-c);
+}
+
+.gear-line.is-wrong .gear-line-state {
+  color: var(--color-score-grade-d);
+}

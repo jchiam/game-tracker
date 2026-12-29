@@ -427,3 +427,58 @@ describe('FragmentEditorModal', () => {
     expect(isDisabled(container, 'pref-set-3')).toBe(true);
   });
 });
+
+describe('FragmentEditorModal gear ratings', () => {
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const card = (container: HTMLElement, slot: string | number) =>
+    container.querySelector<HTMLElement>(`.equip-slot-card[data-slot="${slot}"]`)!;
+  // Target 4 + 2, with five pieces of the 4-piece set; only slot V lacks the substat.
+  const rated = (slot5Set = SPARK) => {
+    const piece = (setId: string, mainStat: string, subStats = ['ATK%']) => ({
+      setId,
+      mainStat,
+      subStats,
+    });
+    return makeCombatant({
+      fragments: {
+        1: piece(SPARK, 'Flat ATK'),
+        2: piece(SPARK, 'Flat DEF'),
+        3: piece(SPARK, 'Flat HP'),
+        4: piece(SPARK, 'Critical Chance%'),
+        5: piece(slot5Set, 'HP%', []),
+        6: piece(WING, 'HP%'),
+      },
+      fragmentPreferences: {
+        targetSetIds: [SPARK, WING],
+        mainStats: { 4: [], 5: [], 6: [] },
+        subStats: [{ stat: 'ATK%', operator: null, orderIndex: 0 }],
+      },
+    });
+  };
+
+  it('asks the weakest spare fragment to become the other set', () => {
+    const { container } = renderModal({ combatant: rated() });
+    const strip = cell(/^V · Desire, grade D, farm first$/);
+    expect(strip).toHaveTextContent(/^V/);
+    expect(strip).not.toHaveTextContent('Desire');
+    expect(card(container, 5)).toHaveTextContent('Set want Black Wing');
+  });
+
+  it('updates a grade when the fragment changes', () => {
+    const { rerender, props } = renderModal({ combatant: rated() });
+    rerender(<FragmentEditorModal {...props} combatant={rated(WING)} />);
+    expect(cell(/^V · Desire, grade B/)).toBeInTheDocument();
+  });
+
+  it('jumps to a slot from the strip', () => {
+    const { container } = renderModal({ combatant: rated() });
+    fireEvent.click(cell(/^VI · /));
+    expect(card(container, '6').querySelector('.equip-slot-header')).toHaveFocus();
+  });
+
+  it('asks for a target and shows no grades without one', () => {
+    const { container } = renderModal({ combatant: slot4WithSet() });
+    expect(screen.getByText(/No target set/)).toBeInTheDocument();
+    expect(container.querySelector('.gear-grade, .gear-lines, .gear-farm-mark')).toBeNull();
+  });
+});

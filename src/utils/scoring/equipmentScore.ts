@@ -2,8 +2,9 @@
  * Shared equipment-scoring core. Owns the three-term weighting, the `-1`
  * insufficient-data sentinel, per-slot main/sub averaging, the achievable-sum
  * sub normalization, and the grade scale. The set term is a per-game plugin —
- * the only game-shaped piece — so HSR relics, N2E cartridges, and P5X
- * revelations are all configuration adapters over `createEquipmentScore`.
+ * the only game-shaped piece. Games do not call `createEquipmentScore` directly:
+ * `defineGear` (`gear.ts`) builds the scorer and the piece ratings from one
+ * per-game config.
  */
 
 /** Unified term weights (set + main + sub = 1.0), shared by every game. */

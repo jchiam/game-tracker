@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { DiscEditorModal } from '@/pages/zenless-zone-zero/components/DiscEditorModal';
+import { ALL_ZZZ_DISC_SUITS } from '@/data/zenless-zone-zero/disc_suits';
 import type { ZzzTrackedAgent } from '@/types';
 
 const emptyDiscs: ZzzTrackedAgent['discs'] = {
@@ -311,5 +312,61 @@ describe('DiscEditorModal', () => {
       discSuit2Id: null,
       comments: 'keep',
     });
+  });
+});
+
+describe('DiscEditorModal gear ratings', () => {
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const card = (container: HTMLElement, slot: string | number) =>
+    container.querySelector<HTMLElement>(`.equip-slot-card[data-slot="${slot}"]`)!;
+  const [SUIT_A, SUIT_B] = ALL_ZZZ_DISC_SUITS;
+  // Five discs of the 4-piece suit; only slot 5 lacks the wanted substat.
+  const rated = (slot5Suit = SUIT_A.id) => {
+    const disc = (suitId: string, mainStat: string, subStats = ['ATK%']) => ({
+      suitId,
+      mainStat,
+      subStats,
+    });
+    return makeAgent({
+      discs: {
+        1: disc(SUIT_A.id, 'HP'),
+        2: disc(SUIT_A.id, 'ATK'),
+        3: disc(SUIT_A.id, 'DEF'),
+        4: disc(SUIT_A.id, 'CRIT Rate'),
+        5: disc(slot5Suit, 'PEN Ratio', []),
+        6: disc(SUIT_B.id, 'ATK%'),
+      },
+      buildPreferences: {
+        discSuit4Id: SUIT_A.id,
+        discSuit2Id: SUIT_B.id,
+        mainStats: { 4: [], 5: [], 6: [] },
+        subStats: [{ stat: 'ATK%', operator: null, orderIndex: 0 }],
+      },
+    });
+  };
+
+  it('asks the weakest spare disc to become the other suit', () => {
+    const { container } = renderModal({ agent: rated() });
+    expect(cell(/^Slot 5, grade D, farm first$/)).toBeInTheDocument();
+    expect(card(container, 5)).toHaveTextContent(`Set want ${SUIT_B.name}`);
+    expect(within(card(container, 4)).getAllByRole('img', { name: 'Right' })).not.toHaveLength(0);
+  });
+
+  it('updates a grade when the disc changes', () => {
+    const { rerender, props } = renderModal({ agent: rated() });
+    rerender(<DiscEditorModal {...props} agent={rated(SUIT_B.id)} />);
+    expect(cell(/^Slot 5, grade B/)).toBeInTheDocument();
+  });
+
+  it('jumps to a slot from the strip', () => {
+    const { container } = renderModal({ agent: rated() });
+    fireEvent.click(cell(/^Slot 6/));
+    expect(card(container, '6').querySelector('.equip-slot-header')).toHaveFocus();
+  });
+
+  it('asks for a target and shows no grades without one', () => {
+    const { container } = renderModal({ agent: slot4WithSuit() });
+    expect(screen.getByText(/No target set/)).toBeInTheDocument();
+    expect(container.querySelector('.gear-grade, .gear-lines, .gear-farm-mark')).toBeNull();
   });
 });

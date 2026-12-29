@@ -1,10 +1,12 @@
 import type { HsrTrackedCharacter } from '@/types';
 import type { RelicSet, EquippedRelic } from '@/data/honkai-star-rail/relics';
 import { EquipmentEditorShell } from '@/components/EquipmentEditorShell';
-import { ALL_SUB_STATS } from '@/utils/relicScoring';
+import { ALL_SUB_STATS, PLANAR_SET_SLOTS, RELIC_SET_SLOTS, rateRelics } from '@/utils/relicScoring';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { BuildComments } from '@/components/BuildComments';
 import { FormGroup } from '@/components/FormGroup';
+import { GearSlotSummary } from '@/components/GearSlotSummary';
+import { GearStrip } from '@/components/GearStrip';
 import { PreferenceChain } from '@/components/PreferenceChain';
 import { Select } from '@/components/Select';
 import { SubStatList } from '@/components/SubStatList';
@@ -12,7 +14,6 @@ import { SubStatList } from '@/components/SubStatList';
 type RelicSlot = keyof HsrTrackedCharacter['relics'];
 
 const RELIC_SLOTS: RelicSlot[] = ['head', 'hands', 'body', 'feet', 'sphere', 'rope'];
-const PLANAR_SLOTS: RelicSlot[] = ['sphere', 'rope'];
 const VARIABLE_MAIN_SLOTS = ['body', 'feet', 'sphere', 'rope'] as const;
 
 const VALID_MAIN_STATS: Record<string, string[]> = {
@@ -42,6 +43,11 @@ const VALID_MAIN_STATS: Record<string, string[]> = {
   ],
   rope: ['HP%', 'DEF%', 'ATK%', 'Break Effect', 'Energy Regeneration Rate'],
 };
+
+const STRIP_GROUPS = [
+  { label: 'Relics', slots: RELIC_SET_SLOTS },
+  { label: 'Planar', slots: PLANAR_SET_SLOTS },
+];
 
 const slotLabel = (slot: RelicSlot) => slot.charAt(0).toUpperCase() + slot.slice(1);
 
@@ -73,6 +79,9 @@ export function RelicEditorModal({
       className="relic-editor"
       bodyClassName="relic-editor-body"
       onClose={onClose}
+      equipHeader={
+        <GearStrip ratings={rateRelics(char)} slotLabel={slotLabel} groups={STRIP_GROUPS} />
+      }
       equipContent={
         <EquipTab
           char={char}
@@ -110,6 +119,8 @@ function EquipTab({
   onRemoveRelic: (slot: RelicSlot) => void;
 }) {
   const anchorRef = useScrollAnchor<HTMLDivElement>();
+  const ratings = rateRelics(char);
+  const setLabel = (id: string) => availableRelicSets.find((set) => set.id === id)?.name ?? id;
 
   const validateAndSave = (slot: RelicSlot, updates: Partial<EquippedRelic>) => {
     const newRelic = { ...(char.relics[slot] || emptyRelic), ...updates };
@@ -130,7 +141,7 @@ function EquipTab({
     <>
       {RELIC_SLOTS.map((slot) => {
         const currentRelic = char.relics[slot] || emptyRelic;
-        const isPlanar = PLANAR_SLOTS.includes(slot);
+        const isPlanar = PLANAR_SET_SLOTS.includes(slot);
         const isFixedSlot = slot === 'head' || slot === 'hands';
         // The equipped main stat must not also be offered as a sub-stat.
         const excludeSubStats = currentRelic.mainStat ? [currentRelic.mainStat] : [];
@@ -151,7 +162,11 @@ function EquipTab({
             className="equip-slot-card"
             data-slot={slot}
           >
-            <div className="equip-slot-header">{slotLabel(slot)}</div>
+            <GearSlotSummary
+              label={slotLabel(slot)}
+              rating={ratings?.find((r) => r.slot === slot)}
+              setLabel={setLabel}
+            />
             <FormGroup label="Relic Set">
               <Select
                 name={`relic-${slot}-set`}

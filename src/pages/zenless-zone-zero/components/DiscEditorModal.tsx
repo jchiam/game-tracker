@@ -12,9 +12,12 @@ import {
   type ZzzVariableMainSlot,
 } from '@/data/zenless-zone-zero/discs';
 import { EquipmentEditorShell } from '@/components/EquipmentEditorShell';
+import { rateDiscs } from '@/utils/discScoring';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { BuildComments } from '@/components/BuildComments';
 import { FormGroup } from '@/components/FormGroup';
+import { GearSlotSummary } from '@/components/GearSlotSummary';
+import { GearStrip } from '@/components/GearStrip';
 import { PreferenceChain } from '@/components/PreferenceChain';
 import { Select } from '@/components/Select';
 import { SubStatList } from '@/components/SubStatList';
@@ -22,6 +25,10 @@ import { SubStatList } from '@/components/SubStatList';
 const emptyDisc: ZzzEquippedDisc = { suitId: null, mainStat: null, subStats: [] };
 
 const SUIT_OPTIONS = ALL_ZZZ_DISC_SUITS.map((suit) => ({ value: suit.id, label: suit.name }));
+
+const suitLabel = (id: string) => ALL_ZZZ_DISC_SUITS.find((suit) => suit.id === id)?.name ?? id;
+
+const slotLabel = (slot: ZzzDiscSlot) => `Slot ${slot}`;
 
 const isFixedSlot = (slot: ZzzDiscSlot): slot is ZzzFixedMainSlot => slot <= 3;
 
@@ -49,6 +56,7 @@ export function DiscEditorModal({
       className="disc-editor"
       bodyClassName="disc-editor-body"
       onClose={onClose}
+      equipHeader={<GearStrip ratings={rateDiscs(agent)} slotLabel={slotLabel} />}
       equipContent={
         <EquipTab
           agent={agent}
@@ -76,6 +84,7 @@ function EquipTab({
   onRemoveDisc: (slot: ZzzDiscSlot) => void;
 }) {
   const anchorRef = useScrollAnchor<HTMLDivElement>();
+  const ratings = rateDiscs(agent);
 
   const validateAndSave = (slot: ZzzDiscSlot, updates: Partial<ZzzEquippedDisc>) => {
     const newDisc = { ...(agent.discs[slot] || emptyDisc), ...updates };
@@ -115,7 +124,11 @@ function EquipTab({
             className="equip-slot-card"
             data-slot={slot}
           >
-            <div className="equip-slot-header">Slot {slot}</div>
+            <GearSlotSummary
+              label={slotLabel(slot)}
+              rating={ratings?.find((r) => r.slot === slot)}
+              setLabel={suitLabel}
+            />
             <FormGroup label="Disc Suit">
               <Select
                 name={`disc-${slot}-suit`}

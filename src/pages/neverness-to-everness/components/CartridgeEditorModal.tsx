@@ -7,9 +7,12 @@ import {
   CARTRIDGE_SUB_STATS,
 } from '@/data/neverness-to-everness/cartridge-stats';
 import { ALL_CARTRIDGES } from '@/data/neverness-to-everness/cartridges';
+import { rateCartridge } from '@/utils/cartridgeScoring';
 import { BuildComments } from '@/components/BuildComments';
 import { FormGroup } from '@/components/FormGroup';
 import { LevelSlider } from '@/components/LevelSlider';
+import { GearSlotSummary } from '@/components/GearSlotSummary';
+import { GearStrip } from '@/components/GearStrip';
 import { PreferenceChain } from '@/components/PreferenceChain';
 import { Select } from '@/components/Select';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
@@ -34,6 +37,9 @@ function rarityFromCartridgeId(cartridgeId: string | null): string {
   if (!cartridgeId) return '';
   return ALL_CARTRIDGES.find((c) => c.id === cartridgeId)?.rarity ?? '';
 }
+
+const cartridgeLabel = (id: string) =>
+  `${nameFromCartridgeId(id) || id} (${rarityFromCartridgeId(id)})`;
 
 interface CartridgeEditorModalProps {
   character: N2ETrackedCharacter;
@@ -79,6 +85,8 @@ export function CartridgeEditorModal({
   const [prefName, setPrefName] = useState(() =>
     nameFromCartridgeId(currentPrefs.cartridgeId ?? null),
   );
+
+  const ratings = rateCartridge(character);
 
   // ─── Equip tab helpers ──────────────────────────────────────────
 
@@ -135,6 +143,8 @@ export function CartridgeEditorModal({
       className="cartridge-editor"
       bodyClassName="cartridge-editor-body"
       onClose={onClose}
+      // One slot needs no overview: only the no-target prompt uses the strip.
+      equipHeader={ratings ? undefined : <GearStrip ratings={null} slotLabel={String} />}
       equipFooterExtra={
         <button className="btn secondary-action danger" onClick={handleUnequip}>
           Un-equip Cartridge
@@ -142,6 +152,9 @@ export function CartridgeEditorModal({
       }
       equipContent={
         <>
+          {ratings && (
+            <GearSlotSummary label="Cartridge" rating={ratings[0]} setLabel={cartridgeLabel} />
+          )}
           <FormGroup label="Cartridge">
             <Select
               name="cartridge-name"
