@@ -1,5 +1,6 @@
 import type { CznTrackedCombatant } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { CZN_COMPLETION_PARTS } from '@/pages/chaos-zero-nightmare/completionWeights';
 import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   CZN_BASE_LEVEL_CAP,
@@ -36,6 +37,7 @@ export const CZN_GAP_RULES: GapRule<CznTrackedCombatant>[] = [
 
 export const CZN_PRIORITY_CONFIG: PriorityViewConfig<CznTrackedCombatant> = {
   rules: CZN_GAP_RULES,
+  completion: CZN_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['potential', 'fragmentSlots', 'fragments'],

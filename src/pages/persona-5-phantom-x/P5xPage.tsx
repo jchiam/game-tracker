@@ -11,6 +11,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { P5X_COMPLETION_PARTS } from '@/pages/persona-5-phantom-x/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { P5X_PRIORITY_CONFIG } from '@/pages/persona-5-phantom-x/priorityGaps';
 import {
   countEquippedRevelations,
@@ -215,10 +217,16 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE',
+      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE' | 'COMPLETION',
       predicate: ((t: P5xTrackedThief) => boolean) | undefined,
       entities?: P5xTrackedThief[],
-    ) => getFilteredRoster(searchTerm, sortBy, predicate, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', predicate, entities),
+            P5X_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, predicate, entities),
     [getFilteredRoster],
   );
 
@@ -241,6 +249,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
       { key: 'SCORE', label: '★', described: 'by Revelation Score' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, codename, persona, role, or element...',
     addTitle: 'Add Phantom Thief',

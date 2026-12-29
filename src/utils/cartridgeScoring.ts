@@ -41,11 +41,18 @@ const N2E_STAT_SHAPES: Record<string, StatShape> = {
 const { getStatMatchScore, bestMatch } = makeStatMatcher(N2E_STAT_SHAPES);
 export { getStatMatchScore };
 
+/**
+ * Whether any cartridge Target Build preference is set. Shared by the scorer's
+ * insufficient-data sentinel and the completion "No target" marker.
+ */
+export function hasCartridgePreferences(
+  p: N2ETrackedCharacter['cartridgePreferences'] | undefined,
+): boolean {
+  return Boolean(p && (p.cartridgeId != null || p.mainStats.length > 0 || p.subStats.length > 0));
+}
+
 export const calculateCartridgeScore = createEquipmentScore<N2ETrackedCharacter>({
-  hasPreferences: (c) => {
-    const p = c.cartridgePreferences;
-    return Boolean(p && (p.cartridgeId != null || p.mainStats.length > 0 || p.subStats.length > 0));
-  },
+  hasPreferences: (c) => hasCartridgePreferences(c.cartridgePreferences),
   hasEquipment: (c) =>
     c.cartridgeId != null || c.cartridgeMainStat != null || c.cartridgeSubStats.length > 0,
   setTerm: (c) => {

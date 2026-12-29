@@ -1,5 +1,6 @@
 import type { P5xTrackedThief } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { P5X_COMPLETION_PARTS } from '@/pages/persona-5-phantom-x/completionWeights';
 import { levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   P5X_MAX_CORE_PROGRESS,
@@ -71,6 +72,7 @@ export const P5X_GAP_RULES: GapRule<P5xTrackedThief>[] = [
 
 export const P5X_PRIORITY_CONFIG: PriorityViewConfig<P5xTrackedThief> = {
   rules: P5X_GAP_RULES,
+  completion: P5X_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['skills', 'mindscape', 'mindscapeCore', 'revelationSlots', 'revelations'],

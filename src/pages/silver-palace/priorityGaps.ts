@@ -1,5 +1,6 @@
 import type { SpTrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { SP_COMPLETION_PARTS } from '@/pages/silver-palace/completionWeights';
 import { equipGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import { SP_MAX_LEVEL, SP_MOTIVE_MAX_LEVEL } from '@/hooks/silver-palace/characterLimits';
 import { getMugshotUrl } from '@/lib/imagekit';
@@ -51,6 +52,7 @@ export const SP_GAP_RULES: GapRule<SpTrackedCharacter>[] = [
 
 export const SP_PRIORITY_CONFIG: PriorityViewConfig<SpTrackedCharacter> = {
   rules: SP_GAP_RULES,
+  completion: SP_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['implements', 'implementSet'],

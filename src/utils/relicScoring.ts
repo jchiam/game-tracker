@@ -62,6 +62,19 @@ function familyMatch(
 }
 
 /**
+ * Whether any relic Target Build preference is set. Shared by the scorer's
+ * insufficient-data sentinel and the completion "No target" marker.
+ */
+export function hasRelicPreferences(bp: HsrTrackedCharacter['buildPreferences']): boolean {
+  return (
+    bp.relicSetId != null ||
+    bp.planarSetId != null ||
+    bp.subStats.length > 0 ||
+    VARIABLE_MAIN_SLOTS.some((s) => bp.mainStats[s].length > 0)
+  );
+}
+
+/**
  * Overall relic match score for a character, in 0–100, or -1 for insufficient data.
  * Three unified terms via the shared scoring core:
  *   set  0.35 — two-family composition: relic (4pc, graded /4) + planar (2pc, graded /2)
@@ -71,15 +84,7 @@ function familyMatch(
  *               main-excluded pool, top 4), averaged over all six slots
  */
 export const calculateRelicScore = createEquipmentScore<HsrTrackedCharacter>({
-  hasPreferences: (char) => {
-    const bp = char.buildPreferences;
-    return (
-      bp.relicSetId != null ||
-      bp.planarSetId != null ||
-      bp.subStats.length > 0 ||
-      VARIABLE_MAIN_SLOTS.some((s) => bp.mainStats[s].length > 0)
-    );
-  },
+  hasPreferences: (char) => hasRelicPreferences(char.buildPreferences),
   hasEquipment: (char) => ALL_SLOTS.some((s) => char.relics[s] != null),
   setTerm: (char) => {
     const relicMatch = familyMatch(char, RELIC_SET_SLOTS, char.buildPreferences.relicSetId, 4);

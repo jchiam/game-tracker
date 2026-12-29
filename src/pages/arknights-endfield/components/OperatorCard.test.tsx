@@ -56,6 +56,13 @@ describe('OperatorCard', () => {
 
   // --- Render ---
 
+  it('shows completion in the header', () => {
+    const { container } = render(<OperatorCard {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(container.querySelector('.score-badge')).toBeNull();
+  });
+
   it('renders operator name and badges', () => {
     render(<OperatorCard {...defaultProps} />);
     expect(screen.getByText('Ember')).toBeInTheDocument();

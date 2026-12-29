@@ -13,6 +13,9 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
+import { CompletionReadout } from '@/components/CompletionReadout';
+import { calculateCompletion } from '@/utils/completion';
+import { HSR_COMPLETION_PARTS } from '@/pages/honkai-star-rail/completionWeights';
 import { getLightConeUrl, getRelicIconUrl } from '@/lib/imagekit';
 import { calculateBuildScore } from '@/utils/buildScore';
 import { ScoreBadge } from '@/components/ScoreBadge';
@@ -145,7 +148,12 @@ export function CharacterCard({
           )}
         </>
       }
-      headerExtra={<ScoreBadge score={score} />}
+      headerExtra={
+        <>
+          <CompletionReadout completion={calculateCompletion(char, HSR_COMPLETION_PARTS)} />
+          <ScoreBadge score={score} />
+        </>
+      }
       temperScore={score}
       summaryStats={
         <>

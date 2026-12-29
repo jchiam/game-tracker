@@ -4,7 +4,8 @@ import { CharacterCard } from '@/pages/honkai-star-rail/components/CharacterCard
 import { ALL_LIGHT_CONES } from '@/data/honkai-star-rail/light_cones';
 import type { HsrTrackedCharacter } from '@/types';
 
-vi.mock('@/utils/relicScoring', () => ({
+vi.mock('@/utils/relicScoring', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/relicScoring')>()),
   calculateRelicScore: vi.fn().mockReturnValue(-1),
 }));
 vi.mock('@/lib/imagekit', () => ({
@@ -65,6 +66,29 @@ const defaultProps = {
 };
 
 describe('CharacterCard', () => {
+  it('shows completion in the header', () => {
+    const { container } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+  });
+
+  it('shows the build score and completion as two numbers', () => {
+    vi.mocked(calculateRelicScore).mockReturnValue(80);
+    const char = makeChar({
+      level: 80,
+      tracesAttained: true,
+      buildPreferences: { ...emptyPrefs, relicSetId: '101' },
+    });
+    const { container } = render(<CharacterCard char={char} {...defaultProps} />);
+    expect(container.querySelector('.score-badge')).toHaveTextContent('80%A');
+    // 20 level + 20 traces + 37.5 × 0.8 relic score, with no Light Cone target.
+    expect(container.querySelector('.completion-readout')).toHaveTextContent(
+      'Complete70%No target',
+    );
+    expect(screen.getByRole('note', { name: 'No target: Light Cone' })).toBeInTheDocument();
+    vi.mocked(calculateRelicScore).mockReturnValue(-1);
+  });
+
   it('renders the character name', () => {
     render(<CharacterCard char={makeChar()} {...defaultProps} />);
     expect(screen.getByText('Acheron')).toBeInTheDocument();
@@ -130,8 +154,8 @@ describe('CharacterCard', () => {
   });
 
   it('does not show score badge when no build preferences are set', () => {
-    render(<CharacterCard char={makeChar()} {...defaultProps} />);
-    expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
+    const { container } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
+    expect(container.querySelector('.score-badge')).toBeNull();
   });
 
   it('shows build preferences when they are set', () => {

@@ -10,6 +10,7 @@ import type {
 } from '@/hooks/useRosterView';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
 import { resolveGlance, type PriorityEntity } from '@/utils/buildPriority';
+import { calculateCompletion } from '@/utils/completion';
 import { RosterTile } from '@/components/RosterTile';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorState } from '@/components/ErrorState';
@@ -379,6 +380,10 @@ export function RosterPageLayout<E extends PriorityEntity>({
                     level={glance!.level(entity)}
                     ladder={resolveGlance(entity, tileConfig!.rules, glance!.order)}
                     score={glance!.score?.(entity)}
+                    completion={
+                      tileConfig!.completion &&
+                      calculateCompletion(entity, tileConfig!.completion).percent
+                    }
                     heldReason={shell.heldReason}
                     isExiting={shell.isExiting}
                     onExitEnd={shell.onExitEnd}

@@ -10,6 +10,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { N2E_COMPLETION_PARTS } from '@/pages/neverness-to-everness/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { N2E_PRIORITY_CONFIG } from '@/pages/neverness-to-everness/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { N2ETrackedCharacter } from '@/types';
@@ -66,10 +68,13 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE',
+      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE' | 'COMPLETION',
       _predicate: ((c: N2ETrackedCharacter) => boolean) | undefined,
       entities?: N2ETrackedCharacter[],
-    ) => getFilteredRoster(searchTerm, sortBy, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(getFilteredRoster(searchTerm, 'ALPHA', entities), N2E_COMPLETION_PARTS)
+        : getFilteredRoster(searchTerm, sortBy, entities),
     [getFilteredRoster],
   );
 
@@ -91,6 +96,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
       { key: 'SCORE', label: '★', described: 'by Cartridge Score' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, esper type, or role...',
     addTitle: 'Add Character',

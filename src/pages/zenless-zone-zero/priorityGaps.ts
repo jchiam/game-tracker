@@ -1,5 +1,6 @@
 import type { ZzzTrackedAgent } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { ZZZ_COMPLETION_PARTS } from '@/pages/zenless-zone-zero/completionWeights';
 import { equipGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   ZZZ_MAX_CORE_SKILL,
@@ -55,6 +56,7 @@ export const ZZZ_GAP_RULES: GapRule<ZzzTrackedAgent>[] = [
 
 export const ZZZ_PRIORITY_CONFIG: PriorityViewConfig<ZzzTrackedAgent> = {
   rules: ZZZ_GAP_RULES,
+  completion: ZZZ_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['skills', 'coreSkill', 'discSlots', 'discs'],

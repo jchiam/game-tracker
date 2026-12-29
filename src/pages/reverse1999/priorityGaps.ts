@@ -1,5 +1,6 @@
 import type { R1999TrackedArcanist } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { R1999_COMPLETION_PARTS } from '@/pages/reverse1999/completionWeights';
 import { equipGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import {
   R1999_MAX_EUPHORIA,
@@ -37,6 +38,7 @@ export const R1999_GAP_RULES: GapRule<R1999TrackedArcanist>[] = [
 
 export const R1999_PRIORITY_CONFIG: PriorityViewConfig<R1999TrackedArcanist> = {
   rules: R1999_GAP_RULES,
+  completion: R1999_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['resonance', 'euphoria'],

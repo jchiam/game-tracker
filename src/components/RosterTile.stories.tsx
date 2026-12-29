@@ -28,11 +28,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Scored: Story = { args: { score: 58 } };
+export const Scored: Story = { args: { score: 58, completion: 74.5 } };
 
 export const Unscored: Story = {
   args: {
     name: 'Vertin',
+    completion: 100,
     level: 60,
     ladder: { kind: 'ladder', id: 'resonance', label: 'Resonance 7/10' },
   },

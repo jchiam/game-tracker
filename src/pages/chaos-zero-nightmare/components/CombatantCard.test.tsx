@@ -106,6 +106,12 @@ describe('CombatantCard', () => {
     await user.click(screen.getByTitle('Edit'));
   }
 
+  it('shows completion in the header', () => {
+    const { container } = render(<CombatantCard {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+  });
+
   it('renders name with rarity, class, and attribute badges', () => {
     render(<CombatantCard {...defaultProps} />);
     expect(screen.getByText('Mei Lin')).toBeInTheDocument();

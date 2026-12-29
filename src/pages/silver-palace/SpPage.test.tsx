@@ -162,6 +162,33 @@ describe('SpPage', () => {
     vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
   });
 
+  it('offers a completion sort last, highest first within favorites', () => {
+    const roster = [
+      { ...makeCharacter('low', 'Low'), level: 10 },
+      { ...makeCharacter('high', 'High'), level: 50 },
+      { ...makeCharacter('fav', 'Fav'), level: 5, isFavorited: true },
+    ];
+    const getFilteredRoster = vi.fn().mockReturnValue(roster);
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: roster,
+      getFilteredRoster,
+    });
+    const { container } = renderWithProviders(
+      <SpPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    const sortBtn = container.querySelector('.sort-btn')!;
+    const initial = sortBtn.getAttribute('title')!;
+    expect(initial).toMatch(/^sorted alphabetically/i);
+    for (let i = 0; i < 4 && sortBtn.textContent !== '%'; i++) fireEvent.click(sortBtn);
+    expect(sortBtn).toHaveAttribute('title', expect.stringMatching(/^sorted by completion/i));
+    expect(getFilteredRoster.mock.lastCall![1]).toBe('ALPHA');
+    const names = [...container.querySelectorAll('.game-card-name')].map((n) => n.textContent);
+    expect(names).toEqual(['Fav', 'High', 'Low']);
+    fireEvent.click(sortBtn);
+    expect(sortBtn).toHaveAttribute('title', initial);
+  });
+
   it('shows a cached copy read-only, with the freshness line', () => {
     vi.mocked(useCharacters).mockReturnValue({
       ...defaultCharactersHook,
@@ -244,7 +271,7 @@ describe('SpPage', () => {
     expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
   });
 
-  it('sort button toggles between AZ and Lv and back', () => {
+  it('sort button cycles AZ → Lv → % and back', () => {
     mockRoster([makeCharacter('rex', 'Rex')]);
     renderPage();
     const sortBtn = screen.getByTitle(/sorted alphabetically/i);
@@ -252,6 +279,8 @@ describe('SpPage', () => {
     fireEvent.click(sortBtn);
     expect(screen.getByTitle(/sorted by level/i)).toHaveTextContent('Lv');
     fireEvent.click(screen.getByTitle(/sorted by level/i));
+    expect(screen.getByTitle(/sorted by completion/i)).toHaveTextContent('%');
+    fireEvent.click(screen.getByTitle(/sorted by completion/i));
     expect(screen.getByTitle(/sorted alphabetically/i)).toHaveTextContent('AZ');
   });
 

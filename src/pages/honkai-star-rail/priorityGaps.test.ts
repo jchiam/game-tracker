@@ -112,6 +112,11 @@ describe('HSR gap rules', () => {
       expect(open(make())).not.toContain('relics');
     });
 
+    it('keeps the level gap open on a low level character with perfect relics', () => {
+      pinned.score = 100;
+      expect(open(make({ level: 20 }))).toEqual(['level']);
+    });
+
     it('opens the score gap below grade A', () => {
       pinned.score = 69;
       expect(open(make())).toContain('relics');

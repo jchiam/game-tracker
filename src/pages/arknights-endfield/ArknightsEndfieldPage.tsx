@@ -10,6 +10,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { AE_COMPLETION_PARTS } from '@/pages/arknights-endfield/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { AE_PRIORITY_CONFIG } from '@/pages/arknights-endfield/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { AeTrackedOperator } from '@/types';
@@ -68,10 +70,13 @@ export function ArknightsEndfieldPage({
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL',
+      sortBy: 'ALPHA' | 'LEVEL' | 'COMPLETION',
       _predicate: ((o: AeTrackedOperator) => boolean) | undefined,
       entities?: AeTrackedOperator[],
-    ) => getFilteredRoster(searchTerm, sortBy, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(getFilteredRoster(searchTerm, 'ALPHA', entities), AE_COMPLETION_PARTS)
+        : getFilteredRoster(searchTerm, sortBy, entities),
     [getFilteredRoster],
   );
 
@@ -92,6 +97,7 @@ export function ArknightsEndfieldPage({
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, class, element, or weapon...',
     addTitle: 'Add Operator',

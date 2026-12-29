@@ -1,5 +1,6 @@
 import type { N2ETrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { N2E_COMPLETION_PARTS } from '@/pages/neverness-to-everness/completionWeights';
 import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import {
   N2E_ARC_MAX_LEVEL,
@@ -42,6 +43,7 @@ export const N2E_GAP_RULES: GapRule<N2ETrackedCharacter>[] = [
 
 export const N2E_PRIORITY_CONFIG: PriorityViewConfig<N2ETrackedCharacter> = {
   rules: N2E_GAP_RULES,
+  completion: N2E_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['abilities', 'modules', 'cartridgeScore'],

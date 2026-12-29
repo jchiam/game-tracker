@@ -185,6 +185,10 @@ const TILE_CONFIG: PriorityViewConfig<Unit> = {
     flagGap('traces', 'Traces', (u) => u.traces),
   ],
   glance: { order: ['traces'], level: (u) => u.level },
+  completion: [
+    { id: 'level', weight: 50, value: (u) => u.level / 80 },
+    { id: 'traces', weight: 50, value: (u) => Number(u.traces) },
+  ],
   resolveImage: (u) => `/faces/${u.id}.webp`,
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },
 };
@@ -273,8 +277,12 @@ describe('RosterPageLayout cards and compact roster', () => {
     render(<Harness />);
     expect(screen.queryByTestId('card-a')).toBeNull();
     expect(document.querySelector('.roster-grid')).toHaveClass('is-compact');
-    expect(screen.getByRole('button', { name: 'Alpha, Level 80, Traces' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Beta, Level 60, Lv 60/80' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Alpha, Level 80, 50% complete, Traces' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Beta, Level 60, 87% complete, Lv 60/80' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps cards at phone width when no tile config is given', () => {

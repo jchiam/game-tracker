@@ -34,6 +34,39 @@ describe('RosterTile', () => {
     expect(screen.getByRole('button')).not.toHaveClass('has-temper-edge');
   });
 
+  it('shows completion, rounded down, in the tile and its accessible name', () => {
+    const { container } = render(
+      <RosterTile
+        name="Acheron"
+        imageUrl="/face.webp"
+        level={80}
+        ladder={ladder}
+        score={55}
+        completion={99.8}
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.roster-tile-completion')).toHaveTextContent('99%');
+    expect(screen.getByRole('button')).toHaveAccessibleName(
+      'Acheron, Level 80, 99% complete, Traces, grade B',
+    );
+  });
+
+  it('shows completion without a grade for an unscored entity', () => {
+    const { container } = render(
+      <RosterTile
+        name="Vertin"
+        imageUrl="/v.webp"
+        level={60}
+        ladder={ladder}
+        completion={0}
+        onOpen={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.roster-tile-completion')).toHaveTextContent('0%');
+    expect(container.querySelector('.roster-tile-grade')).toBeNull();
+  });
+
   it('shows no grade for the insufficient-data sentinel', () => {
     const { container } = render(
       <RosterTile
