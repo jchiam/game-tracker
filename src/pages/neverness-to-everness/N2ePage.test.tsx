@@ -353,6 +353,21 @@ describe('N2ePage', () => {
     expect(sortBtn).toHaveTextContent('Lv');
   });
 
+  it('sort button reads Gear when sorted by cartridge score', () => {
+    const chars = [makeChar('baicang', 'Baicang')];
+    vi.mocked(useCharacters).mockReturnValue({
+      ...defaultCharactersHook,
+      trackedCharacters: chars,
+      getFilteredRoster: vi.fn().mockReturnValue(chars),
+    });
+    renderWithProviders(
+      <N2ePage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByTitle(/sorted alphabetically/i));
+    fireEvent.click(screen.getByTitle(/sorted by level/i));
+    expect(screen.getByTitle(/^sorted by gear score/i)).toHaveTextContent('Gear');
+  });
+
   it('closes AddCharacterModal after a character is added', async () => {
     const session = createMockSession();
     vi.mocked(useCharacters).mockReturnValue({

@@ -16,11 +16,10 @@ import { LevelSlider } from '@/components/LevelSlider';
 import { PreferenceChain } from '@/components/PreferenceChain';
 import { PreferenceChainReadout } from '@/components/PreferenceChainReadout';
 import { ProgressSection } from '@/components/ProgressSection';
-import { ScoreBadge } from '@/components/ScoreBadge';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
-import { CompletionReadout } from '@/components/CompletionReadout';
+import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { CZN_COMPLETION_PARTS } from '@/pages/chaos-zero-nightmare/completionWeights';
 import { getCznFragmentSetIconUrl } from '@/lib/imagekit';
@@ -190,10 +189,10 @@ export function CombatantCard({
         </>
       }
       headerExtra={
-        <>
-          <CompletionReadout completion={calculateCompletion(combatant, CZN_COMPLETION_PARTS)} />
-          <ScoreBadge score={score} />
-        </>
+        <BuildReadout
+          completion={calculateCompletion(combatant, CZN_COMPLETION_PARTS)}
+          score={score}
+        />
       }
       temperScore={score}
       summaryLine={[

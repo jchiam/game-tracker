@@ -198,7 +198,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
-      { key: 'SCORE', label: '★', described: 'by Build Score' },
+      { key: 'SCORE', label: 'Gear', described: 'by Gear Score' },
       { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, class, or attribute...',

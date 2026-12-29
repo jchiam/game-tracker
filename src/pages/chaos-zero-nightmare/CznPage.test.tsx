@@ -296,7 +296,7 @@ describe('CznPage', () => {
     expect(screen.getByText('Nightmare Team')).toBeInTheDocument();
   });
 
-  it('sort button cycles AZ → Lv → ★ (Build Score)', () => {
+  it('sort button cycles AZ → Lv → Gear', () => {
     const combatants = [makeCombatant('mei-lin', 'Mei Lin')];
     vi.mocked(useCombatants).mockReturnValue({
       ...defaultCombatantsHook,
@@ -311,7 +311,7 @@ describe('CznPage', () => {
     fireEvent.click(sortBtn);
     expect(screen.getByTitle(/sorted by level/i)).toHaveTextContent('Lv');
     fireEvent.click(screen.getByTitle(/sorted by level/i));
-    expect(screen.getByTitle(/sorted by build score/i)).toHaveTextContent('★');
+    expect(screen.getByTitle(/sorted by gear score/i)).toHaveTextContent('Gear');
   });
 
   it('passes the build scorer to getFilteredRoster', () => {

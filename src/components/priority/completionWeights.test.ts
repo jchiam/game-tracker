@@ -446,7 +446,8 @@ describe('worked results', () => {
     pinned.score = null;
     expect(calculateCompletion({ ...HSR.built, ...HSR.untargeted }, HSR.parts)).toEqual({
       percent: 50,
-      missingTargets: ['Light Cone', 'relics'],
+      missingTargets: ['Light Cone', 'relic'],
+      noTargetSet: true,
     });
   });
 
@@ -455,7 +456,7 @@ describe('worked results', () => {
       { ...HSR.built, buildPreferences: HSR.fresh.buildPreferences },
       HSR.parts,
     );
-    expect(missingTargets).toEqual(['relics']);
+    expect(missingTargets).toEqual(['relic']);
   });
 
   it('ZZZ: 97 while skills wait on Hamster Cage Passes', () => {

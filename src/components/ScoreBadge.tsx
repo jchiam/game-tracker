@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { getScoreGrade } from '@/utils/scoring';
 import './ScoreBadge.css';
 
@@ -8,21 +7,21 @@ interface ScoreBadgeProps {
 }
 
 /**
- * The shared roster-card score badge for every game. Renders a miniature Temper-rail
- * readout — rounded percentage, grade letter, and a full-ramp rail with a marker at the
- * score position — or nothing when the score is negative (insufficient data). The
- * percentage colour comes from the game-agnostic `--color-score-grade-*` ramp.
+ * The shared gear score row for every game: the label "Gear", the grade letter,
+ * and the rounded score, or nothing when the score is negative (insufficient
+ * data). It has no percent sign, because a percentage in the card header always
+ * means completion. `BuildReadout` places it under completion.
  */
 export function ScoreBadge({ score }: ScoreBadgeProps) {
   if (score < 0) return null;
   const grade = getScoreGrade(score);
   return (
     <div className={`score-badge grade-${grade.toLowerCase()}`}>
+      <span className="score-badge-label">Gear</span>
       <span className="score-badge-readout">
-        <span className="score-badge-value">{score.toFixed(0)}%</span>
         <span className="score-badge-grade">{grade}</span>
+        <span className="score-badge-value">{score.toFixed(0)}</span>
       </span>
-      <span className="score-badge-rail" style={{ '--score-pos': `${score}%` } as CSSProperties} />
     </div>
   );
 }

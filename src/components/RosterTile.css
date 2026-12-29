@@ -75,6 +75,12 @@
   font-weight: var(--typography-font-weight-bold);
 }
 
+.roster-tile-grade-label {
+  color: var(--color-text-secondary);
+  font-family: var(--typography-font-family-base);
+  font-weight: var(--typography-font-weight-normal);
+}
+
 .roster-tile-grade.grade-s {
   color: var(--color-score-grade-s);
 }

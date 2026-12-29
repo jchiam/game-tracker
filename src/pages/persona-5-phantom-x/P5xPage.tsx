@@ -248,7 +248,7 @@ export function P5xPage({ session, isAuthLoading, onSignIn }: P5xPageProps) {
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
-      { key: 'SCORE', label: '★', described: 'by Revelation Score' },
+      { key: 'SCORE', label: 'Gear', described: 'by Gear Score' },
       { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, codename, persona, role, or element...',

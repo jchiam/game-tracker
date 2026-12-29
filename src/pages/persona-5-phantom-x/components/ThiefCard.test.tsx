@@ -69,7 +69,7 @@ describe('ThiefCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<ThiefCard {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
   it('renders thief name and role/element badges', () => {
@@ -802,7 +802,7 @@ describe('ThiefCard', () => {
     const { container } = render(<ThiefCard {...defaultProps} thief={thief} />);
     const badge = container.querySelector('.score-badge');
     expect(badge).not.toBeNull();
-    expect(badge!.querySelector('.score-badge-value')!.textContent).toMatch(/^\d+%$/);
+    expect(badge!.querySelector('.score-badge-value')!.textContent).toMatch(/^\d+$/);
     expect(badge!.className).toMatch(/grade-[sabcd]/);
   });
 
@@ -831,6 +831,15 @@ describe('ThiefCard', () => {
     });
     const { container } = render(<ThiefCard {...defaultProps} thief={cardsNoPrefs} />);
     expect(container.querySelector('.score-badge')).toBeNull();
+  });
+
+  it('shows completion only when preferences are set and no card is equipped', () => {
+    const thief = {
+      ...scoredThief(),
+      revelations: { sun: null, moon: null, star: null, sky: null, space: null },
+    };
+    const { container } = render(<ThiefCard {...defaultProps} thief={thief} />);
+    expect(container.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%$/);
   });
 
   it('colors the revelation count chip by the match score when scored', () => {

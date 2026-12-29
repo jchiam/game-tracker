@@ -95,7 +95,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
-      { key: 'SCORE', label: '★', described: 'by Cartridge Score' },
+      { key: 'SCORE', label: 'Gear', described: 'by Gear Score' },
       { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, esper type, or role...',

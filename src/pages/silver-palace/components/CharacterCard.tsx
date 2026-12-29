@@ -14,7 +14,7 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
-import { CompletionReadout } from '@/components/CompletionReadout';
+import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { SP_COMPLETION_PARTS } from '@/pages/silver-palace/completionWeights';
 import { getProgressStyle } from '@/utils/progressGradient';
@@ -171,7 +171,7 @@ export function CharacterCard({
       inSheet={inSheet}
       onRemove={(e) => onRemove(character.id, e)}
       headerExtra={
-        <CompletionReadout completion={calculateCompletion(character, SP_COMPLETION_PARTS)} />
+        <BuildReadout completion={calculateCompletion(character, SP_COMPLETION_PARTS)} />
       }
       badges={
         <>

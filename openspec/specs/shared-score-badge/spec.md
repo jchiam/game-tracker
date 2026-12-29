@@ -2,42 +2,37 @@
 
 ## Purpose
 
-Shared score-badge presentation used by every game. Defines the single `ScoreBadge` component that renders a graded Temper-rail readout — percentage, grade letter, and a miniature investment-ramp rail with a marker at the score position (hidden on the negative insufficient-data sentinel) — and the game-agnostic `--color-score-grade-*` token ramp that colors it, replacing per-game score-badge classes and score-color tokens.
+Shared gear score presentation used by every game. Defines the single `ScoreBadge` component, which renders a labelled row with the grade letter and the score as a plain number (hidden on the negative insufficient-data sentinel), and the game-agnostic `--color-score-grade-*` token ramp that colors it, replacing per-game score-badge classes and score-color tokens.
 
 ## Requirements
 
-### Requirement: Shared score badge component
+### Requirement: Labelled gear score badge
 
-The system SHALL provide one shared score-badge component that renders a graded Temper-rail readout for every game. It SHALL take a numeric score, render nothing when the score is negative (insufficient data), and otherwise render three parts: the rounded percentage (data font role, tabular numerals), the grade letter from the shared grade scale, and a miniature Temper rail — a thin bar filled with the full investment-ramp gradient carrying a marker positioned at the score along the rail's width. The badge SHALL carry a `grade-{s..d}` class derived from the shared grade scale.
+The system SHALL provide one shared score badge for every game. It SHALL render nothing when the score is negative (insufficient data), and otherwise the visible label `Gear`, the grade letter from the shared grade scale, and the score rounded to a whole number (data font role, tabular numerals) without a percent sign. It SHALL NOT render a rail or other progress bar. It SHALL carry a `grade-{s..d}` class.
 
-#### Scenario: Scored entity shows a rail readout
+#### Scenario: Scored entity shows a labelled score
 
-- **WHEN** the badge receives a non-negative score
-- **THEN** it renders the score rounded to a whole percent, the grade letter matching the shared grade scale, and a rail whose marker sits at the score's proportional position, under a `grade-{s..d}` class
+- **WHEN** the badge receives a score of 58
+- **THEN** it reads `Gear`, `B`, and `58` in that order, with no percent sign, under a `grade-b` class
 
-#### Scenario: Marker position tracks the score
+#### Scenario: No progress bar
 
-- **WHEN** the badge receives score `s` in 0–100
-- **THEN** the rail marker's horizontal offset is `s%` of the rail width (0 at the far left, 100 at the far right)
+- **WHEN** the badge renders any score
+- **THEN** it contains no rail or marker
 
 #### Scenario: Insufficient data renders nothing
 
 - **WHEN** the badge receives a negative score
 - **THEN** it renders nothing
 
-### Requirement: Unified grade-color token ramp
+### Requirement: One grade-color token ramp
 
-The system SHALL define one game-agnostic grade-color token ramp (`--color-score-grade-{s..d}`) used by the shared badge for all games. Per-game score-color tokens SHALL NOT be defined. The badge's percentage readout SHALL be coloured by `--color-score-grade-{grade}`; the rail's background SHALL be the canonical Temper ramp gradient token rather than a grade-specific fill; the marker SHALL be a neutral text-colour tick, not a grade-coloured one.
+The system SHALL define one game-agnostic grade-color token ramp (`--color-score-grade-{s..d}`) used by the shared badge for all games. Per-game score-color tokens SHALL NOT be defined. The badge's score number SHALL be coloured by `--color-score-grade-{grade}`.
 
 #### Scenario: Readout colours from the shared ramp
 
 - **WHEN** the badge renders any grade
-- **THEN** the percentage colour derives from `--color-score-grade-{grade}` with no per-game score token
-
-#### Scenario: Rail uses the canonical ramp gradient
-
-- **WHEN** the badge's rail renders
-- **THEN** its background is the shared Temper ramp gradient token, identical for every grade
+- **THEN** the score number's colour derives from `--color-score-grade-{grade}` with no per-game score token
 
 #### Scenario: Single badge class system
 

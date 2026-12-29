@@ -264,7 +264,7 @@ describe('useRosterView', () => {
         sortModes: [
           { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
           { key: 'LEVEL', label: 'Lv', described: 'by Level' },
-          { key: 'SCORE', label: '★', described: 'by Score' },
+          { key: 'SCORE', label: 'Gear', described: 'by Gear Score' },
         ],
         searchPlaceholder: 'Search...',
         addTitle: 'Add',
@@ -285,7 +285,7 @@ describe('useRosterView', () => {
     expect(filterRoster).toHaveBeenLastCalledWith('', 'LEVEL', undefined, expect.any(Array));
 
     act(() => threeModes.result.current.sort.onToggle());
-    expect(threeModes.result.current.sort.label).toBe('★');
+    expect(threeModes.result.current.sort.label).toBe('Gear');
     expect(threeModes.result.current.sort.active).toBe(false);
     expect(filterRoster).toHaveBeenLastCalledWith('', 'SCORE', undefined, expect.any(Array));
 

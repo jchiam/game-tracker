@@ -113,7 +113,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     cardView,
   } = useRosterView({
     sortModes: [
-      { key: 'SCORE', label: '★', described: 'by Build Score' },
+      { key: 'SCORE', label: 'Gear', described: 'by Gear Score' },
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],

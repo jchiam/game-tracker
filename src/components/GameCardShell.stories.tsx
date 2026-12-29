@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn, userEvent, within } from 'storybook/test';
-import { CompletionReadout } from './CompletionReadout';
+import { BuildReadout } from './BuildReadout';
 import { GameCardShell } from './GameCardShell';
 import { GameBadge } from './GameBadge';
 import { ProgressSection } from './ProgressSection';
-import { ScoreBadge } from './ScoreBadge';
 import { StatChip } from './StatChip';
 
 const meta = {
@@ -135,8 +134,8 @@ export const WithHeaderExtra: Story = {
 };
 
 /**
- * The fullest header at phone width: the longest path badge, completion with
- * its "No target" marker, and the score badge must not overlap.
+ * The fullest header at phone width: the longest path badge and a build readout
+ * whose missing-target marker wraps must not overlap.
  */
 export const CompletionAndScore: Story = {
   args: {
@@ -148,10 +147,10 @@ export const CompletionAndScore: Story = {
       </>
     ),
     headerExtra: (
-      <>
-        <CompletionReadout completion={{ percent: 100, missingTargets: ['Light Cone'] }} />
-        <ScoreBadge score={100} />
-      </>
+      <BuildReadout
+        completion={{ percent: 100, missingTargets: ['Memory Fragment'], noTargetSet: false }}
+        score={100}
+      />
     ),
     temperScore: 100,
   },

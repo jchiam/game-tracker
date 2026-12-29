@@ -1,0 +1,43 @@
+/* Roster-card header panel: completion above the gear score, one named row
+   each. The glass backing keeps both legible over card art. */
+.build-readout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--border-radius-sm);
+  background: rgba(0, 0, 0, 0.45);
+  font-size: var(--typography-font-size-xs);
+  white-space: nowrap;
+}
+
+.build-readout-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.build-readout-label {
+  color: var(--color-text-secondary);
+}
+
+.build-readout-value {
+  font-family: var(--typography-font-family-data);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--typography-font-weight-bold);
+}
+
+.build-readout-marker {
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/* Takes the width of the rows above and wraps, so a long target name never
+   widens the panel into the badge column. */
+.build-readout-missing {
+  width: 0;
+  min-width: 100%;
+  line-height: 1.2;
+  white-space: normal;
+}

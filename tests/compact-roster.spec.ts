@@ -17,9 +17,9 @@ const FACE = `data:image/svg+xml,${encodeURIComponent(
 
 const tile = (name: string) => `
   <button type="button" class="roster-tile has-temper-edge" style="--temper: #4ab" aria-label="${name}">
-    <span class="roster-tile-portrait"><img src="${FACE}" alt=""><span class="roster-tile-grade grade-b">B</span></span>
+    <span class="roster-tile-portrait"><img src="${FACE}" alt=""><span class="roster-tile-grade grade-b"><span class="roster-tile-grade-label">Gear</span> B</span></span>
     <span class="roster-tile-name">${name}</span>
-    <span class="roster-tile-level">Lv80</span>
+    <span class="roster-tile-meta"><span class="roster-tile-level">Lv80</span><span>74%</span></span>
     <span class="roster-tile-ladder"><span class="roster-tile-ladder-text">Inner Mindscape</span></span>
   </button>`;
 
@@ -72,6 +72,30 @@ test('a long ladder label truncates inside its tile', async ({ page }) => {
     .first()
     .evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('the gear grade is fully visible on the narrowest tile', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: PHONE.height });
+  await mountTiles(page, true);
+  const fit = await page
+    .locator('.roster-tile')
+    .first()
+    .evaluate((el: HTMLElement) => {
+      el.style.width = '85px';
+      const grade = el.querySelector<HTMLElement>('.roster-tile-grade')!;
+      const portrait = el.querySelector('.roster-tile-portrait')!.getBoundingClientRect();
+      const box = grade.getBoundingClientRect();
+      return {
+        left: box.left - portrait.left,
+        right: portrait.right - box.right,
+        oneLine: grade.getClientRects().length === 1 && box.height < 24,
+        text: grade.innerText,
+      };
+    });
+  expect(fit.left).toBeGreaterThanOrEqual(0);
+  expect(fit.right).toBeGreaterThanOrEqual(0);
+  expect(fit.oneLine).toBe(true);
+  expect(fit.text).toBe('Gear B');
 });
 
 test('without the compact class the grid keeps its card columns', async ({ page }) => {

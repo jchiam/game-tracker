@@ -9,14 +9,13 @@ import type { ZzzTrackedAgent } from '@/types';
 import { GameBadge } from '@/components/GameBadge';
 import { GameCardShell } from '@/components/GameCardShell';
 import { PreferenceChainReadout } from '@/components/PreferenceChainReadout';
-import { ScoreBadge } from '@/components/ScoreBadge';
 import { getZzzAgentMugshotUrl, getZzzDiscSuitIconUrl, getZzzWEngineIconUrl } from '@/lib/imagekit';
 import { LevelSlider } from '@/components/LevelSlider';
 import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
-import { CompletionReadout } from '@/components/CompletionReadout';
+import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { ZZZ_COMPLETION_PARTS } from '@/pages/zenless-zone-zero/completionWeights';
 import { decorativeGateIcon, namedGateIcon } from '@/lib/gateItems';
@@ -232,10 +231,7 @@ export function AgentCard({
         </>
       }
       headerExtra={
-        <>
-          <CompletionReadout completion={calculateCompletion(agent, ZZZ_COMPLETION_PARTS)} />
-          <ScoreBadge score={score} />
-        </>
+        <BuildReadout completion={calculateCompletion(agent, ZZZ_COMPLETION_PARTS)} score={score} />
       }
       temperScore={score}
       summaryLine={[

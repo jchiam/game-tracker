@@ -465,47 +465,54 @@ ErrorState is the page-level error surface (`.error-state`, `controls.css`): sol
 
 ---
 
-### ScoreBadge (shared across games)
+### BuildReadout (shared across games)
 
-`src/components/ScoreBadge.tsx` | `ScoreBadge.css`
+`src/components/BuildReadout.tsx` | `BuildReadout.css`
 
-The roster-card equipment-match score badge for every game (HSR relics, N2E cartridges,
-P5X revelations). Takes a numeric score; renders a flat graded pill showing the rounded
-percentage, or **nothing** when the score is a negative sentinel (insufficient data — no
-preferences or no equipment). Grade + colour come from the shared `getScoreGrade` scale
-(S ≥ 90, A ≥ 70, B ≥ 50, C ≥ 30, else D) and the game-agnostic `--color-score-grade-*` ramp
-via `color-mix` (fill 15% / border 50%). Replaces the former per-game badges
-(`.score-badge.tier-*`, `.cartridge-score-badge`).
-
-```html
-<div class="score-badge grade-a"><span>82%</span></div>
-```
-
-**Tokens used:** `--color-score-grade-{s,a,b,c,d}`, `--typography-font-size-xs`, `--typography-font-weight-bold`, `--spacing-1`, `--spacing-3`, `--border-radius-sm`
-
----
-
-### CompletionReadout (shared across games)
-
-`src/components/CompletionReadout.tsx` | `CompletionReadout.css`
-
-The roster-card completion percentage for every roster-modality game, stacked above the
-`ScoreBadge` where a game has one (`.game-card-header-extra` in `card.css`). Takes the result of
-`calculateCompletion`; shows a "Complete" label and the percentage rounded down, coloured inline by
-`getProgressStyle`, and never a letter grade. While a target is unset it adds a "No target" marker
-(`.completion-readout-no-target`) that names the missing targets in its tooltip and accessible text.
+The roster-card header panel for every roster-modality game, passed as `headerExtra`. Takes the
+result of `calculateCompletion` and, in games that score gear, the gear score. The first row is
+`Complete` and the percentage rounded down, coloured inline by `getProgressStyle`, never with a
+letter grade. The `ScoreBadge` row follows. While a target is unset, a marker names it
+(`No relic target`) and wraps within the panel's width; when no target is set and gear cannot be
+scored, the marker reads `Gear` `No target` in the badge's place. It is the only percentage in the
+header.
 
 ```html
-<div class="completion-readout">
-  <span class="completion-readout-main">
-    <span class="completion-readout-label">Complete</span>
-    <span class="completion-readout-value">92%</span>
-  </span>
-  <span class="completion-readout-no-target" role="note">No target</span>
+<div class="build-readout">
+  <div class="build-readout-row build-readout-completion">
+    <span class="build-readout-label">Complete</span>
+    <span class="build-readout-value">70%</span>
+  </div>
+  <!-- ScoreBadge -->
+  <div class="build-readout-marker build-readout-missing" role="note">No Light Cone target</div>
 </div>
 ```
 
 **Tokens used:** `--color-text-secondary`, `--typography-font-family-data`, `--typography-font-size-xs`, `--typography-font-weight-bold`, `--spacing-1`, `--spacing-2`, `--border-radius-sm`
+
+---
+
+### ScoreBadge (shared across games)
+
+`src/components/ScoreBadge.tsx` | `ScoreBadge.css`
+
+The gear score row for every game that scores gear (HSR, ZZZ, CZN, N2E, P5X), rendered inside
+`BuildReadout`. Takes a numeric score; renders the label `Gear`, the grade letter, and the rounded
+number without a percent sign, or **nothing** when the score is a negative sentinel (insufficient
+data). The grade comes from the shared `getScoreGrade` scale (S ≥ 90, A ≥ 70, B ≥ 50, C ≥ 30, else D)
+and the number's colour from the game-agnostic `--color-score-grade-*` ramp.
+
+```html
+<div class="score-badge grade-a">
+  <span class="score-badge-label">Gear</span>
+  <span class="score-badge-readout">
+    <span class="score-badge-grade">A</span>
+    <span class="score-badge-value">82</span>
+  </span>
+</div>
+```
+
+**Tokens used:** `--color-score-grade-{s,a,b,c,d}`, `--color-text-primary`, `--color-text-secondary`, `--typography-font-family-data`, `--typography-font-family-display`, `--typography-font-size-xs`, `--typography-font-weight-bold`, `--spacing-2`
 
 ---
 
@@ -625,12 +632,12 @@ collapsed static summary and edit mode (toggled by ✎).
 **Header (`.game-card-header`):** canonical image + overlay + controls. Game-unique
 badges in `.game-card-badges`:
 
-| Class                | Description                                          |
-| -------------------- | ---------------------------------------------------- |
-| `.element-badge`     | Element type pill (`element-fire`, `element-ice`, …) |
-| `.path-badge`        | Path type pill (`path-the-hunt`, `path-harmony`, …)  |
-| `.score-badge`       | Build score badge (`tier-s` / `tier-a` / `tier-b`)   |
-| `.hsr-overlay-right` | Groups score badge + edit toggle (HSR-local)         |
+| Class                | Description                                             |
+| -------------------- | ------------------------------------------------------- |
+| `.element-badge`     | Element type pill (`element-fire`, `element-ice`, …)    |
+| `.path-badge`        | Path type pill (`path-the-hunt`, `path-harmony`, …)     |
+| `.build-readout`     | Completion and gear score panel (shared `BuildReadout`) |
+| `.hsr-overlay-right` | Groups the panel + edit toggle (HSR-local)              |
 
 **Collapsed summary (`.game-card-static-summary`):**
 
@@ -665,7 +672,7 @@ badges in `.game-card-badges`:
           <span class="game-badge path-badge path-the-hunt">The Hunt</span>
         </div>
         <div class="hsr-overlay-right">
-          <span class="score-badge tier-s"><span>S</span></span>
+          <div class="build-readout">…</div>
           <button class="edit-toggle-btn">✎</button>
         </div>
       </div>

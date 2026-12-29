@@ -1,56 +1,34 @@
-/* Shared roster-card score badge — a miniature Temper-rail readout for every game.
-   The percentage colour comes from the game-agnostic --color-score-grade-* ramp; the
-   rail is the canonical ramp gradient, identical for every grade — the marker position,
-   not the hue, encodes the score. Neutral glass backing keeps it legible over card art. */
+/* Shared gear score row for every game: label, grade letter, and number, on the
+   glass backing of the panel around it (BuildReadout). The number's colour comes
+   from the game-agnostic --color-score-grade-* ramp. */
 .score-badge {
-  display: inline-flex;
-  flex-direction: column;
-  gap: var(--spacing-1);
-  padding: var(--spacing-1) var(--spacing-2);
-  border-radius: var(--border-radius-sm);
-  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  font-size: var(--typography-font-size-xs);
   white-space: nowrap;
+}
+
+.score-badge-label {
+  color: var(--color-text-secondary);
 }
 
 .score-badge-readout {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--spacing-2);
+}
+
+.score-badge-grade {
+  font-family: var(--typography-font-family-display);
+  color: var(--color-text-primary);
 }
 
 .score-badge-value {
   font-family: var(--typography-font-family-data);
   font-variant-numeric: tabular-nums;
-  font-size: var(--typography-font-size-xs);
   font-weight: var(--typography-font-weight-bold);
-}
-
-.score-badge-grade {
-  font-family: var(--typography-font-family-display);
-  font-size: var(--typography-font-size-xs);
-  letter-spacing: 0.15em;
-  color: var(--color-text-secondary);
-}
-
-.score-badge-rail {
-  position: relative;
-  width: 64px;
-  height: 3px;
-  border-radius: var(--border-radius-full);
-  background: var(--gradient-temper-ramp);
-}
-
-.score-badge-rail::after {
-  content: '';
-  position: absolute;
-  top: -2.5px;
-  left: var(--score-pos, 0%);
-  width: 2px;
-  height: 8px;
-  border-radius: 1px;
-  background: var(--color-text-primary);
-  transform: translateX(-50%);
 }
 
 .score-badge.grade-s .score-badge-value {

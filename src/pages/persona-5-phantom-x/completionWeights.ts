@@ -43,7 +43,7 @@ export const P5X_COMPLETION_PARTS: CompletionPart<P5xTrackedThief>[] = [
     weight: 25,
     value: (t) => gearProgress(calculateRevelationScore(t)),
     target: {
-      name: 'Revelations',
+      name: 'Revelation',
       isSet: (t) => hasRevelationPreferences(t.revelationPreferences),
     },
   },

@@ -279,7 +279,7 @@ describe('ZzzPage', () => {
     expect(screen.getByRole('heading', { name: /zenless zone zero/i })).toBeInTheDocument();
   });
 
-  it('sort button cycles AZ → Lv → ★ (Build Score)', () => {
+  it('sort button cycles AZ → Lv → Gear', () => {
     const session = createMockSession();
     const agents = [makeAgent('1191', 'Ellen')];
     vi.mocked(useAgents).mockReturnValue({
@@ -293,7 +293,7 @@ describe('ZzzPage', () => {
     fireEvent.click(sortBtn);
     expect(screen.getByTitle(/sorted by level/i)).toHaveTextContent('Lv');
     fireEvent.click(screen.getByTitle(/sorted by level/i));
-    expect(screen.getByTitle(/sorted by build score/i)).toHaveTextContent('★');
+    expect(screen.getByTitle(/sorted by gear score/i)).toHaveTextContent('Gear');
   });
 
   it('passes the disc scorer to getFilteredRoster', () => {

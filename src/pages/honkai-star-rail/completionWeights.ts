@@ -24,6 +24,6 @@ export const HSR_COMPLETION_PARTS: CompletionPart<HsrTrackedCharacter>[] = [
     id: 'relicScore',
     weight: 37.5,
     value: (c) => gearProgress(calculateRelicScore(c)),
-    target: { name: 'relics', isSet: (c) => hasRelicPreferences(c.buildPreferences) },
+    target: { name: 'relic', isSet: (c) => hasRelicPreferences(c.buildPreferences) },
   },
 ];
