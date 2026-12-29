@@ -1,6 +1,6 @@
 import type { N2ETrackedCharacter } from '../types';
 import { CARTRIDGE_SUB_STATS } from '../data/neverness-to-everness/cartridge-stats';
-import { achievableSubSum, createEquipmentScore, makeStatMatcher, type StatShape } from './scoring';
+import { defineGear, makeStatMatcher, type StatShape } from './scoring';
 
 const RARITY_ORDER: Record<string, number> = { B: 0, A: 1, S: 2 };
 const RARITY_PENALTIES = [1.0, 0.6, 0.3]; // index = rarity delta (0, 1, 2)
@@ -38,8 +38,8 @@ const N2E_STAT_SHAPES: Record<string, StatShape> = {
   'CRIT DMG': { base: 'crit-mult', isPercent: true },
 };
 
-const { getStatMatchScore, bestMatch } = makeStatMatcher(N2E_STAT_SHAPES);
-export { getStatMatchScore };
+const matcher = makeStatMatcher(N2E_STAT_SHAPES);
+export const { getStatMatchScore } = matcher;
 
 /**
  * Whether any cartridge Target Build preference is set. Shared by the scorer's
@@ -51,37 +51,44 @@ export function hasCartridgePreferences(
   return Boolean(p && (p.cartridgeId != null || p.mainStats.length > 0 || p.subStats.length > 0));
 }
 
-export const calculateCartridgeScore = createEquipmentScore<N2ETrackedCharacter>({
-  hasPreferences: (c) => hasCartridgePreferences(c.cartridgePreferences),
-  hasEquipment: (c) =>
-    c.cartridgeId != null || c.cartridgeMainStat != null || c.cartridgeSubStats.length > 0,
-  setTerm: (c) => {
-    const p = c.cartridgePreferences;
-    return p?.cartridgeId && c.cartridgeId
-      ? getCartridgeIdMatchScore(p.cartridgeId, c.cartridgeId)
-      : 0;
-  },
-  // N2E is a single-cartridge game: one pseudo-slot.
+// N2E is a single-cartridge game: one pseudo-slot.
+const cartridgeGear = defineGear<N2ETrackedCharacter, 'cartridge'>({
+  matcher,
+  subPool: CARTRIDGE_SUB_STATS,
+  // N2E main and sub roll independently — the main stat stays in the achievable sub pool.
+  mainCanRepeatAsSub: true,
+  hasTarget: (c) => hasCartridgePreferences(c.cartridgePreferences),
   slots: (c) => {
     const occupied =
       c.cartridgeId != null || c.cartridgeMainStat != null || c.cartridgeSubStats.length > 0;
-    if (!occupied) return [null];
-
-    const p = c.cartridgePreferences;
-    let mainMatch: number;
-    if (p.mainStats.length === 0)
-      mainMatch = 1.0; // don't-care: no preference expressed
-    else mainMatch = c.cartridgeMainStat ? bestMatch(p.mainStats, c.cartridgeMainStat) : 0;
-
-    const subMatches =
-      p.subStats.length > 0 && c.cartridgeSubStats.length > 0
-        ? c.cartridgeSubStats.map((s) => bestMatch(p.subStats, s))
-        : [];
-    // N2E main and sub roll independently — the main stat stays in the achievable sub pool.
-    const subAchievable = achievableSubSum(bestMatch, CARTRIDGE_SUB_STATS, [], p.subStats);
-
-    return [{ mainMatch, subMatches, subAchievable }];
+    return [
+      {
+        id: 'cartridge',
+        piece: occupied
+          ? {
+              setId: c.cartridgeId,
+              mains: c.cartridgeMainStat ? [c.cartridgeMainStat] : [],
+              subStats: c.cartridgeSubStats,
+            }
+          : null,
+        mainChain: c.cartridgePreferences.mainStats,
+      },
+    ];
   },
+  subChain: (c) => c.cartridgePreferences.subStats,
+  setTerm: (c) => {
+    const p = c.cartridgePreferences;
+    return p.cartridgeId && c.cartridgeId
+      ? getCartridgeIdMatchScore(p.cartridgeId, c.cartridgeId)
+      : 0;
+  },
+  setPlaces: ({ cartridgePreferences: { cartridgeId } }) =>
+    cartridgeId ? [{ setId: cartridgeId, count: 1, value: 1 }] : [],
+  setMatch: getCartridgeIdMatchScore,
 });
+
+export const calculateCartridgeScore = cartridgeGear.calculateScore;
+/** Rating of the cartridge against the Target Build (one entry), or `null` without one. */
+export const rateCartridge = cartridgeGear.ratePieces;
 
 export { getScoreGrade } from './scoring';

@@ -524,6 +524,37 @@ height, and it starts every edit collapsed.
 
 ---
 
+### GearStrip and GearSlotSummary (scoring games)
+
+`src/components/GearStrip.tsx`, `src/components/GearSlotSummary.tsx` | `GearRating.css`
+
+Piece ratings in the equipment editors. `GearStrip` is passed as `equipHeader`, so it stays above the
+scrolling slots: one button per slot with its grade or `Empty`, and `Farm 1st` / `Farm 2nd` on the two
+slots to farm first. A button scrolls to the slot card with the same `data-slot` and focuses its header.
+`groups` splits the slots under labels. With `ratings={null}` it asks for a target instead.
+`GearSlotSummary` replaces a bare `.equip-slot-header`: slot name, grade, farm mark, and one line per
+judged criterion. Without a `rating` it renders only the name. States and grades carry text for screen
+readers.
+
+```html
+<div class="gear-slot-summary">
+  <div class="equip-slot-header" tabindex="-1">
+    Body <span class="gear-farm-mark">Farm first</span>
+    <span class="gear-grade grade-c" role="img" aria-label="Grade C">C</span>
+  </div>
+  <ul class="gear-lines" aria-label="Body match">
+    <li class="gear-line is-wrong">
+      <span class="gear-line-state" role="img" aria-label="Wrong">✗</span>
+      <span class="gear-line-name">Set</span> <span>want Musketeer of Wild Wheat</span>
+    </li>
+  </ul>
+</div>
+```
+
+**Tokens used:** `--color-score-grade-*`, `--color-brand-primary`, `--color-input-surface`, `--color-ui-border`, `--color-text-primary`, `--color-text-secondary`, `--typography-font-family-data`, `--typography-font-size-xs`, `--typography-font-size-sm`, `--typography-font-size-lg`, `--spacing-1`, `--spacing-2`, `--spacing-sm`, `--spacing-md`, `--border-radius-sm`
+
+---
+
 ### ScoreBadge (shared across games)
 
 `src/components/ScoreBadge.tsx` | `ScoreBadge.css`

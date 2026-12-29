@@ -464,3 +464,44 @@ describe('CartridgeEditorModal', () => {
     expect(onSaveCartridge).toHaveBeenCalledWith({ cartridgeMainStat: 'CRIT Rate' });
   });
 });
+
+describe('CartridgeEditorModal gear rating', () => {
+  const base = firstCartridge.id.replace(/_orange$/, '');
+  const rated = (cartridgeId: string) =>
+    makeChar({
+      cartridgeId,
+      cartridgeMainStat: 'CRIT Rate',
+      cartridgePreferences: {
+        cartridgeId: firstCartridge.id,
+        mainStats: [{ stat: 'CRIT Rate', operator: null, orderIndex: 0 }],
+        subStats: [],
+      },
+    });
+
+  it('grades a full match S, without a strip or farm mark', () => {
+    const { container } = render(
+      <CartridgeEditorModal character={rated(firstCartridge.id)} {...defaultProps} />,
+    );
+    expect(screen.getByRole('img', { name: 'Grade S' })).toBeInTheDocument();
+    expect(container.querySelector('.gear-strip, .gear-farm-mark')).toBeNull();
+  });
+
+  it('marks a lower rarity as partly right and names the wanted one', () => {
+    render(<CartridgeEditorModal character={rated(`${base}_purple`)} {...defaultProps} />);
+    expect(screen.getByRole('list', { name: 'Cartridge match' })).toHaveTextContent(
+      `Set want ${firstCartridge.name} (S)`,
+    );
+    expect(screen.getByRole('img', { name: 'Partly right' })).toBeInTheDocument();
+  });
+
+  it('asks for a target without one', () => {
+    render(
+      <CartridgeEditorModal
+        character={makeChar({ cartridgeId: firstCartridge.id })}
+        {...defaultProps}
+      />,
+    );
+    expect(screen.getByText(/No target set/)).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Grade/ })).not.toBeInTheDocument();
+  });
+});

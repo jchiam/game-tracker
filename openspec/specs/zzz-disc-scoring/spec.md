@@ -8,7 +8,7 @@ Disc equipment-match scoring for Zenless Zone Zero agents: a 0–100 score compu
 
 ### Requirement: Disc equipment-match score
 
-The system SHALL compute a 0–100 disc equipment-match score per tracked agent via a config adapter (`src/utils/discScoring.ts`) over the shared `createEquipmentScore` factory, weighting set match 0.35, main-stat match 0.30, and substat match 0.35. The score SHALL return the `-1` sentinel when the agent has no build preferences set or no discs equipped, which hides the score badge.
+The system SHALL compute a 0–100 disc equipment-match score per tracked agent from a gear config (`src/utils/discScoring.ts`) passed to the shared `defineGear`, weighting set match 0.35, main-stat match 0.30, and substat match 0.35. The score SHALL return the `-1` sentinel when the agent has no build preferences set or no discs equipped, which hides the score badge.
 
 #### Scenario: No preferences
 

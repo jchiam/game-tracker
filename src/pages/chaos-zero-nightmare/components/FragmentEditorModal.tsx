@@ -14,9 +14,12 @@ import {
   type CznVariableMainSlot,
 } from '@/data/chaos-zero-nightmare/fragments';
 import { EquipmentEditorShell } from '@/components/EquipmentEditorShell';
+import { rateFragments } from '@/utils/fragmentScoring';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { BuildComments } from '@/components/BuildComments';
 import { FormGroup } from '@/components/FormGroup';
+import { GearSlotSummary } from '@/components/GearSlotSummary';
+import { GearStrip } from '@/components/GearStrip';
 import { PreferenceChain } from '@/components/PreferenceChain';
 import { Select } from '@/components/Select';
 import { SubStatList } from '@/components/SubStatList';
@@ -67,6 +70,8 @@ const isFixedSlot = (slot: CznFragmentSlot): slot is CznFixedMainSlot => slot <=
 const slotLabel = (slot: CznFragmentSlot) =>
   `${CZN_FRAGMENT_SLOT_NUMERALS[slot]} · ${CZN_FRAGMENT_SLOT_NAMES[slot]}`;
 
+const setLabel = (id: string) => ALL_CZN_FRAGMENT_SETS.find((set) => set.id === id)?.name ?? id;
+
 interface FragmentEditorModalProps {
   combatant: CznTrackedCombatant;
   anchorSlot?: CznFragmentSlot;
@@ -91,6 +96,13 @@ export function FragmentEditorModal({
       className="fragment-editor"
       bodyClassName="fragment-editor-body"
       onClose={onClose}
+      equipHeader={
+        <GearStrip
+          ratings={rateFragments(combatant)}
+          slotLabel={slotLabel}
+          shortLabel={(slot) => CZN_FRAGMENT_SLOT_NUMERALS[slot]}
+        />
+      }
       equipContent={
         <EquipTab
           combatant={combatant}
@@ -118,6 +130,7 @@ function EquipTab({
   onRemoveFragment: (slot: CznFragmentSlot) => void;
 }) {
   const anchorRef = useScrollAnchor<HTMLDivElement>();
+  const ratings = rateFragments(combatant);
 
   const validateAndSave = (slot: CznFragmentSlot, updates: Partial<CznEquippedFragment>) => {
     const piece = { ...(combatant.fragments[slot] || emptyPiece), ...updates };
@@ -156,7 +169,11 @@ function EquipTab({
             className="equip-slot-card"
             data-slot={slot}
           >
-            <div className="equip-slot-header">{slotLabel(slot)}</div>
+            <GearSlotSummary
+              label={slotLabel(slot)}
+              rating={ratings?.find((r) => r.slot === slot)}
+              setLabel={setLabel}
+            />
             <FormGroup label="Set">
               <Select
                 name={`fragment-${slot}-set`}

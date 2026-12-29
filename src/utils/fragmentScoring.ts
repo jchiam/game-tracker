@@ -1,17 +1,18 @@
 import type { CznFragmentBuildPreferences, CznTrackedCombatant } from '../types';
 import { ALL_CZN_FRAGMENT_SETS } from '@/data/chaos-zero-nightmare/fragment_sets';
 import {
+  CZN_FRAGMENT_FIXED_MAINS,
   CZN_FRAGMENT_SLOTS,
   CZN_FRAGMENT_SUB_STATS,
   CZN_VARIABLE_MAIN_SLOTS,
-  type CznVariableMainSlot,
+  type CznFragmentSlot,
 } from '../data/chaos-zero-nightmare/fragments';
-import { achievableSubSum, createEquipmentScore, makeStatMatcher, type StatShape } from './scoring';
+import { defineGear, makeStatMatcher, type StatShape } from './scoring';
 
 // Within the set term each targeted set is worth its share of the six slots.
 const TOTAL_SLOTS = CZN_FRAGMENT_SLOTS.length;
 
-const FIXED_MAIN_SLOTS = [1, 2, 3] as const;
+const piecesOf = (setId: string) => ALL_CZN_FRAGMENT_SETS.find((s) => s.id === setId)?.pieces;
 
 // CZN stat vocabulary (display strings from fragments.ts) → normalized shape.
 // Only the partial-match participants are mapped; everything else (element
@@ -28,8 +29,8 @@ const CZN_STAT_SHAPES: Record<string, StatShape> = {
   'Critical Damage%': { base: 'crit-mult', isPercent: false },
 };
 
-const { getStatMatchScore, bestMatch } = makeStatMatcher(CZN_STAT_SHAPES);
-export { getStatMatchScore };
+const matcher = makeStatMatcher(CZN_STAT_SHAPES);
+export const { getStatMatchScore } = matcher;
 
 /**
  * Graded target-set composition: Σ min(count_i, pieces_i) / 6 over the
@@ -50,7 +51,7 @@ function setTerm(combatant: CznTrackedCombatant): number {
 
   let matched = 0;
   for (const setId of combatant.fragmentPreferences.targetSetIds) {
-    const pieces = ALL_CZN_FRAGMENT_SETS.find((s) => s.id === setId)?.pieces;
+    const pieces = piecesOf(setId);
     if (!pieces) continue;
     matched += Math.min(countFor(setId), pieces);
   }
@@ -79,40 +80,36 @@ export function hasFragmentPreferences(prefs: CznFragmentBuildPreferences): bool
  *   sub  0.35 — per-slot sub match normalized by the achievable sum (best legal piece,
  *               main-excluded pool, top 4), averaged over all six slots
  */
-export const calculateFragmentScore = createEquipmentScore<CznTrackedCombatant>({
-  hasPreferences: (combatant) => hasFragmentPreferences(combatant.fragmentPreferences),
-  hasEquipment: (combatant) => CZN_FRAGMENT_SLOTS.some((s) => combatant.fragments[s] != null),
+const fragmentGear = defineGear<CznTrackedCombatant, CznFragmentSlot>({
+  matcher,
+  subPool: CZN_FRAGMENT_SUB_STATS,
+  hasTarget: (combatant) => hasFragmentPreferences(combatant.fragmentPreferences),
+  slots: (combatant) =>
+    CZN_FRAGMENT_SLOTS.map((slot) => {
+      const fragment = combatant.fragments[slot];
+      return {
+        id: slot,
+        piece: fragment && {
+          setId: fragment.setId,
+          mains: fragment.mainStat ? [fragment.mainStat] : [],
+          subStats: fragment.subStats,
+        },
+        ...(slot === 1 || slot === 2 || slot === 3
+          ? { mainChain: null, fixedMains: [CZN_FRAGMENT_FIXED_MAINS[slot]] }
+          : { mainChain: combatant.fragmentPreferences.mainStats[slot] }),
+      };
+    }),
+  subChain: (combatant) => combatant.fragmentPreferences.subStats,
   setTerm,
-  slots: (combatant) => {
-    const bp = combatant.fragmentPreferences;
-    return CZN_FRAGMENT_SLOTS.map((slot) => {
-      const piece = combatant.fragments[slot];
-      if (!piece) return null;
-
-      let mainMatch: number;
-      if ((FIXED_MAIN_SLOTS as readonly number[]).includes(slot)) {
-        mainMatch = 1.0; // fixed mains always match
-      } else {
-        const chain = bp.mainStats[slot as CznVariableMainSlot];
-        if (chain.length === 0)
-          mainMatch = 1.0; // don't-care: no preference expressed
-        else mainMatch = piece.mainStat ? bestMatch(chain, piece.mainStat) : 0;
-      }
-
-      const subMatches =
-        bp.subStats.length > 0 && piece.subStats.length > 0
-          ? piece.subStats.map((s) => bestMatch(bp.subStats, s))
-          : [];
-      const subAchievable = achievableSubSum(
-        bestMatch,
-        CZN_FRAGMENT_SUB_STATS,
-        piece.mainStat ? [piece.mainStat] : [],
-        bp.subStats,
-      );
-
-      return { mainMatch, subMatches, subAchievable };
-    });
-  },
+  setPlaces: (combatant) =>
+    combatant.fragmentPreferences.targetSetIds.flatMap((setId) => {
+      const count = piecesOf(setId);
+      return count ? [{ setId, count, value: 1 / TOTAL_SLOTS }] : [];
+    }),
 });
+
+export const calculateFragmentScore = fragmentGear.calculateScore;
+/** Rating of each Memory Fragment against the Target Build, or `null` without one. */
+export const rateFragments = fragmentGear.ratePieces;
 
 export { getScoreGrade } from './scoring';

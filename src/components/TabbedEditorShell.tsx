@@ -5,6 +5,8 @@ export interface EditorTab {
   id: string;
   label: string;
   content: ReactNode;
+  /** Rendered between the tab bar and the scrolling body while this tab is active. */
+  header?: ReactNode;
   /** Rendered before the Done action while this tab is active. */
   footerExtra?: ReactNode;
   /** A disabled tab renders its button disabled and never becomes active. */
@@ -85,6 +87,8 @@ export function TabbedEditorShell({
           </button>
         ))}
       </div>
+
+      {active.header}
 
       {/* The tab bar must stay outside the scroll region, so the shell keeps its
           own body div (reusing the canonical .modal-body rule) instead of the

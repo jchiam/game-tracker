@@ -1,5 +1,5 @@
 import type { HsrTrackedCharacter } from '../types';
-import { achievableSubSum, createEquipmentScore, makeStatMatcher, type StatShape } from './scoring';
+import { defineGear, makeStatMatcher, type StatShape } from './scoring';
 
 // Within the set term: a 4-piece relic (cavern) set vs a 2-piece planar set.
 const RELIC_SUBWEIGHT = 0.67;
@@ -7,9 +7,9 @@ const PLANAR_SUBWEIGHT = 0.33;
 
 type Slot = keyof HsrTrackedCharacter['relics'];
 const ALL_SLOTS: Slot[] = ['head', 'hands', 'body', 'feet', 'sphere', 'rope'];
-const FIXED_MAIN_SLOTS: Slot[] = ['head', 'hands'];
-const RELIC_SET_SLOTS: Slot[] = ['head', 'hands', 'body', 'feet'];
-const PLANAR_SET_SLOTS: Slot[] = ['sphere', 'rope'];
+const FIXED_MAINS = { head: ['HP'], hands: ['ATK'] };
+export const RELIC_SET_SLOTS: Slot[] = ['head', 'hands', 'body', 'feet'];
+export const PLANAR_SET_SLOTS: Slot[] = ['sphere', 'rope'];
 const VARIABLE_MAIN_SLOTS = ['body', 'feet', 'sphere', 'rope'] as const;
 
 // HSR stat-id vocabulary (display strings) → normalized shape. Only the
@@ -26,8 +26,8 @@ const HSR_STAT_SHAPES: Record<string, StatShape> = {
   'CRIT DMG': { base: 'crit-mult', isPercent: false },
 };
 
-const { getStatMatchScore, bestMatch } = makeStatMatcher(HSR_STAT_SHAPES);
-export { getStatMatchScore };
+const matcher = makeStatMatcher(HSR_STAT_SHAPES);
+export const { getStatMatchScore } = matcher;
 
 /** The HSR substat pool — every stat a relic substat can roll. Also feeds the editor UI. */
 export const ALL_SUB_STATS = [
@@ -83,44 +83,43 @@ export function hasRelicPreferences(bp: HsrTrackedCharacter['buildPreferences'])
  *   sub  0.35 — per-slot sub match normalized by the achievable sum (best legal item,
  *               main-excluded pool, top 4), averaged over all six slots
  */
-export const calculateRelicScore = createEquipmentScore<HsrTrackedCharacter>({
-  hasPreferences: (char) => hasRelicPreferences(char.buildPreferences),
-  hasEquipment: (char) => ALL_SLOTS.some((s) => char.relics[s] != null),
+const relicGear = defineGear<HsrTrackedCharacter, Slot>({
+  matcher,
+  subPool: ALL_SUB_STATS,
+  hasTarget: (char) => hasRelicPreferences(char.buildPreferences),
+  slots: (char) =>
+    ALL_SLOTS.map((slot) => {
+      const relic = char.relics[slot];
+      return {
+        id: slot,
+        piece: relic && {
+          setId: relic.setId,
+          mains: relic.mainStat ? [relic.mainStat] : [],
+          subStats: relic.subStats ?? [],
+        },
+        ...(slot === 'head' || slot === 'hands'
+          ? { mainChain: null, fixedMains: FIXED_MAINS[slot] }
+          : { mainChain: char.buildPreferences.mainStats[slot] }),
+      };
+    }),
+  subChain: (char) => char.buildPreferences.subStats,
   setTerm: (char) => {
     const relicMatch = familyMatch(char, RELIC_SET_SLOTS, char.buildPreferences.relicSetId, 4);
     const planarMatch = familyMatch(char, PLANAR_SET_SLOTS, char.buildPreferences.planarSetId, 2);
     return relicMatch * RELIC_SUBWEIGHT + planarMatch * PLANAR_SUBWEIGHT;
   },
-  slots: (char) => {
-    const bp = char.buildPreferences;
-    return ALL_SLOTS.map((slot) => {
-      const relic = char.relics[slot];
-      if (!relic) return null;
-
-      let mainMatch: number;
-      if (FIXED_MAIN_SLOTS.includes(slot)) {
-        mainMatch = 1.0; // fixed mains always match
-      } else {
-        const chain = bp.mainStats[slot as (typeof VARIABLE_MAIN_SLOTS)[number]];
-        if (chain.length === 0)
-          mainMatch = 1.0; // don't-care: no preference expressed
-        else mainMatch = relic.mainStat ? bestMatch(chain, relic.mainStat) : 0;
-      }
-
-      const subMatches =
-        bp.subStats.length > 0 && relic.subStats && relic.subStats.length > 0
-          ? relic.subStats.map((s) => bestMatch(bp.subStats, s))
-          : [];
-      const subAchievable = achievableSubSum(
-        bestMatch,
-        ALL_SUB_STATS,
-        relic.mainStat ? [relic.mainStat] : [],
-        bp.subStats,
-      );
-
-      return { mainMatch, subMatches, subAchievable };
-    });
-  },
+  setPlaces: ({ buildPreferences: { relicSetId, planarSetId } }) => [
+    ...(relicSetId
+      ? [{ setId: relicSetId, count: 4, value: RELIC_SUBWEIGHT / 4, slots: RELIC_SET_SLOTS }]
+      : []),
+    ...(planarSetId
+      ? [{ setId: planarSetId, count: 2, value: PLANAR_SUBWEIGHT / 2, slots: PLANAR_SET_SLOTS }]
+      : []),
+  ],
 });
+
+export const calculateRelicScore = relicGear.calculateScore;
+/** Rating of each relic against the Target Build, or `null` without one. */
+export const rateRelics = relicGear.ratePieces;
 
 export { getScoreGrade } from './scoring';

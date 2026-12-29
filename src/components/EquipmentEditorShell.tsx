@@ -8,6 +8,8 @@ interface EquipmentEditorShellProps {
   className?: string;
   /** Per-game modifier class; the shell prepends the canonical `modal-body` class. */
   bodyClassName: string;
+  /** Rendered above the scrolling body while the Equip tab is active (the `GearStrip`). */
+  equipHeader?: ReactNode;
   equipContent: ReactNode;
   preferencesContent: ReactNode;
   /** Rendered before the Done action while the Equip tab is active (e.g. N2E's Un-equip button). */
@@ -26,6 +28,7 @@ export function EquipmentEditorShell({
   equipTabLabel,
   className,
   bodyClassName,
+  equipHeader,
   equipContent,
   preferencesContent,
   equipFooterExtra,
@@ -38,7 +41,13 @@ export function EquipmentEditorShell({
       bodyClassName={bodyClassName}
       onClose={onClose}
       tabs={[
-        { id: 'equip', label: equipTabLabel, content: equipContent, footerExtra: equipFooterExtra },
+        {
+          id: 'equip',
+          label: equipTabLabel,
+          header: equipHeader,
+          content: equipContent,
+          footerExtra: equipFooterExtra,
+        },
         { id: 'preferences', label: 'Build Preferences', content: preferencesContent },
       ]}
     />

@@ -58,6 +58,25 @@ describe('EquipmentEditorShell', () => {
     expect(screen.queryByRole('button', { name: 'Un-equip' })).not.toBeInTheDocument();
   });
 
+  it('renders equipHeader above the scrolling body, on the Equip tab only', async () => {
+    const user = userEvent.setup();
+    render(
+      <EquipmentEditorShell
+        title="Relics — Test"
+        equipTabLabel="Equip Relics"
+        bodyClassName="test-editor-body"
+        equipHeader={<div>strip</div>}
+        equipContent={<div>equip body</div>}
+        preferencesContent={<div>prefs body</div>}
+        onClose={vi.fn()}
+      />,
+    );
+    const body = document.querySelector('.test-editor-body')!;
+    expect(body.previousElementSibling).toBe(screen.getByText('strip'));
+    await user.click(screen.getByRole('button', { name: 'Build Preferences' }));
+    expect(screen.queryByText('strip')).not.toBeInTheDocument();
+  });
+
   describe('scroll reset on tab switch', () => {
     // jsdom elements have no scrollTo — install a spy on the body wrapper.
     function renderWithScrollSpy() {

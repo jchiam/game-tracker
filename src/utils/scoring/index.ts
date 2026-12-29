@@ -8,3 +8,5 @@ export {
   createEquipmentScore,
   getScoreGrade,
 } from './equipmentScore';
+export type { GearConfig, MatchLine, MatchState, PieceRating, SetPlace, SubLine } from './gear';
+export { defineGear } from './gear';

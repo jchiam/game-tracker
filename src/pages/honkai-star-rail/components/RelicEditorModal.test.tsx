@@ -463,3 +463,81 @@ describe('RelicEditorModal', () => {
     expect(container.querySelector('.pref-chain-ranked')).not.toBeInTheDocument();
   });
 });
+
+describe('RelicEditorModal gear ratings', () => {
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const card = (container: HTMLElement, slot: string | number) =>
+    container.querySelector<HTMLElement>(`.equip-slot-card[data-slot="${slot}"]`)!;
+  const rated = (body: EquippedRelic) =>
+    makeChar({
+      relics: {
+        head: { setId: '101', mainStat: 'HP', subStats: ['SPD'] },
+        hands: { setId: '101', mainStat: 'ATK', subStats: ['SPD'] },
+        body,
+        feet: { setId: '101', mainStat: 'ATK%', subStats: ['SPD'] },
+        sphere: null,
+        rope: { setId: '301', mainStat: 'ATK%', subStats: ['SPD'] },
+      },
+      buildPreferences: {
+        relicSetId: '101',
+        planarSetId: '301',
+        mainStats: {
+          body: [{ stat: 'CRIT Rate', operator: null, orderIndex: 0 }],
+          feet: [],
+          sphere: [],
+          rope: [],
+        },
+        subStats: [{ stat: 'SPD', operator: null, orderIndex: 0 }],
+      },
+    });
+  const wrongBody = { setId: '102', mainStat: 'HP%', subStats: [] };
+
+  it('grades each piece, groups the strip, and marks what to farm first', () => {
+    const { container } = renderModal({ char: rated(wrongBody) });
+    const planar = within(screen.getByRole('list', { name: 'Planar' }));
+    expect(planar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Sphere, empty, farm second',
+      'Rope, grade S',
+    ]);
+    expect(cell(/^Body, grade D, farm first$/)).toBeInTheDocument();
+    const lines = within(card(container, 'body')).getByRole('list', { name: 'Body match' });
+    expect(lines).toHaveTextContent('Set want Passerby of Wandering Cloud');
+    expect(lines).toHaveTextContent('Main want CRIT Rate');
+    expect(lines).toHaveTextContent('Subs 0 of 1, missing SPD');
+  });
+
+  it('updates a grade when the piece changes', () => {
+    const { rerender, props } = renderModal({ char: rated(wrongBody) });
+    const char = rated({ setId: '101', mainStat: 'CRIT Rate', subStats: ['SPD'] });
+    rerender(<RelicEditorModal {...props} char={char} />);
+    expect(cell(/^Body, grade S$/)).toBeInTheDocument();
+  });
+
+  it('jumps to a slot from the strip', () => {
+    const { container } = renderModal({ char: rated(wrongBody) });
+    fireEvent.click(cell(/^Rope/));
+    expect(card(container, 'rope').querySelector('.equip-slot-header')).toHaveFocus();
+  });
+
+  it('asks for a target and shows no grades without one', () => {
+    const { container } = renderModal({ char: bodyWithSet() });
+    expect(screen.getByText(/No target set/)).toBeInTheDocument();
+    expect(container.querySelector('.gear-grade, .gear-lines, .gear-farm-mark')).toBeNull();
+  });
+
+  it('shows grades once a target is set', () => {
+    const { rerender, props } = renderModal({ char: bodyWithSet() });
+    fireEvent.click(screen.getByRole('button', { name: 'Build Preferences' }));
+    const { buildPreferences } = rated(wrongBody);
+    rerender(<RelicEditorModal {...props} char={{ ...bodyWithSet(), buildPreferences }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Equip Relics' }));
+    expect(screen.queryByText(/No target set/)).not.toBeInTheDocument();
+    expect(cell(/^Body, grade [SABCD]/)).toBeInTheDocument();
+  });
+
+  it('hides the strip on the Build Preferences tab', () => {
+    renderModal({ char: rated(wrongBody) });
+    fireEvent.click(screen.getByRole('button', { name: 'Build Preferences' }));
+    expect(screen.queryByRole('list', { name: 'Planar' })).not.toBeInTheDocument();
+  });
+});

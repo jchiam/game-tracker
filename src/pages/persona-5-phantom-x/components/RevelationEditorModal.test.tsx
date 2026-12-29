@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RevelationEditorModal } from './RevelationEditorModal';
+import { ALL_HEAVENS_SETS, ALL_SPACE_SETS } from '@/data/persona-5-phantom-x/revelations';
 import type { P5xTrackedThief } from '@/types';
 
 function makeThief(overrides: Partial<P5xTrackedThief> = {}): P5xTrackedThief {
@@ -310,5 +311,71 @@ describe('RevelationEditorModal', () => {
     // Only Moon has a set equipped, so only its (ungated) add button renders.
     const addButtons = screen.getAllByText('+ Substat');
     expect(addButtons.length).toBe(1);
+  });
+});
+
+describe('RevelationEditorModal gear ratings', () => {
+  const [HEAVENS] = ALL_HEAVENS_SETS;
+  const [SPACE, OTHER_SPACE] = ALL_SPACE_SETS;
+  const actions = { onUpdateSlot: vi.fn(), onSavePreferences: vi.fn(), onClose: vi.fn() };
+  const rated = (spaceSetId: string) =>
+    makeThief({
+      revelations: {
+        space: { setId: spaceSetId, mainStat: null, subStats: ['crit-rate'] },
+        sun: { setId: HEAVENS.id, mainStat: 'hp', subStats: [] },
+        moon: null,
+        star: null,
+        sky: null,
+      },
+      revelationPreferences: {
+        heavensSetId: HEAVENS.id,
+        spaceSetId: SPACE.id,
+        mainStats: { moon: [], star: [], sky: [] },
+        comments: '',
+        subStats: ['crit-rate', 'attack'].map((stat, orderIndex) => ({
+          stat,
+          operator: null,
+          orderIndex,
+        })),
+      },
+    });
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+
+  it('groups the strip and explains Space without its two fixed mains', () => {
+    render(<RevelationEditorModal thief={rated(OTHER_SPACE.id)} {...actions} />);
+    const space = within(screen.getByRole('list', { name: 'Space set' }));
+    expect(space.getAllByRole('button')).toHaveLength(1);
+    expect(
+      within(screen.getByRole('list', { name: 'Heavens set' })).getAllByRole('button'),
+    ).toHaveLength(4);
+    const lines = screen.getByRole('list', { name: 'Space match' });
+    expect(lines).toHaveTextContent(`Set want ${SPACE.name}`);
+    expect(lines).not.toHaveTextContent('Main');
+    expect(lines).not.toHaveTextContent('missing Attack');
+    // Stat ids are shown by their labels.
+    expect(screen.getByRole('list', { name: 'Sun match' })).toHaveTextContent(
+      'missing Crit Rate, Attack',
+    );
+  });
+
+  it('updates a grade when the card changes', () => {
+    const { rerender } = render(
+      <RevelationEditorModal thief={rated(OTHER_SPACE.id)} {...actions} />,
+    );
+    const before = cell(/^Space,/).getAttribute('aria-label');
+    rerender(<RevelationEditorModal thief={rated(SPACE.id)} {...actions} />);
+    expect(cell(/^Space,/).getAttribute('aria-label')).not.toBe(before);
+  });
+
+  it('jumps to a slot from the strip', async () => {
+    const { container } = render(<RevelationEditorModal thief={rated(SPACE.id)} {...actions} />);
+    await userEvent.setup().click(cell(/^Sky/));
+    expect(container.querySelector('[data-slot="sky"] .equip-slot-header')).toHaveFocus();
+  });
+
+  it('asks for a target and shows no grades without one', () => {
+    const { container } = render(<RevelationEditorModal thief={makeThief()} {...actions} />);
+    expect(screen.getByText(/No target set/)).toBeInTheDocument();
+    expect(container.querySelector('.gear-grade, .gear-lines, .gear-farm-mark')).toBeNull();
   });
 });

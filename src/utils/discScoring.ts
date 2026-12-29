@@ -1,17 +1,16 @@
 import type { ZzzDiscBuildPreferences, ZzzTrackedAgent } from '../types';
 import {
+  ZZZ_DISC_FIXED_MAINS,
   ZZZ_DISC_SLOTS,
   ZZZ_DISC_SUB_STATS,
   ZZZ_VARIABLE_MAIN_SLOTS,
-  type ZzzVariableMainSlot,
+  type ZzzDiscSlot,
 } from '../data/zenless-zone-zero/discs';
-import { achievableSubSum, createEquipmentScore, makeStatMatcher, type StatShape } from './scoring';
+import { defineGear, makeStatMatcher, type StatShape } from './scoring';
 
 // Within the set term: the 4-piece suit pick vs the 2-piece suit pick.
 const SUIT4_SUBWEIGHT = 0.67;
 const SUIT2_SUBWEIGHT = 0.33;
-
-const FIXED_MAIN_SLOTS = [1, 2, 3] as const;
 
 // ZZZ stat-id vocabulary (display strings) → normalized shape. Only the
 // partial-match participants are mapped; everything else (element DMG bonuses,
@@ -30,8 +29,8 @@ const ZZZ_STAT_SHAPES: Record<string, StatShape> = {
   'CRIT DMG': { base: 'crit-mult', isPercent: false },
 };
 
-const { getStatMatchScore, bestMatch } = makeStatMatcher(ZZZ_STAT_SHAPES);
-export { getStatMatchScore };
+const matcher = makeStatMatcher(ZZZ_STAT_SHAPES);
+export const { getStatMatchScore } = matcher;
 
 /**
  * Graded suit composition: pieces matching the 4pc pick over /4, pieces
@@ -85,40 +84,36 @@ export function hasDiscPreferences(bp: ZzzDiscBuildPreferences): boolean {
  *   sub  0.35 — per-slot sub match normalized by the achievable sum (best legal disc,
  *               main-excluded pool, top 4), averaged over all six slots
  */
-export const calculateDiscScore = createEquipmentScore<ZzzTrackedAgent>({
-  hasPreferences: (agent) => hasDiscPreferences(agent.buildPreferences),
-  hasEquipment: (agent) => ZZZ_DISC_SLOTS.some((s) => agent.discs[s] != null),
-  setTerm: suitTerm,
-  slots: (agent) => {
-    const bp = agent.buildPreferences;
-    return ZZZ_DISC_SLOTS.map((slot) => {
+const discGear = defineGear<ZzzTrackedAgent, ZzzDiscSlot>({
+  matcher,
+  subPool: ZZZ_DISC_SUB_STATS,
+  hasTarget: (agent) => hasDiscPreferences(agent.buildPreferences),
+  slots: (agent) =>
+    ZZZ_DISC_SLOTS.map((slot) => {
       const disc = agent.discs[slot];
-      if (!disc) return null;
-
-      let mainMatch: number;
-      if ((FIXED_MAIN_SLOTS as readonly number[]).includes(slot)) {
-        mainMatch = 1.0; // fixed mains always match
-      } else {
-        const chain = bp.mainStats[slot as ZzzVariableMainSlot];
-        if (chain.length === 0)
-          mainMatch = 1.0; // don't-care: no preference expressed
-        else mainMatch = disc.mainStat ? bestMatch(chain, disc.mainStat) : 0;
-      }
-
-      const subMatches =
-        bp.subStats.length > 0 && disc.subStats.length > 0
-          ? disc.subStats.map((s) => bestMatch(bp.subStats, s))
-          : [];
-      const subAchievable = achievableSubSum(
-        bestMatch,
-        ZZZ_DISC_SUB_STATS,
-        disc.mainStat ? [disc.mainStat] : [],
-        bp.subStats,
-      );
-
-      return { mainMatch, subMatches, subAchievable };
-    });
-  },
+      return {
+        id: slot,
+        piece: disc && {
+          setId: disc.suitId,
+          mains: disc.mainStat ? [disc.mainStat] : [],
+          subStats: disc.subStats,
+        },
+        ...(slot === 1 || slot === 2 || slot === 3
+          ? { mainChain: null, fixedMains: [ZZZ_DISC_FIXED_MAINS[slot]] }
+          : { mainChain: agent.buildPreferences.mainStats[slot] }),
+      };
+    }),
+  subChain: (agent) => agent.buildPreferences.subStats,
+  setTerm: suitTerm,
+  // The same suit in both picks makes two places, so its pieces fill four, then two.
+  setPlaces: ({ buildPreferences: { discSuit4Id, discSuit2Id } }) => [
+    ...(discSuit4Id ? [{ setId: discSuit4Id, count: 4, value: SUIT4_SUBWEIGHT / 4 }] : []),
+    ...(discSuit2Id ? [{ setId: discSuit2Id, count: 2, value: SUIT2_SUBWEIGHT / 2 }] : []),
+  ],
 });
+
+export const calculateDiscScore = discGear.calculateScore;
+/** Rating of each Drive Disc against the Target Build, or `null` without one. */
+export const rateDiscs = discGear.ratePieces;
 
 export { getScoreGrade } from './scoring';

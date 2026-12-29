@@ -7,16 +7,31 @@ import {
   MAIN_STATS,
   SUB_STATS,
   FIXED_MAIN_SLOTS,
+  HEAVENS_SLOTS,
   statLabel,
   toStatOptions,
 } from '@/data/persona-5-phantom-x/revelations';
 import { EquipmentEditorShell } from '@/components/EquipmentEditorShell';
+import { rateRevelations } from '@/utils/revelationScoring';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { BuildComments } from '@/components/BuildComments';
 import { FormGroup } from '@/components/FormGroup';
+import { GearSlotSummary } from '@/components/GearSlotSummary';
+import { GearStrip } from '@/components/GearStrip';
 import { Select } from '@/components/Select';
 import { SubStatList } from '@/components/SubStatList';
 import { PreferenceChain } from '@/components/PreferenceChain';
+
+const STRIP_GROUPS: { label: string; slots: RevelationSlot[] }[] = [
+  // The Space group holds the slot of the same name, so it is named after its set.
+  { label: 'Space set', slots: ['space'] },
+  { label: 'Heavens set', slots: HEAVENS_SLOTS },
+];
+
+const slotLabel = (slot: RevelationSlot) => slot.charAt(0).toUpperCase() + slot.slice(1);
+
+const setLabel = (id: string) =>
+  [...ALL_HEAVENS_SETS, ...ALL_SPACE_SETS].find((set) => set.id === id)?.name ?? id;
 
 interface RevelationEditorModalProps {
   thief: P5xTrackedThief;
@@ -40,6 +55,9 @@ export function RevelationEditorModal({
       className="revelation-editor-modal"
       bodyClassName="revelation-editor-body"
       onClose={onClose}
+      equipHeader={
+        <GearStrip ratings={rateRevelations(thief)} slotLabel={slotLabel} groups={STRIP_GROUPS} />
+      }
       equipContent={<EquipTab thief={thief} anchorSlot={anchorSlot} onUpdateSlot={onUpdateSlot} />}
       preferencesContent={
         <PreferencesTab prefs={thief.revelationPreferences} onSave={onSavePreferences} />
@@ -58,6 +76,7 @@ function EquipTab({
   onUpdateSlot: (slot: RevelationSlot, data: EquippedRevelation | null) => void;
 }) {
   const anchorRef = useScrollAnchor<HTMLDivElement>();
+  const ratings = rateRevelations(thief);
 
   return (
     <>
@@ -104,7 +123,6 @@ function EquipTab({
           onUpdateSlot(slot, updated);
         };
 
-        const slotName = slot.charAt(0).toUpperCase() + slot.slice(1);
         // Editable stat controls are meaningless until a Set is picked — gate (dim + disable)
         // until then. A fixed main is always known regardless of set, so it is never gated;
         // only variable-main selects and the substat list are.
@@ -124,7 +142,12 @@ function EquipTab({
             className="equip-slot-card"
             data-slot={slot}
           >
-            <div className="equip-slot-header">{slotName}</div>
+            <GearSlotSummary
+              label={slotLabel(slot)}
+              rating={ratings?.find((r) => r.slot === slot)}
+              setLabel={setLabel}
+              statLabel={statLabel}
+            />
             <FormGroup label="Set">
               <Select
                 name={`rev-${slot}-set`}
