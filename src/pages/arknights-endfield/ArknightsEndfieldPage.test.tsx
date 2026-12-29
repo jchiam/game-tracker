@@ -90,6 +90,37 @@ describe('ArknightsEndfieldPage', () => {
     vi.mocked(useParties).mockReturnValue(defaultPartiesHook);
   });
 
+  it('offers a completion sort last, highest first within favorites', () => {
+    const roster = [
+      { ...makeOperator('low', 'Low'), level: 10 },
+      { ...makeOperator('high', 'High'), level: 50 },
+      { ...makeOperator('fav', 'Fav'), level: 5, isFavorited: true },
+    ];
+    const getFilteredRoster = vi.fn().mockReturnValue(roster);
+    vi.mocked(useOperators).mockReturnValue({
+      ...defaultOperatorsHook,
+      trackedOperators: roster,
+      getFilteredRoster,
+    });
+    const { container } = renderWithProviders(
+      <ArknightsEndfieldPage
+        session={createMockSession()}
+        isAuthLoading={false}
+        onSignIn={vi.fn()}
+      />,
+    );
+    const sortBtn = container.querySelector('.sort-btn')!;
+    const initial = sortBtn.getAttribute('title')!;
+    expect(initial).toMatch(/^sorted alphabetically/i);
+    for (let i = 0; i < 4 && sortBtn.textContent !== '%'; i++) fireEvent.click(sortBtn);
+    expect(sortBtn).toHaveAttribute('title', expect.stringMatching(/^sorted by completion/i));
+    expect(getFilteredRoster.mock.lastCall![1]).toBe('ALPHA');
+    const names = [...container.querySelectorAll('.game-card-name')].map((n) => n.textContent);
+    expect(names).toEqual(['Fav', 'High', 'Low']);
+    fireEvent.click(sortBtn);
+    expect(sortBtn).toHaveAttribute('title', initial);
+  });
+
   it('shows a cached copy read-only, with the freshness line', () => {
     vi.mocked(useOperators).mockReturnValue({
       ...defaultOperatorsHook,

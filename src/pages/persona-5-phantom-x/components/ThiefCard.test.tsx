@@ -66,6 +66,12 @@ describe('ThiefCard', () => {
 
   // --- Render ---
 
+  it('shows completion in the header', () => {
+    const { container } = render(<ThiefCard {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+  });
+
   it('renders thief name and role/element badges', () => {
     render(<ThiefCard {...defaultProps} />);
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();

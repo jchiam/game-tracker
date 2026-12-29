@@ -149,6 +149,13 @@ describe('CharacterCard', () => {
   const motiveSelect = (container: HTMLElement) =>
     container.querySelector('select[name="motive-rex"]') as HTMLSelectElement;
 
+  it('shows completion in the header', () => {
+    const { container } = render(<CharacterCard {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(container.querySelector('.score-badge')).toBeNull();
+  });
+
   it('renders name with rarity, Reactor Attribute, and Identity badges', () => {
     render(<CharacterCard {...defaultProps} />);
     expect(screen.getByText('Rex')).toBeInTheDocument();

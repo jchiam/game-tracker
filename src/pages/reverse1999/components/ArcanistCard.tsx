@@ -14,6 +14,9 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
+import { CompletionReadout } from '@/components/CompletionReadout';
+import { calculateCompletion } from '@/utils/completion';
+import { R1999_COMPLETION_PARTS } from '@/pages/reverse1999/completionWeights';
 import { getProgressStyle } from '@/utils/progressGradient';
 import './ArcanistCard.css';
 
@@ -109,6 +112,9 @@ export function ArcanistCard({
       heldReason={heldReason}
       isExiting={isExiting}
       onExitEnd={onExitEnd}
+      headerExtra={
+        <CompletionReadout completion={calculateCompletion(arcanist, R1999_COMPLETION_PARTS)} />
+      }
       badges={
         <>
           <GameBadge

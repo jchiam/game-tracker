@@ -1,22 +1,17 @@
 import type { CznTrackedCombatant } from '../types';
 import { calculateFragmentScore } from './fragmentScoring';
+import { rankTerm } from './rankTerm';
 
 // Blend weights once Partner preferences exist. A missing fragment score counts
 // as 0 at its full weight; it never hands that weight to the Partner.
 const PARTNER_WEIGHT = 0.25;
 const FRAGMENT_WEIGHT = 0.75;
 
-// Fixed-step rank decay: #1 → 1.0, each rank down −0.25, floored so any
-// listed Partner stays strictly above off-build (0). Length-independent.
-const RANK_STEP = 0.25;
-const RANK_FLOOR = 0.25;
-
 /** Partner term in [0, 1]: preference-rank match of the equipped Partner. */
-function partnerTerm(combatant: CznTrackedCombatant): number {
-  if (!combatant.partnerId) return 0;
-  const rank = combatant.partnerPreferences.indexOf(combatant.partnerId);
-  if (rank === -1) return 0; // off-build
-  return Math.max(1 - RANK_STEP * rank, RANK_FLOOR);
+export function partnerTerm(combatant: CznTrackedCombatant): number {
+  return combatant.partnerId
+    ? rankTerm(combatant.partnerPreferences.indexOf(combatant.partnerId))
+    : 0;
 }
 
 /**

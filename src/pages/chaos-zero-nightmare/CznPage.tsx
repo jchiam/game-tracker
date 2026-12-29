@@ -11,6 +11,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { CZN_COMPLETION_PARTS } from '@/pages/chaos-zero-nightmare/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { CZN_PRIORITY_CONFIG } from '@/pages/chaos-zero-nightmare/priorityGaps';
 import { calculateCznBuildScore } from '@/utils/cznBuildScore';
 import { hasFragmentPreferences } from '@/utils/fragmentScoring';
@@ -165,10 +167,16 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE',
+      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE' | 'COMPLETION',
       predicate: ((c: CznTrackedCombatant) => boolean) | undefined,
       entities?: CznTrackedCombatant[],
-    ) => getFilteredRoster(searchTerm, sortBy, calculateCznBuildScore, predicate, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', calculateCznBuildScore, predicate, entities),
+            CZN_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, calculateCznBuildScore, predicate, entities),
     [getFilteredRoster],
   );
 
@@ -191,6 +199,7 @@ export function CznPage({ session, isAuthLoading, onSignIn }: CznPageProps) {
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
       { key: 'SCORE', label: '★', described: 'by Build Score' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, class, or attribute...',
     addTitle: 'Add Combatant',

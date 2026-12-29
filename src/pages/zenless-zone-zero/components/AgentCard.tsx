@@ -16,6 +16,9 @@ import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
 import { StatChip } from '@/components/StatChip';
+import { CompletionReadout } from '@/components/CompletionReadout';
+import { calculateCompletion } from '@/utils/completion';
+import { ZZZ_COMPLETION_PARTS } from '@/pages/zenless-zone-zero/completionWeights';
 import { decorativeGateIcon, namedGateIcon } from '@/lib/gateItems';
 import { GATE_ITEMS } from '@/pages/zenless-zone-zero/gateItems';
 import { getProgressStyle } from '@/utils/progressGradient';
@@ -228,7 +231,12 @@ export function AgentCard({
           )}
         </>
       }
-      headerExtra={<ScoreBadge score={score} />}
+      headerExtra={
+        <>
+          <CompletionReadout completion={calculateCompletion(agent, ZZZ_COMPLETION_PARTS)} />
+          <ScoreBadge score={score} />
+        </>
+      }
       temperScore={score}
       summaryLine={[
         // Line 1: W-Engine readout. Always rendered so every card shows the

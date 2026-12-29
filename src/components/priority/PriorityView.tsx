@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import type { CompletionPart } from '@/utils/completion';
 import type { Party } from '@/types';
 import {
   buildPriority,
@@ -29,6 +30,8 @@ export interface PriorityViewConfig<E extends PriorityEntity> {
    * game declares it.
    */
   glance?: GlanceConfig<E>;
+  /** Completion parts for the compact roster tile (`shared-completion-percent`). */
+  completion?: readonly CompletionPart<E>[];
   nouns: {
     /** Lowercase plural party noun: 'lineups' | 'parties'. */
     partiesLower: string;

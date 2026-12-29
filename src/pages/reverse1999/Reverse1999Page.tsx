@@ -10,6 +10,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { R1999_COMPLETION_PARTS } from '@/pages/reverse1999/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { R1999TrackedArcanist } from '@/types';
@@ -148,10 +150,16 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL',
+      sortBy: 'ALPHA' | 'LEVEL' | 'COMPLETION',
       predicate: ((a: R1999TrackedArcanist) => boolean) | undefined,
       entities?: R1999TrackedArcanist[],
-    ) => getFilteredRoster(searchTerm, sortBy, predicate, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', predicate, entities),
+            R1999_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, predicate, entities),
     [getFilteredRoster],
   );
 
@@ -173,6 +181,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, afflatus, or damage type...',
     addTitle: 'Add Arcanist',

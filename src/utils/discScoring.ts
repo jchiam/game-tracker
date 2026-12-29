@@ -1,4 +1,4 @@
-import type { ZzzTrackedAgent } from '../types';
+import type { ZzzDiscBuildPreferences, ZzzTrackedAgent } from '../types';
 import {
   ZZZ_DISC_SLOTS,
   ZZZ_DISC_SUB_STATS,
@@ -64,6 +64,19 @@ function suitTerm(agent: ZzzTrackedAgent): number {
 }
 
 /**
+ * Whether any Drive Disc Target Build preference is set. Shared by the scorer's
+ * insufficient-data sentinel and the completion "No target" marker.
+ */
+export function hasDiscPreferences(bp: ZzzDiscBuildPreferences): boolean {
+  return (
+    bp.discSuit4Id != null ||
+    bp.discSuit2Id != null ||
+    bp.subStats.length > 0 ||
+    ZZZ_VARIABLE_MAIN_SLOTS.some((s) => bp.mainStats[s].length > 0)
+  );
+}
+
+/**
  * Overall Drive Disc match score for an agent, in 0–100, or -1 for
  * insufficient data. Three unified terms via the shared scoring core:
  *   set  0.35 — suit composition: 4pc pick (graded /4) + 2pc pick (graded /2)
@@ -73,15 +86,7 @@ function suitTerm(agent: ZzzTrackedAgent): number {
  *               main-excluded pool, top 4), averaged over all six slots
  */
 export const calculateDiscScore = createEquipmentScore<ZzzTrackedAgent>({
-  hasPreferences: (agent) => {
-    const bp = agent.buildPreferences;
-    return (
-      bp.discSuit4Id != null ||
-      bp.discSuit2Id != null ||
-      bp.subStats.length > 0 ||
-      ZZZ_VARIABLE_MAIN_SLOTS.some((s) => bp.mainStats[s].length > 0)
-    );
-  },
+  hasPreferences: (agent) => hasDiscPreferences(agent.buildPreferences),
   hasEquipment: (agent) => ZZZ_DISC_SLOTS.some((s) => agent.discs[s] != null),
   setTerm: suitTerm,
   slots: (agent) => {

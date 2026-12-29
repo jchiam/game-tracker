@@ -137,7 +137,7 @@ The portrait of a tracked Character SHALL be picked by one pure resolver, `resol
 
 ### Requirement: SP roster sort modes
 
-The roster view SHALL offer two sort modes: alphabetical (the default) and level, highest first. Both apply within the shared favorited-first ordering.
+The roster view SHALL offer three sort modes: alphabetical (the default), level, highest first, and completion, highest first (see `shared-completion-percent`). All apply within the shared favorited-first ordering.
 
 #### Scenario: Level sort selected
 

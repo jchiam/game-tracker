@@ -1,5 +1,6 @@
 import type { HsrTrackedCharacter } from '@/types';
 import type { PriorityViewConfig } from '@/components/priority/PriorityView';
+import { HSR_COMPLETION_PARTS } from '@/pages/honkai-star-rail/completionWeights';
 import { equipGap, flagGap, levelGap, scoreGap, type GapRule } from '@/utils/buildPriority';
 import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
 import { calculateBuildScore } from '@/utils/buildScore';
@@ -34,6 +35,7 @@ export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
 
 export const HSR_PRIORITY_CONFIG: PriorityViewConfig<HsrTrackedCharacter> = {
   rules: HSR_GAP_RULES,
+  completion: HSR_COMPLETION_PARTS,
   // Compact roster tiles: level, then the first open ladder in this order.
   glance: {
     order: ['traces', 'relicSlots', 'relics'],

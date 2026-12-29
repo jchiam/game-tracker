@@ -485,6 +485,30 @@ via `color-mix` (fill 15% / border 50%). Replaces the former per-game badges
 
 ---
 
+### CompletionReadout (shared across games)
+
+`src/components/CompletionReadout.tsx` | `CompletionReadout.css`
+
+The roster-card completion percentage for every roster-modality game, stacked above the
+`ScoreBadge` where a game has one (`.game-card-header-extra` in `card.css`). Takes the result of
+`calculateCompletion`; shows a "Complete" label and the percentage rounded down, coloured inline by
+`getProgressStyle`, and never a letter grade. While a target is unset it adds a "No target" marker
+(`.completion-readout-no-target`) that names the missing targets in its tooltip and accessible text.
+
+```html
+<div class="completion-readout">
+  <span class="completion-readout-main">
+    <span class="completion-readout-label">Complete</span>
+    <span class="completion-readout-value">92%</span>
+  </span>
+  <span class="completion-readout-no-target" role="note">No target</span>
+</div>
+```
+
+**Tokens used:** `--color-text-secondary`, `--typography-font-family-data`, `--typography-font-size-xs`, `--typography-font-weight-bold`, `--spacing-1`, `--spacing-2`, `--border-radius-sm`
+
+---
+
 ## Pages
 
 ### SelectionPage

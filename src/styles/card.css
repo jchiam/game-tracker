@@ -146,6 +146,15 @@
   gap: var(--spacing-sm);
 }
 
+/* Stacked, so a completion readout and a score badge fit beside the badge
+   column at phone width. */
+.game-card-header-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--spacing-1);
+}
+
 /* ─── Canonical pill badge ────────────────────────────────────────── */
 /* Shared base for every GameBadge variant (class, element, weapon,
    afflatus, damage, esper, arc, path). Game stylesheets contribute only

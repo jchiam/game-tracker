@@ -14,6 +14,9 @@ import { PreferenceChainReadout } from '@/components/PreferenceChainReadout';
 import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { StatChip } from '@/components/StatChip';
+import { CompletionReadout } from '@/components/CompletionReadout';
+import { calculateCompletion } from '@/utils/completion';
+import { N2E_COMPLETION_PARTS } from '@/pages/neverness-to-everness/completionWeights';
 import { useState } from 'react';
 import { CartridgeEditorModal } from './CartridgeEditorModal';
 import './CharacterCard.css';
@@ -117,7 +120,12 @@ export function CharacterCard({
             />
           </>
         }
-        headerExtra={<ScoreBadge score={cartridgeScore} />}
+        headerExtra={
+          <>
+            <CompletionReadout completion={calculateCompletion(character, N2E_COMPLETION_PARTS)} />
+            <ScoreBadge score={cartridgeScore} />
+          </>
+        }
         temperScore={cartridgeScore}
         summaryStats={
           <>

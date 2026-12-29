@@ -12,6 +12,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { ZZZ_COMPLETION_PARTS } from '@/pages/zenless-zone-zero/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { ZZZ_PRIORITY_CONFIG } from '@/pages/zenless-zone-zero/priorityGaps';
 import { gateItemIconUrl } from '@/lib/gateItems';
 import { GATE_ITEMS } from '@/pages/zenless-zone-zero/gateItems';
@@ -89,10 +91,16 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE',
+      sortBy: 'ALPHA' | 'LEVEL' | 'SCORE' | 'COMPLETION',
       predicate: ((a: ZzzTrackedAgent) => boolean) | undefined,
       entities?: ZzzTrackedAgent[],
-    ) => getFilteredRoster(searchTerm, sortBy, calculateZzzBuildScore, predicate, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', calculateZzzBuildScore, predicate, entities),
+            ZZZ_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, calculateZzzBuildScore, predicate, entities),
     [getFilteredRoster],
   );
 
@@ -115,6 +123,7 @@ export function ZzzPage({ session, isAuthLoading, onSignIn }: ZzzPageProps) {
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
       { key: 'SCORE', label: '★', described: 'by Build Score' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, specialty, or element...',
     addTitle: 'Add Agent',

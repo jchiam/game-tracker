@@ -1,5 +1,6 @@
 import type { CSSProperties, Ref } from 'react';
 import { getProgressStyle } from '@/utils/progressGradient';
+import { displayCompletion } from '@/utils/completion';
 import { getScoreGrade } from '@/utils/scoring';
 import { GLANCE_BUILT_LABEL, type GlanceLadder } from '@/utils/buildPriority';
 import '@/components/RosterTile.css';
@@ -16,6 +17,8 @@ interface RosterTileProps {
    * Omitted (unscored game) or negative (insufficient data): neither renders.
    */
   score?: number;
+  /** Completion percentage (0–100, unrounded); omitted renders none. */
+  completion?: number;
   /** Non-null dims the tile — its card is held by projection stability. */
   heldReason?: string | null;
   /** Plays the exit animation — the entity was released while no longer matching. */
@@ -29,8 +32,8 @@ interface RosterTileProps {
 }
 
 /**
- * A compact roster tile (`shared-compact-roster`): portrait, name, level, and
- * the Glance Ladder, plus the grade corner and temper edge for games that
+ * A compact roster tile (`shared-compact-roster`): portrait, name, level,
+ * completion, and the Glance Ladder, plus the grade corner and temper edge for games that
  * score equipment. Read-only — activating it opens the card sheet, never
  * changes the entity.
  */
@@ -40,6 +43,7 @@ export function RosterTile({
   level,
   ladder,
   score,
+  completion,
   heldReason = null,
   isExiting = false,
   onExitEnd,
@@ -53,7 +57,13 @@ export function RosterTile({
   const temperStyle = scored
     ? ({ '--temper': getProgressStyle(score, 0, 100).color } as CSSProperties)
     : undefined;
-  const label = [name, `Level ${level}`, ladderText, grade && `grade ${grade}`]
+  const label = [
+    name,
+    `Level ${level}`,
+    completion !== undefined && `${displayCompletion(completion)}% complete`,
+    ladderText,
+    grade && `grade ${grade}`,
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -83,7 +93,17 @@ export function RosterTile({
         {grade && <span className={`roster-tile-grade grade-${grade.toLowerCase()}`}>{grade}</span>}
       </span>
       <span className="roster-tile-name">{name}</span>
-      <span className="roster-tile-level">Lv{level}</span>
+      <span className="roster-tile-meta">
+        <span className="roster-tile-level">Lv{level}</span>
+        {completion !== undefined && (
+          <span
+            className="roster-tile-completion"
+            style={{ color: getProgressStyle(completion, 0, 100).color }}
+          >
+            {displayCompletion(completion)}%
+          </span>
+        )}
+      </span>
       <span className={`roster-tile-ladder${ladder.kind === 'built' ? ' is-built' : ''}`}>
         {icon && <img className="roster-tile-ladder-icon" src={icon.src} alt={icon.alt} />}
         <span className="roster-tile-ladder-text">{ladderText}</span>

@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { CharacterCard } from '@/pages/neverness-to-everness/components/CharacterCard';
 import type { N2ETrackedCharacter } from '@/types';
 
-vi.mock('@/utils/cartridgeScoring', () => ({
+vi.mock('@/utils/cartridgeScoring', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/cartridgeScoring')>()),
   calculateCartridgeScore: vi.fn().mockReturnValue(-1),
   getScoreGrade: vi.fn().mockReturnValue(''),
 }));
@@ -72,6 +73,12 @@ describe('CharacterCard', () => {
   beforeEach(() => {
     vi.mocked(calculateCartridgeScore).mockReturnValue(-1);
     vi.mocked(getScoreGrade).mockReturnValue('');
+  });
+
+  it('shows completion in the header', () => {
+    const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
+    const header = container.querySelector('.game-card-header')!;
+    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
   });
 
   it('renders the character name', () => {

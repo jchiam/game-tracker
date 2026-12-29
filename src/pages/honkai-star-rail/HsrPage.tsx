@@ -13,6 +13,8 @@ import { PartiesTab } from './components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { HSR_COMPLETION_PARTS } from '@/pages/honkai-star-rail/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { HSR_PRIORITY_CONFIG } from '@/pages/honkai-star-rail/priorityGaps';
 import type { HsrTrackedCharacter } from '@/types';
 import type { Session } from '@supabase/supabase-js';
@@ -83,10 +85,16 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'SCORE' | 'ALPHA',
+      sortBy: 'SCORE' | 'ALPHA' | 'COMPLETION',
       _predicate: ((c: HsrTrackedCharacter) => boolean) | undefined,
       entities?: HsrTrackedCharacter[],
-    ) => getFilteredRoster(searchTerm, sortBy, calculateBuildScore, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', calculateBuildScore, entities),
+            HSR_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, calculateBuildScore, entities),
     [getFilteredRoster],
   );
 
@@ -107,6 +115,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     sortModes: [
       { key: 'SCORE', label: '★', described: 'by Build Score' },
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, element, or path...',
     addTitle: 'Add Character',

@@ -173,7 +173,7 @@ The system SHALL search the N2E roster using Fuse.js with keys: name, esperType,
 
 ### Requirement: N2E card collapsed summary composition
 
-The N2E character card's collapsed summary (`.game-card-static-summary`) SHALL contain exactly two child blocks: a stat chips row and a one-line equipment digest. No editing affordances (buttons, clickable slots) SHALL appear in the collapsed summary. The header `ScoreBadge` SHALL be the only numeric score display — the summary SHALL NOT include a cartridge-score chip.
+The N2E character card's collapsed summary (`.game-card-static-summary`) SHALL contain exactly two child blocks: a stat chips row and a one-line equipment digest. No editing affordances (buttons, clickable slots) SHALL appear in the collapsed summary. The header `ScoreBadge` SHALL be the only cartridge-score display (completion has its own header readout, see `shared-completion-percent`) — the summary SHALL NOT include a cartridge-score chip.
 
 #### Scenario: Stat chips row displays investment progress
 

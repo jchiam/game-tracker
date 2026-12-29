@@ -27,7 +27,7 @@ interface GameCardShellProps {
   onRemove: (e: React.MouseEvent) => void;
   /** GameBadge cluster shown bottom-left of the header. */
   badges: ReactNode;
-  /** Optional extras (score badge, …) rendered left of the edit toggle. */
+  /** Optional extras (completion, score badge, …) stacked left of the edit toggle. */
   headerExtra?: ReactNode;
   /** StatChip row of the collapsed summary. */
   summaryStats: ReactNode;
@@ -236,7 +236,7 @@ export function GameCardShell({
           <div className="game-card-controls-bottom">
             <div className="game-card-badges">{badges}</div>
             <div className="game-card-header-actions">
-              {headerExtra}
+              {headerExtra && <div className="game-card-header-extra">{headerExtra}</div>}
               <button
                 className={`edit-toggle-btn ${isEditing ? 'active' : ''}`}
                 onClick={() => {

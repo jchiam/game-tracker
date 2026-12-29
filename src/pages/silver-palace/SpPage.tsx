@@ -11,6 +11,8 @@ import { PartiesTab } from '@/pages/silver-palace/components/PartiesTab';
 import { RosterPageLayout } from '@/components/RosterPageLayout';
 import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
+import { SP_COMPLETION_PARTS } from '@/pages/silver-palace/completionWeights';
+import { sortByCompletion } from '@/utils/completion';
 import { SP_PRIORITY_CONFIG } from '@/pages/silver-palace/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { SpTrackedCharacter } from '@/types';
@@ -80,10 +82,13 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
   const filterRoster = useCallback(
     (
       searchTerm: string,
-      sortBy: 'ALPHA' | 'LEVEL',
+      sortBy: 'ALPHA' | 'LEVEL' | 'COMPLETION',
       _predicate: ((c: SpTrackedCharacter) => boolean) | undefined,
       entities?: SpTrackedCharacter[],
-    ) => getFilteredRoster(searchTerm, sortBy, entities),
+    ) =>
+      sortBy === 'COMPLETION'
+        ? sortByCompletion(getFilteredRoster(searchTerm, 'ALPHA', entities), SP_COMPLETION_PARTS)
+        : getFilteredRoster(searchTerm, sortBy, entities),
     [getFilteredRoster],
   );
 
@@ -104,6 +109,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     sortModes: [
       { key: 'ALPHA', label: 'AZ', described: 'alphabetically' },
       { key: 'LEVEL', label: 'Lv', described: 'by Level' },
+      { key: 'COMPLETION', label: '%', described: 'by Completion' },
     ],
     searchPlaceholder: 'Search by name, attribute, or identity...',
     addTitle: 'Add Character',
