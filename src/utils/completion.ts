@@ -6,6 +6,8 @@
 export interface CompletionPart<TEntity> {
   /** Stable key, unique within the game. */
   id: string;
+  /** Display name in the card's completion breakdown, unique within the game. */
+  label: string;
   weight: number;
   /** Progress from the starting value (0) to the target (1); clamped. */
   value: (entity: TEntity) => number;
@@ -25,6 +27,18 @@ export interface CompletionPart<TEntity> {
   };
 }
 
+/** One part of an entity's completion, in points out of 100 for the whole entity. */
+export interface CompletionRow {
+  id: string;
+  label: string;
+  /** Unrounded. */
+  earned: number;
+  /** The part's weight, rescaled over the parts that apply. Unrounded. */
+  possible: number;
+  /** False while the part's target is not set; true for a part without one. */
+  hasTarget: boolean;
+}
+
 export interface Completion {
   /** 0–100, unrounded. */
   percent: number;
@@ -32,6 +46,8 @@ export interface Completion {
   missingTargets: string[];
   /** True when the entity has parts with a target and none of those targets is set. */
   noTargetSet: boolean;
+  /** The parts that apply, in declaration order. */
+  parts: CompletionRow[];
 }
 
 /** Absorbs floating-point error, so a finished build does not floor to 99. */
@@ -58,26 +74,60 @@ export function calculateCompletion<TEntity>(
   let total = 0;
   let targets = 0;
   const missingTargets: string[] = [];
+  const rows: CompletionRow[] = [];
   for (const part of parts) {
     if (part.applies && !part.applies(entity)) continue;
     total += part.weight;
     if (part.target) targets += 1;
-    if (part.target && !part.target.isSet(entity)) {
-      missingTargets.push(part.target.name);
-      continue;
-    }
-    earned += part.weight * clamp01(part.value(entity));
+    const hasTarget = !part.target || part.target.isSet(entity);
+    if (part.target && !hasTarget) missingTargets.push(part.target.name);
+    const partEarned = hasTarget ? part.weight * clamp01(part.value(entity)) : 0;
+    earned += partEarned;
+    rows.push({
+      id: part.id,
+      label: part.label,
+      earned: partEarned,
+      possible: part.weight,
+      hasTarget,
+    });
   }
+  // The total is summed before rescaling: summing rescaled rows would add
+  // floating-point error, and equal totals would stop sorting as ties.
+  const toPoints = (weight: number) => (weight / total) * 100;
   return {
     percent: total === 0 ? 0 : (earned / total) * 100,
     missingTargets,
     noTargetSet: targets > 0 && missingTargets.length === targets,
+    parts: rows.map((row) => ({
+      ...row,
+      earned: toPoints(row.earned),
+      possible: toPoints(row.possible),
+    })),
   };
 }
 
 /** Whole percentage to show: rounded down, so 100 means every part is done. */
 export function displayCompletion(percent: number): number {
   return Math.floor(percent + DISPLAY_TOLERANCE);
+}
+
+/** Points to show: at most one decimal, rounded down, so a part looks full only when it is. */
+export function formatPoints(points: number): string {
+  return String(Math.floor((points + DISPLAY_TOLERANCE) * 10) / 10);
+}
+
+/** Index of the part with the most unearned points, the first on a tie; -1 when all are full. */
+export function largestGapIndex(parts: readonly CompletionRow[]): number {
+  let index = -1;
+  let largest = 0;
+  parts.forEach(({ earned, possible }, i) => {
+    const gap = possible - earned;
+    if (gap > largest + DISPLAY_TOLERANCE) {
+      index = i;
+      largest = gap;
+    }
+  });
+  return index;
 }
 
 /**

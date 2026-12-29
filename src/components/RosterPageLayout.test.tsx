@@ -186,8 +186,8 @@ const TILE_CONFIG: PriorityViewConfig<Unit> = {
   ],
   glance: { order: ['traces'], level: (u) => u.level },
   completion: [
-    { id: 'level', weight: 50, value: (u) => u.level / 80 },
-    { id: 'traces', weight: 50, value: (u) => Number(u.traces) },
+    { id: 'level', label: 'Level', weight: 50, value: (u) => u.level / 80 },
+    { id: 'traces', label: 'Traces', weight: 50, value: (u) => Number(u.traces) },
   ],
   resolveImage: (u) => `/faces/${u.id}.webp`,
   nouns: { partiesLower: 'parties', partiesTab: 'Parties' },

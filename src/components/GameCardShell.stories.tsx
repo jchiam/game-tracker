@@ -145,11 +145,16 @@ export const CompletionAndScore: Story = {
     ),
     headerExtra: (
       <BuildReadout
-        completion={{ percent: 100, missingTargets: ['Memory Fragment'], noTargetSet: false }}
+        completion={{
+          percent: 100,
+          missingTargets: ['Memory Fragment'],
+          noTargetSet: false,
+          parts: [],
+        }}
         score={100}
       />
     ),
-    completion: { percent: 100, missingTargets: [], noTargetSet: false },
+    completion: { percent: 100, missingTargets: [], noTargetSet: false, parts: [] },
   },
 };
 
@@ -157,7 +162,29 @@ export const CompletionAndScore: Story = {
  * the investment ramp. A card without completion renders no edge. */
 export const WithTemperEdge: Story = {
   args: {
-    completion: { percent: 92, missingTargets: [], noTargetSet: false },
+    completion: { percent: 92, missingTargets: [], noTargetSet: false, parts: [] },
+  },
+};
+
+/** The completion breakdown, opened at the top of the edit view. */
+export const BreakdownOpen: Story = {
+  args: {
+    inSheet: true,
+    completion: {
+      percent: 72.5,
+      missingTargets: [],
+      noTargetSet: false,
+      parts: [
+        { id: 'level', label: 'Level', earned: 20, possible: 20, hasTarget: true },
+        { id: 'traces', label: 'Traces', earned: 0, possible: 20, hasTarget: true },
+        { id: 'cone', label: 'Light Cone level', earned: 22.5, possible: 22.5, hasTarget: true },
+        { id: 'relics', label: 'Relic score', earned: 30, possible: 37.5, hasTarget: true },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /^Complete / }));
   },
 };
 

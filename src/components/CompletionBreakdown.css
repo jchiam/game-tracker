@@ -1,0 +1,82 @@
+/* Completion percentage at the top of the card's edit view; expands into one
+   row per part. Surface matches `.progress-section`. */
+.completion-breakdown {
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  border-radius: var(--border-radius-md);
+}
+
+.completion-breakdown-toggle {
+  display: flex;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  align-items: center;
+  background: none;
+  border: none;
+  border-radius: inherit;
+  color: var(--color-text-secondary);
+  font-family: var(--typography-font-family-display);
+  font-size: 0.85rem;
+  font-weight: var(--typography-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.completion-breakdown-percent,
+.completion-breakdown-points {
+  margin-left: auto;
+  font-family: var(--typography-font-family-data);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+.completion-breakdown-chevron {
+  transition: transform var(--transition-fast);
+}
+
+.completion-breakdown-toggle[aria-expanded='true'] .completion-breakdown-chevron {
+  transform: rotate(180deg);
+}
+
+.completion-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0 var(--spacing-md) var(--spacing-md);
+  list-style: none;
+}
+
+/* Wraps, so a long label with both notes never pushes the points out. */
+.completion-breakdown-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-sm);
+  color: var(--color-text-primary);
+  font-size: var(--typography-font-size-sm);
+}
+
+.completion-breakdown-no-target {
+  color: var(--color-text-secondary);
+  font-size: var(--typography-font-size-xs);
+  font-style: italic;
+}
+
+.completion-breakdown-mark {
+  padding: 0 var(--spacing-2);
+  border: 1px solid currentColor;
+  border-radius: var(--border-radius-sm);
+  color: var(--color-brand-primary);
+  font-size: var(--typography-font-size-xs);
+  white-space: nowrap;
+}
+
+/* Inset: the edit body clips an outside ring at the card's edges. */
+.completion-breakdown-toggle:focus-visible {
+  outline-offset: -2px;
+}

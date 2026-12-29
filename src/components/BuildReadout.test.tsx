@@ -10,8 +10,9 @@ interface Options {
 }
 
 const show = (percent: number, { missingTargets = [], noTargetSet = false, score }: Options = {}) =>
-  render(<BuildReadout completion={{ percent, missingTargets, noTargetSet }} score={score} />)
-    .container;
+  render(
+    <BuildReadout completion={{ percent, missingTargets, noTargetSet, parts: [] }} score={score} />,
+  ).container;
 
 describe('BuildReadout', () => {
   it('names completion and the gear score, completion first', () => {

@@ -416,6 +416,11 @@ describe.each(Object.entries(GAMES))('%s completion', (_id, g) => {
     expect(new Set(g.parts.map((p) => p.id)).size).toBe(g.parts.length);
   });
 
+  it('labels every part, uniquely', () => {
+    expect(g.parts.filter((p) => p.label.trim() === '')).toEqual([]);
+    expect(new Set(g.parts.map((p) => p.label)).size).toBe(g.parts.length);
+  });
+
   it('is 0 for a freshly added entity', () => {
     expect(pct(g, {}, g.fresh)).toBe(0);
   });
@@ -444,7 +449,7 @@ describe('worked results', () => {
     pinned.score = 80;
     expect(pct(HSR)).toBeCloseTo(92.5);
     pinned.score = null;
-    expect(calculateCompletion({ ...HSR.built, ...HSR.untargeted }, HSR.parts)).toEqual({
+    expect(calculateCompletion({ ...HSR.built, ...HSR.untargeted }, HSR.parts)).toMatchObject({
       percent: 50,
       missingTargets: ['Light Cone', 'relic'],
       noTargetSet: true,

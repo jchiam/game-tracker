@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { getMugshotUrl } from '@/lib/imagekit';
 import { REMOVE_CONFIRM_MS } from '@/config/roster';
+import { CompletionBreakdown } from '@/components/CompletionBreakdown';
 import type { Completion } from '@/utils/completion';
 import { getProgressStyle } from '@/utils/progressGradient';
 
@@ -44,8 +45,9 @@ interface GameCardShellProps {
   editBody: ReactNode;
   /**
    * The entity's completion, driving the anodized temper edge — the card wears
-   * the ramp colour at this percentage as a 3px crown. Every roster-modality
-   * game passes it; omitted (a collection card), the card renders with no edge.
+   * the ramp colour at this percentage as a 3px crown — and the breakdown at
+   * the top of the edit view. Every roster-modality game passes it; omitted (a
+   * collection card), the card renders neither.
    */
   completion?: Completion;
   /**
@@ -123,12 +125,21 @@ export function GameCardShell({
   const [imgLoading, setImgLoading] = useState(true);
   const [imgError, setImgError] = useState(false);
   const [isEditing, setIsEditing] = useState(inSheet);
+  // Held here, not in the breakdown: the height budgets below are re-measured
+  // only when the shell renders, so a child's own toggle would be clipped.
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+
+  // Every edit starts with the breakdown collapsed, so the controls stay near the top.
+  const openEdit = () => {
+    setIsBreakdownOpen(false);
+    setIsEditing(true);
+  };
 
   // Auto-edit: wait out a beat in the collapsed state, then expand. The timer
   // is tied to the flag turning true, so collapsing by hand afterwards sticks.
   useEffect(() => {
     if (!autoEdit) return;
-    const timer = setTimeout(() => setIsEditing(true), AUTO_EDIT_DELAY_MS);
+    const timer = setTimeout(openEdit, AUTO_EDIT_DELAY_MS);
     return () => clearTimeout(timer);
   }, [autoEdit]);
 
@@ -240,8 +251,12 @@ export function GameCardShell({
               <button
                 className={`edit-toggle-btn ${isEditing ? 'active' : ''}`}
                 onClick={() => {
-                  setIsEditing((v) => !v);
-                  if (isEditing) onEditCommit?.();
+                  if (isEditing) {
+                    setIsEditing(false);
+                    onEditCommit?.();
+                  } else {
+                    openEdit();
+                  }
                 }}
                 title={isEditing ? 'Done editing' : 'Edit'}
               >
@@ -268,6 +283,16 @@ export function GameCardShell({
 
         <div className="game-card-edit-body" aria-hidden={!isEditing}>
           <div className="game-card-edit-body-inner" ref={editInnerRef}>
+            {completion && (
+              // Inert while collapsed: aria-hidden alone leaves the toggle in the tab order.
+              <div inert={!isEditing}>
+                <CompletionBreakdown
+                  completion={completion}
+                  isOpen={isBreakdownOpen}
+                  onToggle={() => setIsBreakdownOpen((open) => !open)}
+                />
+              </div>
+            )}
             {editBody}
             {inSheet && (
               <RemoveButton

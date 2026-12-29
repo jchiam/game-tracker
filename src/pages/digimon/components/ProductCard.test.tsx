@@ -79,6 +79,12 @@ describe('ProductCard', () => {
     onEditCommit: vi.fn(),
   };
 
+  it('has no completion breakdown, which only roster cards have', () => {
+    const { container } = render(<ProductCard product={makeProduct()} {...props} />);
+    fireEvent.click(screen.getByTitle('Edit'));
+    expect(container.querySelector('.completion-breakdown')).toBeNull();
+  });
+
   it('wears no temper edge, which only roster cards have', () => {
     const { container } = render(<ProductCard product={makeProduct()} {...props} />);
     const card = container.querySelector<HTMLElement>('.game-card')!;

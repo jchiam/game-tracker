@@ -492,6 +492,38 @@ header.
 
 ---
 
+### CompletionBreakdown (shared across games)
+
+`src/components/CompletionBreakdown.tsx` | `CompletionBreakdown.css`
+
+The first item of every roster card's edit view, rendered by `GameCardShell` from its `completion`
+prop. A full-width button reads `Complete` and the percentage; it expands into one row per completion
+part, in declaration order: label, then points earned and possible, rounded down to one decimal. The
+row with the most points left carries `Most to gain`, and a part with an unset target reads
+`No target`. Controlled: the shell owns the open state so that toggling re-measures the edit body
+height, and it starts every edit collapsed.
+
+```html
+<div class="completion-breakdown">
+  <button class="completion-breakdown-toggle" aria-expanded="true">
+    <span>Complete</span>
+    <span class="completion-breakdown-percent">72%</span>
+    <span class="completion-breakdown-chevron" aria-hidden="true">▾</span>
+  </button>
+  <ul class="completion-breakdown-list">
+    <li class="completion-breakdown-row">
+      <span>Traces</span>
+      <span class="completion-breakdown-mark">Most to gain</span>
+      <span class="completion-breakdown-points">0 / 20</span>
+    </li>
+  </ul>
+</div>
+```
+
+**Tokens used:** `--color-brand-primary`, `--color-text-primary`, `--color-text-secondary`, `--typography-font-family-data`, `--typography-font-family-display`, `--typography-font-size-sm`, `--typography-font-size-xs`, `--typography-font-weight-semibold`, `--spacing-1`, `--spacing-2`, `--spacing-sm`, `--spacing-md`, `--border-radius-sm`, `--border-radius-md`, `--transition-fast`
+
+---
+
 ### ScoreBadge (shared across games)
 
 `src/components/ScoreBadge.tsx` | `ScoreBadge.css`
