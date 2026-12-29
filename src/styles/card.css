@@ -139,15 +139,14 @@
 }
 
 /* Right-hand action cluster in the header overlay: optional per-game extras
-   (score badge, …) followed by the edit toggle. Rendered by GameCardShell. */
+   (build readout, …) followed by the edit toggle. Rendered by GameCardShell. */
 .game-card-header-actions {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
 }
 
-/* Stacked, so a completion readout and a score badge fit beside the badge
-   column at phone width. */
+/* Stacked, so extras fit beside the badge column at phone width. */
 .game-card-header-extra {
   display: flex;
   flex-direction: column;

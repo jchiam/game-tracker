@@ -45,7 +45,7 @@ describe('ArcanistCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%$/);
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 

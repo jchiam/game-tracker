@@ -243,6 +243,21 @@ describe('P5xPage', () => {
     expect(editorChip('Rose-gated')).toBeInTheDocument();
   });
 
+  it('sort button reads Gear when sorted by revelation score', () => {
+    const thieves = [makeThief('ann-takamaki', 'Ann Takamaki')];
+    vi.mocked(useThieves).mockReturnValue({
+      ...defaultThievesHook,
+      trackedThieves: thieves,
+      getFilteredRoster: vi.fn().mockReturnValue(thieves),
+    });
+    renderWithProviders(
+      <P5xPage session={createMockSession()} isAuthLoading={false} onSignIn={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByTitle(/sorted alphabetically/i));
+    fireEvent.click(screen.getByTitle(/sorted by level/i));
+    expect(screen.getByTitle(/^sorted by gear score/i)).toHaveTextContent('Gear');
+  });
+
   it('chip composes with search and LEVEL sort, and deactivating restores the roster', () => {
     const thieves = [makeThief('ann-takamaki', 'Ann Takamaki')];
     const mockGetFiltered = vi.fn().mockReturnValue(thieves);

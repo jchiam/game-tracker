@@ -18,7 +18,11 @@ export interface CompletionPart<TEntity> {
    * The Target Build a match or gear score part is measured against. While it
    * is not set the part scores 0 and keeps its weight.
    */
-  target?: { name: string; isSet: (entity: TEntity) => boolean };
+  target?: {
+    /** Singular noun, shown as "No {name} target". */
+    name: string;
+    isSet: (entity: TEntity) => boolean;
+  };
 }
 
 export interface Completion {
@@ -26,6 +30,8 @@ export interface Completion {
   percent: number;
   /** Names of the targets that are not set, in part order. */
   missingTargets: string[];
+  /** True when the entity has parts with a target and none of those targets is set. */
+  noTargetSet: boolean;
 }
 
 /** Absorbs floating-point error, so a finished build does not floor to 99. */
@@ -50,17 +56,23 @@ export function calculateCompletion<TEntity>(
 ): Completion {
   let earned = 0;
   let total = 0;
+  let targets = 0;
   const missingTargets: string[] = [];
   for (const part of parts) {
     if (part.applies && !part.applies(entity)) continue;
     total += part.weight;
+    if (part.target) targets += 1;
     if (part.target && !part.target.isSet(entity)) {
       missingTargets.push(part.target.name);
       continue;
     }
     earned += part.weight * clamp01(part.value(entity));
   }
-  return { percent: total === 0 ? 0 : (earned / total) * 100, missingTargets };
+  return {
+    percent: total === 0 ? 0 : (earned / total) * 100,
+    missingTargets,
+    noTargetSet: targets > 0 && missingTargets.length === targets,
+  };
 }
 
 /** Whole percentage to show: rounded down, so 100 means every part is done. */

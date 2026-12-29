@@ -14,7 +14,7 @@ import { Select } from '@/components/Select';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { ProgressSection } from '@/components/ProgressSection';
 import { StatChip } from '@/components/StatChip';
-import { CompletionReadout } from '@/components/CompletionReadout';
+import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { AE_COMPLETION_PARTS } from '@/pages/arknights-endfield/completionWeights';
 import { getProgressStyle } from '@/utils/progressGradient';
@@ -97,9 +97,7 @@ export function OperatorCard({
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
       inSheet={inSheet}
-      headerExtra={
-        <CompletionReadout completion={calculateCompletion(operator, AE_COMPLETION_PARTS)} />
-      }
+      headerExtra={<BuildReadout completion={calculateCompletion(operator, AE_COMPLETION_PARTS)} />}
       badges={
         <>
           <GameBadge

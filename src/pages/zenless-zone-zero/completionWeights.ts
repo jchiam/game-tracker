@@ -31,6 +31,6 @@ export const ZZZ_COMPLETION_PARTS: CompletionPart<ZzzTrackedAgent>[] = [
     id: 'discScore',
     weight: 30,
     value: (a) => gearProgress(calculateDiscScore(a)),
-    target: { name: 'Drive Discs', isSet: (a) => hasDiscPreferences(a.buildPreferences) },
+    target: { name: 'Drive Disc', isSet: (a) => hasDiscPreferences(a.buildPreferences) },
   },
 ];

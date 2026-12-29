@@ -27,7 +27,7 @@ interface GameCardShellProps {
   onRemove: (e: React.MouseEvent) => void;
   /** GameBadge cluster shown bottom-left of the header. */
   badges: ReactNode;
-  /** Optional extras (completion, score badge, …) stacked left of the edit toggle. */
+  /** Optional extras (build readout, …) stacked left of the edit toggle. */
   headerExtra?: ReactNode;
   /** StatChip row of the collapsed summary. */
   summaryStats: ReactNode;

@@ -5,7 +5,7 @@ import { COMPACT_ROSTER_QUERY } from '@/config/layout';
 export interface RosterSortMode<SortKey extends string> {
   /** Key passed to `filterRoster` while this mode is active. */
   key: SortKey;
-  /** Short label shown on the sort button while active — e.g. "AZ", "Lv", "★". */
+  /** Short label shown on the sort button while active — e.g. "AZ", "Lv", "Gear". */
   label: string;
   /** Phrase completing "Sorted …" / "click to sort …" — e.g. "alphabetically", "by Level". */
   described: string;

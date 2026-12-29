@@ -241,19 +241,18 @@ is unchanged.
 ### Requirement: Revelation score header badge
 
 The Thief card SHALL render a revelation-score badge in `GameCardShell`'s `headerExtra` slot
-when `calculateRevelationScore(thief)` returns a non-negative score, matching the HSR relic /
-N2E cartridge header-badge convention. The badge SHALL display the score as a whole-number
-percentage and carry a grade class derived from the score. When the score is `-1`
-(insufficient data), no badge is rendered.
+when `calculateRevelationScore(thief)` returns a non-negative score, through the shared score
+badge (`shared-score-badge`). The badge SHALL display the score as a whole number and carry a
+grade class derived from the score. When the score is `-1` (insufficient data), no badge is
+rendered.
 
-Grade thresholds SHALL match N2E's `getScoreGrade` scale (S ≥ 90, A ≥ 70, B ≥ 50, C ≥ 30, else
-D). The `score-badge` and grade classes are defined in `ThiefCard.css` (per-game, mirroring the
-duplicated HSR/N2E convention).
+Grade thresholds SHALL match the shared `getScoreGrade` scale (S ≥ 90, A ≥ 70, B ≥ 50, C ≥ 30,
+else D).
 
 #### Scenario: Badge shown when a score is computed
 
 - **WHEN** a Thief has revelation preferences and at least one equipped card, yielding a score ≥ 0
-- **THEN** a score badge is rendered in the card header showing the score as a whole-number percentage with its grade class
+- **THEN** a score badge is rendered in the card header showing the score as a whole number with its grade class
 
 #### Scenario: Grade class reflects the score
 

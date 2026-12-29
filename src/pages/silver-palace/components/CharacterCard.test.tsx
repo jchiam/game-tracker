@@ -152,7 +152,9 @@ describe('CharacterCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<CharacterCard {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(
+      /^Complete\d+%No Implement set target$/,
+    );
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 

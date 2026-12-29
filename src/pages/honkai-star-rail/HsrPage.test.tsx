@@ -115,7 +115,7 @@ describe('HsrPage', () => {
     );
     const sortBtn = container.querySelector('.sort-btn')!;
     const initial = sortBtn.getAttribute('title')!;
-    expect(initial).toMatch(/^sorted by build score/i);
+    expect(initial).toMatch(/^sorted by gear score/i);
     for (let i = 0; i < 4 && sortBtn.textContent !== '%'; i++) fireEvent.click(sortBtn);
     expect(sortBtn).toHaveAttribute('title', expect.stringMatching(/^sorted by completion/i));
     expect(getFilteredRoster.mock.lastCall![1]).toBe('ALPHA');
@@ -425,7 +425,7 @@ describe('HsrPage', () => {
     const session = createMockSession();
     renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
     expect(screen.queryByPlaceholderText(/search by name/i)).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/sorted by build score/i)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/sorted by gear score/i)).not.toBeInTheDocument();
   });
 
   it('shows search and sort controls when characters are tracked', () => {
@@ -440,7 +440,7 @@ describe('HsrPage', () => {
       <HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />,
     );
     expect(screen.getByPlaceholderText(/search by name/i)).toBeInTheDocument();
-    expect(screen.getByTitle(/sorted by build score/i)).toBeInTheDocument();
+    expect(screen.getByTitle(/sorted by gear score/i)).toBeInTheDocument();
     // HSR declares no filter chips — the shared layout renders no filter bar or Filters button
     expect(container.querySelector('.filter-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
@@ -449,7 +449,7 @@ describe('HsrPage', () => {
 
   // --- Sort button toggle ---
 
-  it('sort button has active class and ★ label in default SCORE mode', () => {
+  it('sort button has active class and Gear label in default SCORE mode', () => {
     const session = createMockSession();
     const chars = [makeChar('acheron', 'Acheron')];
     vi.mocked(useCharacters).mockReturnValue({
@@ -458,9 +458,9 @@ describe('HsrPage', () => {
       getFilteredRoster: vi.fn().mockReturnValue(chars),
     });
     renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
-    const sortBtn = screen.getByTitle(/sorted by build score/i);
+    const sortBtn = screen.getByTitle(/sorted by gear score/i);
     expect(sortBtn).toHaveClass('active');
-    expect(sortBtn).toHaveTextContent('★');
+    expect(sortBtn).toHaveTextContent('Gear');
   });
 
   it('sort button loses active class and shows AZ label after toggling to ALPHA', () => {
@@ -472,7 +472,7 @@ describe('HsrPage', () => {
       getFilteredRoster: vi.fn().mockReturnValue(chars),
     });
     renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
-    fireEvent.click(screen.getByTitle(/sorted by build score/i));
+    fireEvent.click(screen.getByTitle(/sorted by gear score/i));
     const sortBtn = screen.getByTitle(/sorted alphabetically/i);
     expect(sortBtn).not.toHaveClass('active');
     expect(sortBtn).toHaveTextContent('AZ');
@@ -488,7 +488,7 @@ describe('HsrPage', () => {
       getFilteredRoster,
     });
     renderWithProviders(<HsrPage session={session} isAuthLoading={false} onSignIn={vi.fn()} />);
-    fireEvent.click(screen.getByTitle(/sorted by build score/i));
+    fireEvent.click(screen.getByTitle(/sorted by gear score/i));
     expect(getFilteredRoster).toHaveBeenCalledWith(
       '',
       'ALPHA',

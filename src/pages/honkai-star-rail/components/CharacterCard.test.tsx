@@ -69,7 +69,7 @@ describe('CharacterCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
   it('shows the build score and completion as two numbers', () => {
@@ -80,12 +80,11 @@ describe('CharacterCard', () => {
       buildPreferences: { ...emptyPrefs, relicSetId: '101' },
     });
     const { container } = render(<CharacterCard char={char} {...defaultProps} />);
-    expect(container.querySelector('.score-badge')).toHaveTextContent('80%A');
+    expect(container.querySelector('.score-badge')).toHaveTextContent(/^GearA80$/);
     // 20 level + 20 traces + 37.5 × 0.8 relic score, with no Light Cone target.
-    expect(container.querySelector('.completion-readout')).toHaveTextContent(
-      'Complete70%No target',
+    expect(container.querySelector('.build-readout')).toHaveTextContent(
+      /^Complete70%GearA80No Light Cone target$/,
     );
-    expect(screen.getByRole('note', { name: 'No target: Light Cone' })).toBeInTheDocument();
     vi.mocked(calculateRelicScore).mockReturnValue(-1);
   });
 
@@ -572,7 +571,7 @@ describe('CharacterCard', () => {
       },
     });
     render(<CharacterCard char={char} {...defaultProps} />);
-    expect(screen.getByText('73%')).toBeInTheDocument();
+    expect(screen.getByText('73')).toBeInTheDocument();
   });
 
   // --- Relic set one-liner ---

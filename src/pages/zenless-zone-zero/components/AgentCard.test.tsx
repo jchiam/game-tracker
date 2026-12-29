@@ -57,7 +57,7 @@ describe('AgentCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<AgentCard {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
   it('renders name and rarity/specialty/element badges with mapped labels', () => {

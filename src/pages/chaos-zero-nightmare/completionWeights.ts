@@ -31,7 +31,7 @@ export const CZN_COMPLETION_PARTS: CompletionPart<CznTrackedCombatant>[] = [
     weight: 40,
     value: (c) => gearProgress(calculateFragmentScore(c)),
     target: {
-      name: 'Memory Fragments',
+      name: 'Memory Fragment',
       isSet: (c) => hasFragmentPreferences(c.fragmentPreferences),
     },
   },

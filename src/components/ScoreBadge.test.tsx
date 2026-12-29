@@ -3,16 +3,14 @@ import { render, screen } from '@testing-library/react';
 import { ScoreBadge } from './ScoreBadge';
 
 describe('ScoreBadge', () => {
-  it('renders the rounded percentage and grade letter', () => {
-    render(<ScoreBadge score={82} />);
-    expect(screen.getByText('82%')).toBeInTheDocument();
-    expect(screen.getByText('A')).toBeInTheDocument();
+  it('names the gear score, grade first, with no percent sign', () => {
+    const { container } = render(<ScoreBadge score={57.6} />);
+    expect(container).toHaveTextContent(/^GearB58$/);
   });
 
-  it('positions the rail marker at the score percentage', () => {
+  it('has no progress bar', () => {
     const { container } = render(<ScoreBadge score={73} />);
-    const rail = container.querySelector('.score-badge-rail') as HTMLElement;
-    expect(rail.style.getPropertyValue('--score-pos')).toBe('73%');
+    expect(container.querySelector('.score-badge-rail')).toBeNull();
   });
 
   it('renders nothing for a negative sentinel score', () => {

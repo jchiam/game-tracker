@@ -122,14 +122,12 @@ export function ProductCard({
         }
         headerExtra={
           summary && (
-            <div className="score-badge product-progress-badge">
-              <span className="score-badge-readout">
-                <span
-                  className="score-badge-value"
-                  style={{ color: getProgressStyle(summary.overall, 0, 100).color }}
-                >
-                  {summary.overall}%
-                </span>
+            <div className="product-progress-badge">
+              <span
+                className="product-progress-value"
+                style={{ color: getProgressStyle(summary.overall, 0, 100).color }}
+              >
+                {summary.overall}%
               </span>
             </div>
           )

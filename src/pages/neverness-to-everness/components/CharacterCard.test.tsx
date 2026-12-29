@@ -78,7 +78,7 @@ describe('CharacterCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.completion-readout')).toHaveTextContent(/^Complete\d+%/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
   it('renders the character name', () => {
@@ -240,7 +240,7 @@ describe('CharacterCard', () => {
     });
     const { container } = render(<CharacterCard character={char} {...defaultProps} />);
     expect(screen.queryByText(/^Cart \d+%$/)).not.toBeInTheDocument();
-    expect(container.querySelector('.score-badge-value')?.textContent).toBe('82%');
+    expect(container.querySelector('.score-badge-value')?.textContent).toBe('82');
   });
 
   it('wears the temper edge when scored, none for the sentinel', () => {
@@ -526,7 +526,7 @@ describe('CharacterCard', () => {
     const badge = container.querySelector('.score-badge');
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveClass('grade-a');
-    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('75')).toBeInTheDocument();
   });
 
   // --- Target Build display ---

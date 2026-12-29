@@ -111,3 +111,19 @@
   background: color-mix(in srgb, var(--color-dgm-line-xros-loader) 25%, transparent);
   border-color: color-mix(in srgb, var(--color-dgm-line-xros-loader) 60%, transparent);
 }
+
+/* Header extra: overall Game Progress, on the glass the roster cards use. */
+.product-progress-badge {
+  display: inline-flex;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--border-radius-sm);
+  background: rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.product-progress-value {
+  font-family: var(--typography-font-family-data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--typography-font-size-xs);
+  font-weight: var(--typography-font-weight-bold);
+}

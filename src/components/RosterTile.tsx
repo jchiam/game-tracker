@@ -62,7 +62,7 @@ export function RosterTile({
     `Level ${level}`,
     completion !== undefined && `${displayCompletion(completion)}% complete`,
     ladderText,
-    grade && `grade ${grade}`,
+    grade && `gear grade ${grade}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -90,7 +90,11 @@ export function RosterTile({
     >
       <span className="roster-tile-portrait">
         <img src={imageUrl} alt="" loading="lazy" decoding="async" />
-        {grade && <span className={`roster-tile-grade grade-${grade.toLowerCase()}`}>{grade}</span>}
+        {grade && (
+          <span className={`roster-tile-grade grade-${grade.toLowerCase()}`}>
+            <span className="roster-tile-grade-label">Gear</span> {grade}
+          </span>
+        )}
       </span>
       <span className="roster-tile-name">{name}</span>
       <span className="roster-tile-meta">

@@ -52,8 +52,27 @@ describe('calculateCompletion', () => {
     expect(calculateCompletion(unit({ target: false }), PARTS)).toEqual({
       percent: 80,
       missingTargets: ['gear'],
+      noTargetSet: true,
     });
     expect(calculateCompletion(unit(), PARTS).missingTargets).toEqual([]);
+  });
+
+  it('reports no target set only when every target is missing', () => {
+    const flag = (...isSet: boolean[]) =>
+      calculateCompletion(
+        null,
+        isSet.map((set, i) => ({
+          id: String(i),
+          weight: 1,
+          value: () => 1,
+          target: { name: String(i), isSet: () => set },
+        })),
+      ).noTargetSet;
+    expect(flag(false, false)).toBe(true);
+    expect(flag(true, false)).toBe(false);
+    expect(flag(true, true)).toBe(false);
+    // A game without targets is not missing any.
+    expect(flag()).toBe(false);
   });
 
   it('is 0 when no part applies', () => {

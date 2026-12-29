@@ -21,9 +21,11 @@ describe('RosterTile', () => {
     expect(screen.getByText('Acheron')).toBeInTheDocument();
     expect(screen.getByText('Lv80')).toBeInTheDocument();
     expect(screen.getByText('Traces')).toBeInTheDocument();
-    expect(screen.getByText('B')).toHaveClass('roster-tile-grade', 'grade-b');
+    expect(screen.getByText('Gear').parentElement).toHaveClass('roster-tile-grade', 'grade-b');
     expect(screen.getByRole('button')).toHaveClass('has-temper-edge');
-    expect(screen.getByRole('button')).toHaveAccessibleName('Acheron, Level 80, Traces, grade B');
+    expect(screen.getByRole('button')).toHaveAccessibleName(
+      'Acheron, Level 80, Traces, gear grade B',
+    );
   });
 
   it('shows no grade and no temper edge for an unscored entity', () => {
@@ -48,7 +50,7 @@ describe('RosterTile', () => {
     );
     expect(container.querySelector('.roster-tile-completion')).toHaveTextContent('99%');
     expect(screen.getByRole('button')).toHaveAccessibleName(
-      'Acheron, Level 80, 99% complete, Traces, grade B',
+      'Acheron, Level 80, 99% complete, Traces, gear grade B',
     );
   });
 

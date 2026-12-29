@@ -22,13 +22,12 @@ import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { PreferenceChainReadout } from '@/components/PreferenceChainReadout';
 import { ProgressSection } from '@/components/ProgressSection';
 import { StatChip } from '@/components/StatChip';
-import { CompletionReadout } from '@/components/CompletionReadout';
+import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { P5X_COMPLETION_PARTS } from '@/pages/persona-5-phantom-x/completionWeights';
 import { getProgressStyle } from '@/utils/progressGradient';
 import { calculateRevelationScore } from '@/utils/revelationScoring';
 import { p5xLevelCap } from '@/utils/p5xLevelCap';
-import { ScoreBadge } from '@/components/ScoreBadge';
 import { decorativeGateIcon, namedGateIcon } from '@/lib/gateItems';
 import { GATE_ITEMS } from '@/pages/persona-5-phantom-x/gateItems';
 import './ThiefCard.css';
@@ -238,10 +237,10 @@ export function ThiefCard({
         </>
       }
       headerExtra={
-        <>
-          <CompletionReadout completion={calculateCompletion(thief, P5X_COMPLETION_PARTS)} />
-          <ScoreBadge score={revScore} />
-        </>
+        <BuildReadout
+          completion={calculateCompletion(thief, P5X_COMPLETION_PARTS)}
+          score={revScore}
+        />
       }
       temperScore={revScore}
       summaryStats={
