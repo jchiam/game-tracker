@@ -160,7 +160,7 @@ The anodized-edge presentation SHALL be defined exactly once, in `src/styles/car
 
 #### Scenario: Unedged cards are unaffected
 
-- **WHEN** a card renders without `has-temper-edge` (R1999, AE, or a scored game's insufficient-data card)
+- **WHEN** a card renders without `has-temper-edge` (a collection-modality product card)
 - **THEN** no edge or glow renders and the card's geometry matches the pre-feature layout
 
 ### Requirement: Section-group primitive defined once

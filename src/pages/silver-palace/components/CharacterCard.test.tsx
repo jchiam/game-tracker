@@ -158,6 +158,13 @@ describe('CharacterCard', () => {
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<CharacterCard {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders name with rarity, Reactor Attribute, and Identity badges', () => {
     render(<CharacterCard {...defaultProps} />);
     expect(screen.getByText('Rex')).toBeInTheDocument();

@@ -291,7 +291,7 @@ export interface GlanceConfig<TEntity> {
   level: (entity: TEntity) => number;
   /**
    * Equipment-match score (0–100, negative when none can be computed) for the
-   * tile's grade corner and temper edge — the same function the card's score
+   * tile's grade corner — the same function the card's score
    * badge uses. Omitted for games that do not score equipment.
    */
   score?: (entity: TEntity) => number;

@@ -112,6 +112,13 @@ describe('CombatantCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<CombatantCard {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders name with rarity, class, and attribute badges', () => {
     render(<CombatantCard {...defaultProps} />);
     expect(screen.getByText('Mei Lin')).toBeInTheDocument();

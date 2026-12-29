@@ -39,7 +39,7 @@
   box-shadow: var(--shadow-card-hover);
 }
 
-/* The anodized temper edge — the card's score position on the ramp, worn as a
+/* The anodized temper edge — the entity's completion on the ramp, worn as a
    3px crown. `--temper` is set inline per card by GameCardShell from the shared
    progress gradient; cards without the class render no edge at all. */
 .game-card.has-temper-edge::before {

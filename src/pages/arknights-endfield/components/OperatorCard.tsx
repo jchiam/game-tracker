@@ -86,6 +86,8 @@ export function OperatorCard({
     : getProgressStyle(0, 0, 1);
   const weaponLevelPs = getProgressStyle(operator.weaponLevel, 1, 90);
 
+  const completion = calculateCompletion(operator, AE_COMPLETION_PARTS);
+
   return (
     <GameCardShell
       name={operator.name}
@@ -97,7 +99,8 @@ export function OperatorCard({
       onEditCommit={onEditCommit}
       autoEdit={autoEdit}
       inSheet={inSheet}
-      headerExtra={<BuildReadout completion={calculateCompletion(operator, AE_COMPLETION_PARTS)} />}
+      completion={completion}
+      headerExtra={<BuildReadout completion={completion} />}
       badges={
         <>
           <GameBadge

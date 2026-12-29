@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { getMugshotUrl } from '@/lib/imagekit';
 import { REMOVE_CONFIRM_MS } from '@/config/roster';
+import type { Completion } from '@/utils/completion';
 import { getProgressStyle } from '@/utils/progressGradient';
 
 interface GameCardShellProps {
@@ -42,11 +43,11 @@ interface GameCardShellProps {
   /** Edit-mode sections, expanded when the edit toggle is active. */
   editBody: ReactNode;
   /**
-   * Equipment-match score (0–100) driving the anodized temper edge — the card
-   * wears the ramp colour at this score as a 3px crown. Omitted or negative
-   * (the insufficient-data sentinel), the card renders with no edge.
+   * The entity's completion, driving the anodized temper edge — the card wears
+   * the ramp colour at this percentage as a 3px crown. Every roster-modality
+   * game passes it; omitted (a collection card), the card renders with no edge.
    */
-  temperScore?: number;
+  completion?: Completion;
   /**
    * Opt into a fixed two-line reserve for the summary chip row. When true the
    * shell tags the card with `.reserve-summary-rows`; the `min-height` rule
@@ -111,7 +112,7 @@ export function GameCardShell({
   summaryLine,
   editBody,
   reserveSummaryRows = false,
-  temperScore,
+  completion,
   onEditCommit,
   autoEdit = false,
   inSheet = false,
@@ -163,19 +164,18 @@ export function GameCardShell({
     }
   });
 
-  // The anodized temper edge — the card's score position on the ramp, worn as
-  // a 3px crown. Colour comes from the shared progress gradient so the edge,
-  // score badge, and investment sliders all speak the same ramp.
-  const hasTemperEdge = temperScore !== undefined && temperScore >= 0;
-  const temperStyle = hasTemperEdge
-    ? ({ '--temper': getProgressStyle(temperScore, 0, 100).color } as CSSProperties)
+  // The anodized temper edge — the entity's completion on the ramp, worn as a
+  // 3px crown. Colour comes from the shared progress gradient so the edge, the
+  // completion readout, and investment sliders all speak the same ramp.
+  const temperStyle = completion
+    ? ({ '--temper': getProgressStyle(completion.percent, 0, 100).color } as CSSProperties)
     : undefined;
 
   return (
     <div
       className={`game-card ${isEditing ? 'is-editing' : ''} ${inSheet ? 'in-sheet' : ''} ${
         reserveSummaryRows ? 'reserve-summary-rows' : ''
-      } ${hasTemperEdge ? 'has-temper-edge' : ''} ${heldReason ? 'is-held' : ''} ${
+      } ${completion ? 'has-temper-edge' : ''} ${heldReason ? 'is-held' : ''} ${
         isExiting ? 'is-exiting' : ''
       }`}
       style={temperStyle}

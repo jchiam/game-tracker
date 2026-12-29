@@ -41,7 +41,7 @@ The compact layout SHALL arrange tiles in three equal columns. The roster contro
 
 ### Requirement: Tile content
 
-A tile SHALL show the entity's portrait, its name, its level, its completion percentage, and its glance ladder. A game that scores equipment SHALL show that score's grade on the tile, visibly labelled `Gear` and named as the gear grade in the tile's accessible name, and a card that wears the anodized temper edge SHALL wear it on the tile. A tile SHALL NOT show badges, summary lines, or a favorite, remove, or edit control.
+A tile SHALL show the entity's portrait, its name, its level, its completion percentage, its glance ladder, and the anodized temper edge in the same completion colour as its card. A game that scores equipment SHALL show that score's grade on the tile, visibly labelled `Gear` and named as the gear grade in the tile's accessible name. A tile SHALL NOT show badges, summary lines, or a favorite, remove, or edit control.
 
 #### Scenario: Scored game tile
 
@@ -61,7 +61,12 @@ A tile SHALL show the entity's portrait, its name, its level, its completion per
 #### Scenario: Unscored game tile
 
 - **WHEN** an R1999 arcanist is shown as a tile
-- **THEN** the tile shows its completion percentage, no score grade, and no temper edge
+- **THEN** the tile shows its completion percentage and the temper edge, and no score grade
+
+#### Scenario: Edge matches the percentage
+
+- **WHEN** any tile is rendered
+- **THEN** its edge and its completion percentage have the same colour
 
 #### Scenario: No controls on the tile
 

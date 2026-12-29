@@ -34,16 +34,16 @@ export const CardStructure: Story = {
 };
 
 /**
- * The anodized temper edge — a card's equipment-match score worn as a 3px crown,
- * coloured by the score's position on the investment ramp. GameCardShell sets the
+ * The anodized temper edge — an entity's completion worn as a 3px crown,
+ * coloured by its position on the investment ramp. GameCardShell sets the
  * inline `--temper` (via the shared progress gradient) and the `has-temper-edge`
- * class from its `temperScore` prop; cards without a score render no edge. Hovering
+ * class from its `completion` prop; cards without one render no edge. Hovering
  * an edged card intensifies the glow.
  */
 export const AnodizedEdge: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 'var(--spacing-md)' }}>
-      {/* --temper values are getProgressStyle(score, 0, 100).color at 12 / 58 / 92 */}
+      {/* --temper values are getProgressStyle(percent, 0, 100).color at 12 / 58 / 92 */}
       {[
         ['12% — rust', 'rgb(161, 108, 74)'],
         ['58% — amber→gold', 'rgb(209, 163, 57)'],

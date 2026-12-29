@@ -72,6 +72,13 @@ describe('ThiefCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<ThiefCard {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('renders thief name and role/element badges', () => {
     render(<ThiefCard {...defaultProps} />);
     expect(screen.getByText('Ann Takamaki')).toBeInTheDocument();
@@ -804,14 +811,6 @@ describe('ThiefCard', () => {
     expect(badge).not.toBeNull();
     expect(badge!.querySelector('.score-badge-value')!.textContent).toMatch(/^\d+$/);
     expect(badge!.className).toMatch(/grade-[sabcd]/);
-  });
-
-  it('wears the temper edge when scored, none for the sentinel', () => {
-    const scored = render(<ThiefCard {...defaultProps} thief={scoredThief()} />);
-    expect(scored.container.querySelector('.game-card.has-temper-edge')).toBeInTheDocument();
-    scored.unmount();
-    const sentinel = render(<ThiefCard {...defaultProps} />);
-    expect(sentinel.container.querySelector('.game-card.has-temper-edge')).not.toBeInTheDocument();
   });
 
   it('renders no score badge when the score is insufficient data (no prefs / no cards)', () => {

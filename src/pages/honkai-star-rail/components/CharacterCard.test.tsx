@@ -72,6 +72,13 @@ describe('CharacterCard', () => {
     expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%GearNo target$/);
   });
 
+  it('wears the temper edge in its completion colour', () => {
+    const { container } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
+    const card = container.querySelector<HTMLElement>('.game-card.has-temper-edge')!;
+    const readout = container.querySelector<HTMLElement>('.build-readout-value')!;
+    expect(card.style.getPropertyValue('--temper')).toBe(readout.style.color);
+  });
+
   it('shows the build score and completion as two numbers', () => {
     vi.mocked(calculateRelicScore).mockReturnValue(80);
     const char = makeChar({
@@ -215,14 +222,20 @@ describe('CharacterCard', () => {
     expect(container.querySelector('.score-badge.grade-a')).toBeInTheDocument();
   });
 
-  it('wears the temper edge when scored, none for the sentinel', () => {
-    vi.mocked(calculateRelicScore).mockReturnValue(80);
-    const scored = render(<CharacterCard char={makeChar()} {...defaultProps} />);
-    expect(scored.container.querySelector('.game-card.has-temper-edge')).toBeInTheDocument();
-    scored.unmount();
+  it('keeps the gear score out of the temper edge', () => {
+    const edge = (relicScore: number, grade: string) => {
+      vi.mocked(calculateRelicScore).mockReturnValue(relicScore);
+      // No relic target, so the relic score changes the badge but not completion.
+      const { container, unmount } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
+      expect(container.querySelector('.score-badge')).toHaveClass(grade);
+      const color = container
+        .querySelector<HTMLElement>('.game-card.has-temper-edge')!
+        .style.getPropertyValue('--temper');
+      unmount();
+      return color;
+    };
+    expect(edge(95, 'grade-s')).toBe(edge(10, 'grade-d'));
     vi.mocked(calculateRelicScore).mockReturnValue(-1);
-    const sentinel = render(<CharacterCard char={makeChar()} {...defaultProps} />);
-    expect(sentinel.container.querySelector('.game-card.has-temper-edge')).not.toBeInTheDocument();
   });
 
   it('applies grade-b class to score badge for a score of 65', () => {
