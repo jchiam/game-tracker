@@ -13,7 +13,7 @@ Canonical glossary of the domain concepts used across this codebase, its openspe
 | Reverse: 1999            | `r1999`  | `reverse1999`           | **arcanist**        | Psychubes, afflatus; parties support `tier` and favorite toggle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Persona 5: The Phantom X | `p5x`    | `persona-5-phantom-x`   | **thief**           | Awareness (A0–A6 duplicate ranks), Mindscape node tree (Outer/Inner — see Mindscape), bound Persona per thief (`personaName`), codename, Revelations + weapons                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Arknights: Endfield      | `ae`     | `arknights-endfield`    | **operator**        | Weapons; Phase-1 scope is roster + parties; weapon catalog is hand-authored (see Update Pipeline)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Neverness to Everness    | `n2e`    | `neverness-to-everness` | **character**       | Espers (`esperType` on each character), Abilities (one maxed flag), the Console (cartridge + cartridge preferences + modules), arcs; parties support `tier` and favorite toggle                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Neverness to Everness    | `n2e`    | `neverness-to-everness` | **character**       | Espers (`esperType` on each character), Abilities (one maxed flag), the Console (cartridge + cartridge preferences + modules), Arcs with a preferred-Arcs ranking; parties support `tier` and favorite toggle                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Digimon Virtual Pets     | `dgm`    | `digimon`               | **product**         | Collection modality (see Tracker Modality): one **Product** per release (`line`, `series`, `releaseYear`, `variants`, optional `guide`; `DGM_LINES` = distinct lines in catalog order), each with its colourway / regional **Variants**; a tracked product carries favorite, notes, per-variant state (Copies per Condition + a wishlist flag — see Ownership), and Game Progress item ids; the tracked set is the **collection**; second view is **Completion** (products, variants, and copies owned per line); no parties, equipment, or scoring; catalog and guides are seed-generated (see Update Pipeline) |
 
 Each game is a self-contained module under `src/data/{game}/`, `src/services/{game}/`, `src/hooks/{game}/`, `src/pages/{game}/`, with shared code in `src/components/`, `src/lib/`, `src/utils/`, `src/types.ts`.
@@ -150,6 +150,17 @@ breakthrough cap on ability level. N2E specs and UI call them **Abilities**, nev
 character card the Abilities section sits between Awakening and Arc, outside the Console. Its full
 behaviour lives in the `n2e-character-detail` spec.
 
+### Arc (N2E)
+
+Neverness to Everness's weapon analog: one Arc per character, tracked as columns on the character
+row, never as its own tracked entity: `arcId` (`ALL_ARCS` id, or `null`), `arcLevel` (1–80),
+`arcTier` (1–5, shown T1–T5, raised by duplicates), plus `arcPreferences`, an ordered list of
+preferred Arc ids, first choice first, with no operators. Every Arc and every character has one
+**Arc type** (Solid, Liquid, Plasma, Gas, Condensate). The game lets a character equip an Arc of
+another type; the tracker deliberately offers only the character's own type, and keeps an already
+equipped off-type Arc visible and changeable. Its full behaviour lives in the `n2e-character-detail`
+spec.
+
 ### Console (N2E)
 
 The Neverness to Everness housing that comprises a character's equipped **cartridge** (with its
@@ -158,7 +169,7 @@ tracked minimally — a single `modulesConfigured` boolean done/not-done flag on
 (the shape of HSR's `tracesAttained`), not a modeled item. The **Target Build** (the read-only
 cartridge-preference readout: Set, Main chain, Subs chain, comments) is the Console's shared
 preference display, relevant to both cartridge and modules. In the character card the Console renders
-as a single labeled group in the edit body (after Arc), ordered cartridge → modules → Target Build.
+as a single labeled group in the edit body (after Preferred Arcs), ordered cartridge → modules → Target Build.
 Its full behaviour lives in the `n2e-character-detail` spec.
 
 ### Mindscape (ZZZ, P5X)

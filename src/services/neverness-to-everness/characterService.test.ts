@@ -38,6 +38,7 @@ describe('characterService', () => {
       arc_id: 1,
       arc_level: 30,
       arc_tier: 2,
+      arc_preferences: ['fork_BlackBook', 'fork_ellie'],
       cartridge_id: 'Cosmos_orange',
       cartridge_preference_id: null,
       cartridge_rarity: 'S',
@@ -61,6 +62,7 @@ describe('characterService', () => {
     expect(result[0].awakening).toEqual([true, true, false, false, false, false]);
     expect(result[0].arcId).toBe(1);
     expect(result[0].arcTier).toBe(2);
+    expect(result[0].arcPreferences).toEqual(['fork_BlackBook', 'fork_ellie']);
     expect(result[0].cartridgeId).toBe('Cosmos_orange');
     expect(result[0].cartridgeRarity).toBe('S');
     expect(result[0].cartridgeSubStats).toEqual(['ATK%', 'CRIT DMG', 'HP%', 'DEF%']);
@@ -90,6 +92,8 @@ describe('characterService', () => {
     const result = (await service.loadCharactersFromDB('user-1')).live;
 
     expect(result[0].cartridgeMainStat).toBe('Cosmos DMG Bonus');
+    // A row cached before the column existed has no arc_preferences.
+    expect(result[0].arcPreferences).toEqual([]);
     // 'Break Intensity' is unchanged (identity); the rest are remapped.
     expect(result[0].cartridgeSubStats).toEqual(['HP%', 'CRIT DMG', 'ATK%', 'Break Intensity']);
     expect(result[0].cartridgePreferences.mainStats).toEqual([
@@ -152,6 +156,7 @@ describe('characterService', () => {
       arc_id: null,
       arc_level: 1,
       arc_tier: 1,
+      arc_preferences: [],
       cartridge_id: null,
       cartridge_preference_id: null,
       cartridge_rarity: null,
@@ -172,6 +177,7 @@ describe('characterService', () => {
       abilitiesMaxed: true,
       awakening: [true, true, true, false, false, false],
       arcId: 'arc-1',
+      arcPreferences: ['arc-2', 'arc-1'],
       cartridgeSubStats: ['ATK%', 'CRIT DMG'],
       isFavorited: true,
     });
@@ -183,6 +189,7 @@ describe('characterService', () => {
       abilities_maxed: true,
       awakening_slots: [true, true, true, false, false, false],
       arc_id: 'arc-1',
+      arc_preferences: ['arc-2', 'arc-1'],
       cartridge_sub_stats: ['ATK%', 'CRIT DMG'],
       is_favorited: true,
     });

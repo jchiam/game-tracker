@@ -24,6 +24,7 @@ function makeChar(overrides: Partial<N2ETrackedCharacter> = {}): N2ETrackedChara
     arcId: null,
     arcLevel: 1,
     arcTier: 1,
+    arcPreferences: [],
     cartridgeId: null,
     cartridgeRarity: null,
     cartridgeLevel: 0,

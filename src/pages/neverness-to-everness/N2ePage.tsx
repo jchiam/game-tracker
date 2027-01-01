@@ -39,6 +39,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
     toggleAbilitiesMaxed,
     toggleAwakeningSlot,
     updateArc,
+    updateArcPreferences,
     updateCartridge,
     saveCartridgePreferences,
     toggleFavoriteCharacter,
@@ -147,6 +148,7 @@ export function N2ePage({ session, isAuthLoading, onSignIn }: N2ePageProps) {
           onToggleAbilities={toggleAbilitiesMaxed}
           onToggleAwakening={toggleAwakeningSlot}
           onUpdateArc={updateArc}
+          onUpdateArcPreferences={updateArcPreferences}
           onUpdateCartridge={updateCartridge}
           onToggleFavorite={(id, value) => {
             // Favorite is a completed intent — release in the same handler

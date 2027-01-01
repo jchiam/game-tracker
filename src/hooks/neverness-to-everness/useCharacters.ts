@@ -30,6 +30,7 @@ function createTrackedCharacter(character: N2ECharacter): N2ETrackedCharacter {
     arcId: null,
     arcLevel: 1,
     arcTier: 1,
+    arcPreferences: [],
     cartridgeId: null,
     cartridgeRarity: null,
     cartridgeLevel: 0,
@@ -100,6 +101,11 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   const updateArc = (id: string, arcId: string | null, arcLevel: number, arcTier: number) =>
     applyPatch(id, { arcId, arcLevel, arcTier });
 
+  // Ordered pure ranking; duplicates dropped while preserving order.
+  const updateArcPreferences = makeFieldUpdater('arcPreferences', {
+    transform: (preferences) => preferences.filter((a, i) => preferences.indexOf(a) === i),
+  });
+
   const updateCartridge = (id: string, patch: N2ECartridgePatch) => applyPatch(id, patch);
 
   const saveCartridgePreferences = (
@@ -144,6 +150,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     toggleAbilitiesMaxed,
     toggleAwakeningSlot,
     updateArc,
+    updateArcPreferences,
     updateCartridge,
     saveCartridgePreferences,
     toggleFavoriteCharacter,

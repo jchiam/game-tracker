@@ -6,6 +6,8 @@ import {
 } from '@/hooks/neverness-to-everness/characterLimits';
 import { calculateCartridgeScore, hasCartridgePreferences } from '@/utils/cartridgeScoring';
 import { gearProgress, ladderProgress, type CompletionPart } from '@/utils/completion';
+import { rankTerm } from '@/utils/rankTerm';
+import { resolveArcRank } from '@/pages/neverness-to-everness/components/arcMatch';
 
 /**
  * Neverness to Everness completion parts. The cartridge parts test
@@ -21,12 +23,18 @@ export const N2E_COMPLETION_PARTS: CompletionPart<N2ETrackedCharacter>[] = [
   },
   { id: 'abilities', label: 'Abilities', weight: 20, value: (c) => Number(c.abilitiesMaxed) },
   { id: 'modules', label: 'Modules', weight: 10, value: (c) => Number(c.modulesConfigured) },
-  { id: 'arc', label: 'Arc equipped', weight: 5, value: (c) => Number(c.arcId !== null) },
   {
     id: 'arcLevel',
     label: 'Arc level',
-    weight: 15,
+    weight: 10,
     value: (c) => (c.arcId ? ladderProgress(c.arcLevel, 1, N2E_ARC_MAX_LEVEL) : 0),
+  },
+  {
+    id: 'arcMatch',
+    label: 'Arc match',
+    weight: 10,
+    value: (c) => rankTerm(resolveArcRank(c.arcId, c.arcPreferences) ?? -1),
+    target: { name: 'Arc', isSet: (c) => c.arcPreferences.length > 0 },
   },
   {
     id: 'cartridgeLevel',
