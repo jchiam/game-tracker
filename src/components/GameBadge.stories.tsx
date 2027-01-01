@@ -91,7 +91,7 @@ export const N2EArc: Story = {
       <GameBadge label="Liquid" variant="arc" modifier="liquid" />
       <GameBadge label="Plasma" variant="arc" modifier="plasma" />
       <GameBadge label="Solid" variant="arc" modifier="solid" />
-      <GameBadge label="Synthesis" variant="arc" modifier="synthesis" />
+      <GameBadge label="Condensate" variant="arc" modifier="condensate" />
     </div>
   ),
 };

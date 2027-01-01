@@ -15,7 +15,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_ellie',
     name: 'Blossom Theater',
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_ellie.webp',
   },
   {
@@ -29,14 +29,14 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_LunarPhase',
     name: 'Blushing Mirage',
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_LunarPhase.webp',
   },
   {
     id: 'fork_jingmotingyuan',
     name: 'Camellia Society',
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_jingmotingyuan.webp',
   },
   {
@@ -85,7 +85,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_Arachne',
     name: 'Eternal Waltz',
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_Arachne.webp',
   },
   {
@@ -106,7 +106,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_KnightCandy',
     name: 'Fluff of Ferocity',
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_KnightCandy.webp',
   },
   {
@@ -232,7 +232,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_GoldWool',
     name: "What's Desired",
     rarity: 'S',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_GoldWool.webp',
   },
   {
@@ -254,7 +254,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_koinobori',
     name: 'A Time Will Come',
     rarity: 'A',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_koinobori.webp',
   },
   {
@@ -317,7 +317,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_snowman',
     name: "The Fools' Spring",
     rarity: 'A',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_snowman.webp',
   },
   {
@@ -331,14 +331,14 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_BitterCake',
     name: 'The Good, The Bad, The Bitter',
     rarity: 'A',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_BitterCake.webp',
   },
   {
     id: 'fork_tuansanlang',
     name: 'The Great Thief',
     rarity: 'A',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_tuansanlang.webp',
   },
   {
@@ -352,7 +352,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_yuren',
     name: 'Umbrella',
     rarity: 'A',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_yuren.webp',
   },
   {
@@ -381,7 +381,7 @@ export const ALL_ARCS: N2EArc[] = [
     id: 'fork_dustbin',
     name: 'Dangerous Game',
     rarity: 'B',
-    arcType: 'Synthesis',
+    arcType: 'Condensate',
     imageUrl: '/assets/neverness-to-everness/arcs/fork_dustbin.webp',
   },
   {

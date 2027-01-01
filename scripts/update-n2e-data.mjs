@@ -53,7 +53,7 @@ const ARC_ICON_BASE = 'https://raw.githubusercontent.com/Waifus-Grace/NTE_Assets
 
 const RARITY_MAP = { 5: 'S', 4: 'A' };
 const QUALITY_MAP = { orange: 'S', purple: 'A', blue: 'B' };
-const ARC_TYPE_MAP = { 1: 'Solid', 2: 'Liquid', 3: 'Plasma', 4: 'Gas', 5: 'Synthesis' };
+const ARC_TYPE_MAP = { 1: 'Solid', 2: 'Liquid', 3: 'Plasma', 4: 'Gas', 5: 'Condensate' };
 
 // Bust crop applied to the 1024×1024 gacha splash art: a square covering `side` of the width,
 // horizontally centred on `cx`, offset `top` down from the top, then downscaled to `size`px.
