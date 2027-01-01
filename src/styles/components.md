@@ -803,7 +803,7 @@ Build readout renders in a `ProgressSection` via the shared classes in `card.css
 are game-local.
 
 **Esper badge colors:** `--color-n2e-esper-anima/chaos/cosmos/incantation/lakshana/psyche`
-**Arc badge colors:** `--color-n2e-arc-gas/liquid/plasma/solid/synthesis`
+**Arc badge colors:** `--color-n2e-arc-gas/liquid/plasma/solid/condensate`
 **Tokens used:** `--color-n2e-rarity-*`, `--color-score-grade-*` (via the shared `ScoreBadge`), `--shadow-card-hover`, `--shadow-inset-glow`, `--border-radius-lg`, `--color-ui-danger`
 
 ---

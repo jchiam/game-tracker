@@ -91,7 +91,7 @@
       "arcLiquid": { "$value": "#80b0e8", "$type": "color" },
       "arcPlasma": { "$value": "#f09070", "$type": "color" },
       "arcSolid": { "$value": "#d0c8a0", "$type": "color" },
-      "arcSynthesis": { "$value": "#d0a8e0", "$type": "color" },
+      "arcCondensate": { "$value": "#d0a8e0", "$type": "color" },
       "rarityS": { "$value": "#d4af37", "$type": "color" },
       "rarityA": { "$value": "#c9a8f8", "$type": "color" },
       "rarityB": { "$value": "#90d0f0", "$type": "color" }

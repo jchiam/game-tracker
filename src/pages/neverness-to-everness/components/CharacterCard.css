@@ -67,10 +67,10 @@
   border-color: color-mix(in srgb, var(--color-n2e-arc-solid) 50%, transparent);
   color: var(--color-n2e-arc-solid);
 }
-.arc-badge.arc-synthesis {
-  background: color-mix(in srgb, var(--color-n2e-arc-synthesis) 20%, transparent);
-  border-color: color-mix(in srgb, var(--color-n2e-arc-synthesis) 50%, transparent);
-  color: var(--color-n2e-arc-synthesis);
+.arc-badge.arc-condensate {
+  background: color-mix(in srgb, var(--color-n2e-arc-condensate) 20%, transparent);
+  border-color: color-mix(in srgb, var(--color-n2e-arc-condensate) 50%, transparent);
+  color: var(--color-n2e-arc-condensate);
 }
 
 /* Awakening + arc-tier buttons use the canonical `.toggle-btn` (`.compact` for
