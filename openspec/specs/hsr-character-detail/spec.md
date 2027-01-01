@@ -137,7 +137,12 @@ The HSR character card SHALL use the canonical collapse mechanism (see `shared-c
 
 ### Requirement: Collapsed summary composition
 
-The collapsed summary SHALL contain three gradient-colored stat chips, colored via the shared investment gradient (`getProgressStyle`): a level chip `Lv {level}` (gradient over 1–80), a traces indicator chip showing attained/not (gradient: attained = complete/teal, not = uninvested/rust), and a relic slot-fill chip `Relics {n}/6` where `n` is the count of slots holding a relic with a non-null `setId` (gradient over 0–6). The score badge SHALL remain in the card-image overlay with its existing tier logic and SHALL NOT move into the summary; it displays the blended build score defined in hsr-build-scoring.
+The collapsed summary SHALL contain four gradient-colored stat chips in this order, colored via the shared investment gradient (`getProgressStyle`): a level chip `Lv {level}` (gradient over 1–80), an Eidolon chip `E{rank}` (gradient over 0–6, shown at every rank including `E0`), a traces indicator chip showing attained/not (gradient: attained = complete/teal, not = uninvested/rust), and a relic slot-fill chip `Relics {n}/6` where `n` is the count of slots holding a relic with a non-null `setId` (gradient over 0–6). The score badge SHALL remain in the card-image overlay with its existing tier logic and SHALL NOT move into the summary; it displays the blended build score defined in hsr-build-scoring.
+
+#### Scenario: Eidolon chip reflects the rank
+
+- **WHEN** a character is at Eidolon rank 2
+- **THEN** the summary shows an `E2` chip directly after the level chip, whose color is the gradient value for 2 out of 6
 
 #### Scenario: Relic slot-fill count reflects equipped slots
 
@@ -364,7 +369,7 @@ The system SHALL provide a dedicated Light Cone preferences dialog per character
 
 ### Requirement: Card equipment section clustering
 
-The HSR character card's edit body SHALL cluster equipment concerns into two labeled section groups using the canonical shared group pattern (`.card-section-group` + `.card-section-group-header`, N2E Console precedent): a "Light Cone" group containing the cone equip section and the preference-dialog launcher, and a "Relics" group containing the relic slot grid and the Target Build readout. Character progression sections (Level, Traces) SHALL remain ungrouped above them. Groups use the neutral shared styling — no per-game accent.
+The HSR character card's edit body SHALL cluster equipment concerns into two labeled section groups using the canonical shared group pattern (`.card-section-group` + `.card-section-group-header`, N2E Console precedent): a "Light Cone" group containing the cone equip section and the preference-dialog launcher, and a "Relics" group containing the relic slot grid and the Target Build readout. Character progression sections (Level, Eidolons, Traces, in that order) SHALL remain ungrouped above them. Groups use the neutral shared styling — no per-game accent.
 
 #### Scenario: Light Cone group composition
 
@@ -379,7 +384,7 @@ The HSR character card's edit body SHALL cluster equipment concerns into two lab
 #### Scenario: Progression sections stay ungrouped
 
 - **WHEN** the card is in edit view
-- **THEN** the Level and Traces sections render before the two groups and inside neither
+- **THEN** the Level, Eidolons, and Traces sections render in that order before the two groups and inside neither
 
 ### Requirement: Light Cone rank match badge
 
@@ -483,3 +488,32 @@ Removing a relic SHALL leave the slot in the same state as a slot that never hel
 
 - **WHEN** a character has relic preferences and the user removes its only equipped relic
 - **THEN** its relic score is the insufficient-data sentinel immediately, the same as after a reload
+
+### Requirement: Eidolon rank field
+
+The system SHALL track a character's Eidolon rank as an integer 0–6, defaulting to 0 on add and displayed as `E0`–`E6`. Updates SHALL be clamped to this range, show immediately, and persist through the debounced save queue. The edit control SHALL be a single-select row with one option per rank.
+
+#### Scenario: Default on add
+
+- **WHEN** a character is added to the roster
+- **THEN** its Eidolon rank is 0 and its card shows `E0`
+
+#### Scenario: Eidolon updated
+
+- **WHEN** user selects an Eidolon rank from `E0` to `E6`
+- **THEN** the rank updates immediately and is queued for DB write
+
+#### Scenario: Out-of-range rank clamped
+
+- **WHEN** an update sets the rank below 0 or above 6
+- **THEN** it is clamped to 0 or 6 before update
+
+#### Scenario: Rank survives a reload
+
+- **WHEN** user sets a character to E2 and reloads the roster after the save completes
+- **THEN** the character is at E2
+
+#### Scenario: Eidolon does not affect scores
+
+- **WHEN** two characters differ only in Eidolon rank
+- **THEN** their completion, build score, and open gaps are the same

@@ -1,4 +1,8 @@
-import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
+import {
+  HSR_LIGHT_CONE_MAX_LEVEL,
+  HSR_MAX_EIDOLON,
+  HSR_MAX_LEVEL,
+} from '@/hooks/honkai-star-rail/characterLimits';
 import { type Session } from '@supabase/supabase-js';
 import { ALL_CHARACTERS, type Character } from '@/data/honkai-star-rail/characters';
 import { type EquippedRelic, type RelicSet } from '@/data/honkai-star-rail/relics';
@@ -28,6 +32,7 @@ function createTrackedCharacter(char: Character): HsrTrackedCharacter {
     ...char,
     isFavorited: false,
     level: 1,
+    eidolon: 0,
     tracesAttained: false,
     useAltPortrait: false,
     lightConeId: null,
@@ -76,6 +81,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   });
 
   const updateCharacterLevel = makeFieldUpdater('level', { clamp: [1, HSR_MAX_LEVEL] });
+  const updateEidolon = makeFieldUpdater('eidolon', { clamp: [0, HSR_MAX_EIDOLON] });
   const toggleCharacterTraces = makeFieldUpdater('tracesAttained');
   const toggleFavoriteCharacter = makeFieldUpdater('isFavorited');
   const updateUseAltPortrait = makeFieldUpdater('useAltPortrait');
@@ -155,6 +161,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     addCharacter,
     removeCharacter,
     updateCharacterLevel,
+    updateEidolon,
     toggleCharacterTraces,
     toggleFavoriteCharacter,
     updateUseAltPortrait,

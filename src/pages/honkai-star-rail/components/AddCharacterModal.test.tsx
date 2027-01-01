@@ -54,6 +54,7 @@ describe('AddCharacterModal', () => {
         useAltPortrait: false,
         lightConeId: null,
         lightConeLevel: 1,
+        eidolon: 0,
         lightConeSuperimposition: 1,
         relics: { head: null, hands: null, body: null, feet: null, sphere: null, rope: null },
         lightConePreferences: [],

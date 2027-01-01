@@ -40,6 +40,7 @@ const make = (over: Partial<T> = {}): T => ({
   useAltPortrait: false,
   lightConeId: 'cone',
   lightConeLevel: 80,
+  eidolon: 0,
   lightConeSuperimposition: 1,
   lightConePreferences: [],
   relics: fullGear,
@@ -48,7 +49,7 @@ const make = (over: Partial<T> = {}): T => ({
 });
 
 describe('HSR gap rules', () => {
-  it('has no gap for a maxed character at superimposition 1 with no build preferences', () => {
+  it('has no gap for a maxed character at E0 and superimposition 1 with no build preferences', () => {
     expect(open(make())).toEqual([]);
   });
 

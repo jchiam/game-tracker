@@ -1,4 +1,8 @@
-import { HSR_LIGHT_CONE_MAX_LEVEL, HSR_MAX_LEVEL } from '@/hooks/honkai-star-rail/characterLimits';
+import {
+  HSR_LIGHT_CONE_MAX_LEVEL,
+  HSR_MAX_EIDOLON,
+  HSR_MAX_LEVEL,
+} from '@/hooks/honkai-star-rail/characterLimits';
 import { Fragment, useState } from 'react';
 import type { HsrTrackedCharacter } from '@/types';
 import type { RelicSet } from '@/data/honkai-star-rail/relics';
@@ -21,6 +25,11 @@ import { calculateBuildScore } from '@/utils/buildScore';
 import { getProgressStyle } from '@/utils/progressGradient';
 import './CharacterCard.css';
 
+const EIDOLON_OPTIONS = Array.from({ length: HSR_MAX_EIDOLON + 1 }, (_, e) => ({
+  value: String(e),
+  label: `E${e}`,
+}));
+
 const SUPERIMPOSITION_OPTIONS = [1, 2, 3, 4, 5].map((rank) => ({
   value: String(rank),
   label: `S${rank}`,
@@ -35,6 +44,7 @@ interface CharacterCardProps {
   availableRelicSets: RelicSet[];
   onRemove: (id: string, e: React.MouseEvent) => void;
   onUpdateLevel: (id: string, level: number) => void;
+  onUpdateEidolon: (id: string, eidolon: number) => void;
   onToggleTraces: (id: string, value: boolean) => void;
   onToggleFavorite: (id: string, value: boolean) => void;
   onToggleRelic: (id: string, part: keyof HsrTrackedCharacter['relics']) => void;
@@ -61,6 +71,7 @@ export function CharacterCard({
   availableRelicSets,
   onRemove,
   onUpdateLevel,
+  onUpdateEidolon,
   onToggleTraces,
   onToggleFavorite,
   onToggleRelic,
@@ -82,6 +93,7 @@ export function CharacterCard({
     (slot) => char.relics[slot]?.setId,
   ).length;
   const levelPs = getProgressStyle(char.level, 1, 80);
+  const eidolonPs = getProgressStyle(char.eidolon, 0, HSR_MAX_EIDOLON);
   const tracesPs = getProgressStyle(char.tracesAttained ? 1 : 0, 0, 1);
   const relicsPs = getProgressStyle(relicCount, 0, 6);
 
@@ -156,6 +168,10 @@ export function CharacterCard({
           <StatChip
             label={`Lv ${char.level}`}
             style={{ color: levelPs.color, borderColor: levelPs.borderColor }}
+          />
+          <StatChip
+            label={`E${char.eidolon}`}
+            style={{ color: eidolonPs.color, borderColor: eidolonPs.borderColor }}
           />
           <StatChip
             label={`Traces ${char.tracesAttained ? '✓' : '✗'}`}
@@ -246,6 +262,15 @@ export function CharacterCard({
               min={1}
               max={HSR_MAX_LEVEL}
               onChange={(n) => onUpdateLevel(char.id, n)}
+            />
+          </ProgressSection>
+
+          <ProgressSection label="Eidolons" value={`E${char.eidolon}`}>
+            <SegmentedButtons
+              options={EIDOLON_OPTIONS}
+              value={String(char.eidolon)}
+              coloring="investment"
+              onChange={(v) => onUpdateEidolon(char.id, Number(v))}
             />
           </ProgressSection>
 

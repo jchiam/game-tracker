@@ -14,9 +14,9 @@ const filledRelicCount = (c: HsrTrackedCharacter) =>
   RELIC_SLOTS.filter((slot) => c.relics[slot]?.setId).length;
 
 /**
- * Honkai Star Rail Gap Rules. Light Cone superimposition is raised by
- * duplicate copies, so it gets no rule. The relic score rule reads relics
- * alone; the card badge and tile grade read the blended build score.
+ * Honkai Star Rail Gap Rules. Eidolons and Light Cone superimposition are
+ * raised by duplicate copies, so they get no rule. The relic score rule reads
+ * relics alone; the card badge and tile grade read the blended build score.
  */
 export const HSR_GAP_RULES: GapRule<HsrTrackedCharacter>[] = [
   levelGap('level', 'Lv', (c) => c.level, HSR_MAX_LEVEL),

@@ -107,6 +107,7 @@ function trackedChar(
     useAltPortrait: false,
     lightConeId: null,
     lightConeLevel: 1,
+    eidolon: 0,
     lightConeSuperimposition: 1,
     lightConePreferences: [],
     relics: { ...defaultRelics },
@@ -564,6 +565,39 @@ describe('useCharacters', () => {
         result.current.updateLightConeLevel('acheron', -5);
       });
       expect(result.current.trackedCharacters[0].lightConeLevel).toBe(1);
+    });
+
+    it('adds a character at Eidolon 0', async () => {
+      const { result } = renderHook(() => useCharacters(mockSession, false));
+      await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
+
+      await act(async () => {
+        await result.current.addCharacter(baseChar);
+      });
+
+      expect(result.current.trackedCharacters[0].eidolon).toBe(0);
+    });
+
+    it('updates eidolon, clamped to 0-6, and queues DB update', async () => {
+      mockLoadCharactersFromDB.mockResolvedValue({
+        live: [trackedChar('acheron', 'Acheron', { dbId: 'db-id' })],
+        removed: [],
+      });
+
+      const { result } = renderHook(() => useCharacters(mockSession, false));
+      await waitFor(() => expect(result.current.isInitialLoad).toBe(false));
+
+      for (const [input, stored] of [
+        [2, 2],
+        [9, 6],
+        [-1, 0],
+      ]) {
+        await act(async () => {
+          result.current.updateEidolon('acheron', input);
+        });
+        expect(result.current.trackedCharacters[0].eidolon).toBe(stored);
+        expect(mockUpdateCharacter).toHaveBeenLastCalledWith('db-id', { eidolon: stored });
+      }
     });
 
     it('clamps superimposition to 1-5 and queues DB update', async () => {

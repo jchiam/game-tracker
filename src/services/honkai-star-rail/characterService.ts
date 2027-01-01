@@ -19,6 +19,7 @@ const DB_ENABLED = !!import.meta.env.VITE_SUPABASE_URL;
 /** Maps each camelCase patch key to its DB column. Schema stays service-private. */
 const CHARACTER_COLUMNS: Record<keyof HsrCharacterPatch, string> = {
   level: 'level',
+  eidolon: 'eidolon',
   tracesAttained: 'traces_attained',
   isFavorited: 'is_favorited',
   lightConeId: 'light_cone_id',
@@ -35,6 +36,7 @@ const svc = createRosterPersistence<Character, HsrTrackedCharacter, HsrCharacter
   columns: CHARACTER_COLUMNS,
   insertDefaults: {
     level: 1,
+    eidolon: 0,
     traces_attained: false,
     use_alt_portrait: false,
     light_cone_id: null,
@@ -42,12 +44,13 @@ const svc = createRosterPersistence<Character, HsrTrackedCharacter, HsrCharacter
     light_cone_superimposition: 1,
   },
   select:
-    'id, character_id, level, traces_attained, use_alt_portrait, is_favorited, build_comments, relic_set_id, planar_set_id, light_cone_id, light_cone_level, light_cone_superimposition, light_cone_preferences',
+    'id, character_id, level, eidolon, traces_attained, use_alt_portrait, is_favorited, build_comments, relic_set_id, planar_set_id, light_cone_id, light_cone_level, light_cone_superimposition, light_cone_preferences',
   fromRow: (row, base) => ({
     ...base,
     dbId: row.id,
     isFavorited: !!row.is_favorited,
     level: row.level,
+    eidolon: row.eidolon ?? 0,
     tracesAttained: row.traces_attained,
     useAltPortrait: !!row.use_alt_portrait,
     lightConeId: row.light_cone_id ?? null,
