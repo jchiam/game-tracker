@@ -221,6 +221,7 @@ const N2E = game<N2ETrackedCharacter>(
     arcId: null,
     arcLevel: 1,
     arcTier: 1,
+    arcPreferences: [],
     cartridgeId: null,
     cartridgeRarity: null,
     cartridgeLevel: 0,
@@ -233,6 +234,7 @@ const N2E = game<N2ETrackedCharacter>(
     modulesConfigured: true,
     abilitiesMaxed: true,
     arcId: 'arc',
+    arcPreferences: ['arc'],
     arcLevel: 80,
     cartridgeId: 'Cosmos_orange',
     cartridgeRarity: 'S',
@@ -241,8 +243,11 @@ const N2E = game<N2ETrackedCharacter>(
     cartridgePreferences: { cartridgeId: 'Cosmos_orange', mainStats: [], subStats: [] },
   },
   {
-    untargeted: { cartridgePreferences: { cartridgeId: null, mainStats: [], subStats: [] } },
-    untargetedMax: 85,
+    untargeted: {
+      arcPreferences: [],
+      cartridgePreferences: { cartridgeId: null, mainStats: [], subStats: [] },
+    },
+    untargetedMax: 75,
     dupes: { awakening: [true, true, true, true, true, true], arcTier: 5 },
     // The main stat stays behind, as it can after a cartridge is cleared.
     unequipped: { arcId: null, cartridgeId: null },
@@ -476,6 +481,17 @@ describe('worked results', () => {
   it('N2E: 55 with basics and nothing equipped', () => {
     const basics = { level: 90, abilitiesMaxed: true, modulesConfigured: true };
     expect(pct(N2E, basics, N2E.fresh)).toBeCloseTo(55);
+  });
+
+  it('N2E: 90 with no ranked Arcs, naming only the Arc target', () => {
+    const result = calculateCompletion({ ...N2E.built, arcPreferences: [] }, N2E.parts);
+    expect(result.percent).toBeCloseTo(90);
+    expect(result.missingTargets).toEqual(['Arc']);
+  });
+
+  it('N2E: 0.75 of the match part for the #2 Arc, and none of it off-build', () => {
+    expect(pct(N2E, { arcPreferences: ['other', 'arc'] })).toBeCloseTo(97.5);
+    expect(pct(N2E, { arcPreferences: ['other'] })).toBeCloseTo(90);
   });
 
   it('P5X: 25 for perfect cards on a level 1 thief', () => {

@@ -1,6 +1,6 @@
 import { N2E_ARC_MAX_LEVEL, N2E_MAX_LEVEL } from '@/hooks/neverness-to-everness/characterLimits';
 import type { N2ETrackedCharacter, N2ECartridgePatch } from '@/types';
-import { ALL_ARCS } from '@/data/neverness-to-everness/arcs';
+import { ALL_ARCS, type N2EArc } from '@/data/neverness-to-everness/arcs';
 import { ALL_CARTRIDGES } from '@/data/neverness-to-everness/cartridges';
 import { calculateCartridgeScore } from '@/utils/cartridgeScoring';
 import { ConfirmCheckbox } from '@/components/ConfirmCheckbox';
@@ -9,6 +9,7 @@ import { GameCardShell } from '@/components/GameCardShell';
 import { LevelSlider } from '@/components/LevelSlider';
 import { Select } from '@/components/Select';
 import { getProgressStyle } from '@/utils/progressGradient';
+import { PreferenceChain } from '@/components/PreferenceChain';
 import { PreferenceChainReadout } from '@/components/PreferenceChainReadout';
 import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
@@ -17,10 +18,16 @@ import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { N2E_COMPLETION_PARTS } from '@/pages/neverness-to-everness/completionWeights';
 import { useState } from 'react';
+import { resolveArcRank } from './arcMatch';
 import { CartridgeEditorModal } from './CartridgeEditorModal';
 import './CharacterCard.css';
 
 const ARC_TIER_OPTIONS = [1, 2, 3, 4, 5].map((t) => ({ value: String(t), label: `T${t}` }));
+
+const toArcOption = (a: N2EArc) => ({
+  value: a.id,
+  label: `${a.name} (${a.rarity} · ${a.arcType})`,
+});
 
 interface CharacterCardProps {
   character: N2ETrackedCharacter;
@@ -30,6 +37,7 @@ interface CharacterCardProps {
   onToggleAbilities: (id: string, value: boolean) => void;
   onToggleAwakening: (id: string, slotIndex: number) => void;
   onUpdateArc: (id: string, arcId: string | null, arcLevel: number, arcTier: number) => void;
+  onUpdateArcPreferences: (id: string, preferences: string[]) => void;
   onUpdateCartridge: (id: string, patch: N2ECartridgePatch) => void;
   onToggleFavorite: (id: string, value: boolean) => void;
   onSaveCartridgePreferences: (
@@ -52,6 +60,7 @@ export function CharacterCard({
   onToggleAbilities,
   onToggleAwakening,
   onUpdateArc,
+  onUpdateArcPreferences,
   onUpdateCartridge,
   onToggleFavorite,
   onSaveCartridgePreferences,
@@ -64,6 +73,27 @@ export function CharacterCard({
   const selectedArc = character.arcId
     ? (ALL_ARCS.find((a) => a.id === character.arcId) ?? null)
     : null;
+
+  // Off-type Arcs are equippable in game but deliberately not offered here. An
+  // equipped one stays in the picker so it is visible and changeable, but it
+  // cannot be ranked.
+  const sameTypeArcs = ALL_ARCS.filter((a) => a.arcType === character.arcType);
+  const arcPrefOptions = sameTypeArcs.map(toArcOption);
+  const arcOptions =
+    selectedArc && !sameTypeArcs.includes(selectedArc)
+      ? [...arcPrefOptions, toArcOption(selectedArc)]
+      : arcPrefOptions;
+
+  // Match badge: where the equipped Arc ranks in the preference list.
+  const prefCount = character.arcPreferences.length;
+  const arcRank = resolveArcRank(character.arcId, character.arcPreferences);
+  const showArcMatch = prefCount > 0 && character.arcId !== null;
+  // First choice reads full/teal; lower ranks step toward rust; not-listed = off-build rust.
+  const arcMatchPs =
+    arcRank === null
+      ? getProgressStyle(0, 0, 1)
+      : getProgressStyle(prefCount - arcRank, 0, prefCount);
+  const arcMatchLabel = arcRank === null ? 'Off-build' : `#${arcRank + 1}`;
 
   const awakeningCount = character.awakening.filter(Boolean).length;
 
@@ -92,6 +122,7 @@ export function CharacterCard({
   const equippedCartridgeName = character.cartridgeId
     ? (ALL_CARTRIDGES.find((c) => c.id === character.cartridgeId)?.name ?? null)
     : null;
+  const cartridgePs = getProgressStyle(isCartridgeEquipped ? 1 : 0, 0, 1);
 
   const completion = calculateCompletion(character, N2E_COMPLETION_PARTS);
 
@@ -143,35 +174,39 @@ export function CharacterCard({
             />
           </>
         }
-        summaryLine={
-          selectedArc ? (
-            <>
-              <span style={{ color: arcNamePs.color }}>{selectedArc.name}</span>
-              {isCartridgeEquipped && (
-                <>
-                  <span style={{ color: getProgressStyle(90, 1, 90).color }}>
-                    &nbsp;&middot;&nbsp;
-                  </span>
-                  <span style={{ color: getProgressStyle(90, 1, 90).color }}>
-                    {equippedCartridgeName || character.cartridgeMainStat}
-                    {character.cartridgeRarity && ` ${character.cartridgeRarity}`}
-                    {` Lv${character.cartridgeLevel}`}
-                  </span>
-                </>
-              )}
-            </>
-          ) : isCartridgeEquipped ? (
-            <span style={{ color: getProgressStyle(90, 1, 90).color }}>
+        summaryLine={[
+          // Line 1: Arc readout.
+          <>
+            {character.arcId ? (
+              <span style={{ color: arcNamePs.color }}>{selectedArc?.name ?? character.arcId}</span>
+            ) : (
+              <span className="no-equip" style={{ color: arcNamePs.color }}>
+                &mdash;
+              </span>
+            )}
+            {showArcMatch && (
+              <span
+                className="pref-match-badge"
+                style={{ color: arcMatchPs.color, borderColor: arcMatchPs.borderColor }}
+                title="Equipped Arc vs preferred"
+              >
+                {arcMatchLabel}
+              </span>
+            )}
+          </>,
+          // Line 2: cartridge digest.
+          isCartridgeEquipped ? (
+            <span style={{ color: cartridgePs.color }}>
               {equippedCartridgeName || character.cartridgeMainStat}
               {character.cartridgeRarity && ` ${character.cartridgeRarity}`}
               {` Lv${character.cartridgeLevel}`}
             </span>
           ) : (
-            <span className="no-equip" style={{ color: arcNamePs.color }}>
+            <span className="no-equip" style={{ color: cartridgePs.color }}>
               &mdash;
             </span>
-          )
-        }
+          ),
+        ]}
         editBody={
           <>
             {/* ── Level ─────────────────────────────────────────── */}
@@ -230,10 +265,7 @@ export function CharacterCard({
                 name={`arc-${character.id}`}
                 value={character.arcId ?? ''}
                 placeholder="No Arc"
-                options={ALL_ARCS.map((a) => ({
-                  value: a.id,
-                  label: `${a.name} (${a.rarity} · ${a.arcType})`,
-                }))}
+                options={arcOptions}
                 onChange={(v) =>
                   onUpdateArc(character.id!, v || null, character.arcLevel, character.arcTier)
                 }
@@ -255,6 +287,18 @@ export function CharacterCard({
                 onChange={(v) =>
                   onUpdateArc(character.id!, character.arcId, character.arcLevel, Number(v))
                 }
+              />
+            </ProgressSection>
+
+            {/* ── Preferred Arcs ────────────────────────────────── */}
+            <ProgressSection label="Preferred Arcs">
+              <PreferenceChain
+                variant="ranked-list"
+                values={character.arcPreferences}
+                options={arcPrefOptions}
+                onChange={(prefs) => onUpdateArcPreferences(character.id!, prefs)}
+                namePrefix={`arc-pref-${character.id}`}
+                addLabel="+ Add Arc"
               />
             </ProgressSection>
 

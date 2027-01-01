@@ -61,7 +61,7 @@ The weights SHALL be:
 
 The weights SHALL be:
 
-- N2E: level 25, abilities 20, modules 10, arc equipped 5, arc level 15, cartridge level 10, cartridge score 15
+- N2E: level 25, abilities 20, modules 10, arc level 10, arc match 10, cartridge level 10, cartridge score 15
 - P5X: level 20, skill progress 20, mindscape progress 15, Mindscape Core 10 (only thieves that have one), weapon level 10, revelation score 25
 
 #### Scenario: Perfect cards on a level 1 thief
@@ -73,6 +73,11 @@ The weights SHALL be:
 
 - **WHEN** an N2E character has level 90, abilities maxed, modules configured, and nothing equipped
 - **THEN** its completion is 55
+
+#### Scenario: N2E character with no ranked Arcs
+
+- **WHEN** an N2E character has every other part at its target, including a level 80 Arc, and no preferred Arcs
+- **THEN** its completion is 90 and its card shows `No Arc target`
 
 ### Requirement: Completion weights for R1999, AE, and SP
 
@@ -103,7 +108,7 @@ A ladder whose last rung waits on a Gate Item SHALL give that rung a small share
 
 ### Requirement: Match parts score rank in the target list
 
-HSR, ZZZ, CZN, and AE match parts SHALL score the equipped item's rank in the preference list: 1 for #1, 0.25 less per rank, at least 0.25, and 0 when off-build. The SP set match SHALL score a complete #1 set 1, #2 0.75, any lower preferred set 0.5, an incomplete set 0.5 × its best preferred count ÷ 4, and an off-build set 0.
+HSR, ZZZ, CZN, AE, and N2E match parts SHALL score the equipped item's rank in the preference list: 1 for #1, 0.25 less per rank, at least 0.25, and 0 when off-build. The SP set match SHALL score a complete #1 set 1, #2 0.75, any lower preferred set 0.5, an incomplete set 0.5 × its best preferred count ÷ 4, and an off-build set 0.
 
 #### Scenario: Second-choice weapon
 

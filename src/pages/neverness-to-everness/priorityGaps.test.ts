@@ -38,6 +38,7 @@ const make = (over: Partial<T> = {}): T => ({
   arcId: 'arc',
   arcLevel: 80,
   arcTier: 1,
+  arcPreferences: [],
   cartridgeId: 'Cosmos_orange',
   cartridgeRarity: 'S',
   cartridgeLevel: 20,

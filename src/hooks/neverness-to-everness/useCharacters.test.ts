@@ -100,6 +100,7 @@ describe('useCharacters', () => {
     expect(result.current.trackedCharacters[0].level).toBe(1);
     expect(result.current.trackedCharacters[0].modulesConfigured).toBe(false);
     expect(result.current.trackedCharacters[0].abilitiesMaxed).toBe(false);
+    expect(result.current.trackedCharacters[0].arcPreferences).toEqual([]);
     expect(result.current.trackedCharacters[0].awakening).toEqual([
       false,
       false,
@@ -210,6 +211,17 @@ describe('useCharacters', () => {
     expect(result.current.trackedCharacters[0].arcId).toBe('arc-1');
     expect(result.current.trackedCharacters[0].arcLevel).toBe(40);
     expect(result.current.trackedCharacters[0].arcTier).toBe(3);
+  });
+
+  it('updateArcPreferences drops duplicates, keeps order, and queues the DB write', async () => {
+    const { result } = await setupWithChar();
+    const id = result.current.trackedCharacters[0].id;
+
+    act(() => result.current.updateArcPreferences(id, ['arc-b', 'arc-a', 'arc-b']));
+    expect(result.current.trackedCharacters[0].arcPreferences).toEqual(['arc-b', 'arc-a']);
+    expect(vi.mocked(characterService.updateCharacter)).toHaveBeenLastCalledWith('new-db-id', {
+      arcPreferences: ['arc-b', 'arc-a'],
+    });
   });
 
   it('updateCartridge sets all cartridge fields', async () => {

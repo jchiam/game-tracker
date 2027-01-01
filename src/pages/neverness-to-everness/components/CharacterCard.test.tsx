@@ -16,6 +16,8 @@ vi.mock('@/lib/imagekit', () => ({
 vi.mock('@/data/neverness-to-everness/arcs', () => ({
   ALL_ARCS: [
     { id: 'arc-1', name: 'Test Arc', rarity: 'S', arcType: 'Burst', imageUrl: '/arc.webp' },
+    { id: 'arc-2', name: 'Second Arc', rarity: 'A', arcType: 'Burst', imageUrl: '/arc2.webp' },
+    { id: 'arc-off', name: 'Other Arc', rarity: 'S', arcType: 'Gas', imageUrl: '/arc3.webp' },
   ],
 }));
 
@@ -47,6 +49,7 @@ function makeChar(overrides: Partial<N2ETrackedCharacter> = {}): N2ETrackedChara
     arcId: null,
     arcLevel: 1,
     arcTier: 1,
+    arcPreferences: [],
     cartridgeId: null,
     cartridgeRarity: null,
     cartridgeLevel: 0,
@@ -64,6 +67,7 @@ const defaultProps = {
   onToggleAbilities: vi.fn(),
   onToggleAwakening: vi.fn(),
   onUpdateArc: vi.fn(),
+  onUpdateArcPreferences: vi.fn(),
   onUpdateCartridge: vi.fn(),
   onToggleFavorite: vi.fn(),
   onSaveCartridgePreferences: vi.fn(),
@@ -90,8 +94,8 @@ describe('CharacterCard', () => {
       'Level',
       'Abilities',
       'Modules',
-      'Arc equipped',
       'Arc level',
+      'Arc match',
       'Cartridge level',
       'Cartridge score',
     ]);
@@ -163,14 +167,21 @@ describe('CharacterCard', () => {
     expect(onToggleAbilities).toHaveBeenCalledWith('char-1', true);
   });
 
-  it('orders edit-body sections Level → Awakening → Abilities → Arc → Console', () => {
+  it('orders edit-body sections Level → Awakening → Abilities → Arc → Preferred Arcs → Console', () => {
     const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
     const topLevel = [
       ...container.querySelectorAll<HTMLElement>(
         '.game-card-edit-body-inner > .progress-section > .section-header > span:first-child, .game-card-edit-body-inner > .card-section-group > .card-section-group-header',
       ),
     ].map((s) => s.textContent);
-    expect(topLevel).toEqual(['Level', 'Awakening', 'Abilities', 'Arc', 'Console']);
+    expect(topLevel).toEqual([
+      'Level',
+      'Awakening',
+      'Abilities',
+      'Arc',
+      'Preferred Arcs',
+      'Console',
+    ]);
   });
 
   it('renders the Abilities toggle outside the Console group', () => {
@@ -431,6 +442,67 @@ describe('CharacterCard', () => {
     expect(onUpdateArc).toHaveBeenCalledWith('char-1', 'arc-1', 1, 3);
   });
 
+  // --- Arc type limit and Preferred Arcs ---
+
+  const optionValues = (name: string) =>
+    [...document.querySelectorAll<HTMLOptionElement>(`select[name="${name}"] option`)].map(
+      (o) => o.value,
+    );
+
+  it("offers only Arcs of the character's own type", () => {
+    render(<CharacterCard character={makeChar({ arcPreferences: ['arc-2'] })} {...defaultProps} />);
+    expect(optionValues('arc-char-1')).toEqual(['', 'arc-1', 'arc-2']);
+    expect(optionValues('arc-pref-char-1-0')).toEqual(['arc-1', 'arc-2']);
+  });
+
+  it('keeps an equipped off-type Arc selected in the picker but not rankable', () => {
+    render(
+      <CharacterCard
+        character={makeChar({ arcId: 'arc-off', arcPreferences: ['arc-1'] })}
+        {...defaultProps}
+      />,
+    );
+    const select = document.querySelector<HTMLSelectElement>('select[name="arc-char-1"]')!;
+    expect(select.value).toBe('arc-off');
+    expect(optionValues('arc-char-1')).toEqual(['', 'arc-1', 'arc-2', 'arc-off']);
+    expect(optionValues('arc-pref-char-1-0')).toEqual(['arc-1', 'arc-2']);
+  });
+
+  it('adds and reorders preferred Arcs', () => {
+    const onUpdateArcPreferences = vi.fn();
+    const props = { ...defaultProps, onUpdateArcPreferences };
+    const { rerender } = render(<CharacterCard character={makeChar()} {...props} />);
+    fireEvent.click(screen.getByText('+ Add Arc'));
+    expect(onUpdateArcPreferences).toHaveBeenLastCalledWith('char-1', ['arc-1']);
+
+    rerender(
+      <CharacterCard character={makeChar({ arcPreferences: ['arc-1', 'arc-2'] })} {...props} />,
+    );
+    fireEvent.click(screen.getAllByLabelText('Move down')[0]);
+    expect(onUpdateArcPreferences).toHaveBeenLastCalledWith('char-1', ['arc-2', 'arc-1']);
+  });
+
+  it.each([
+    ['#2', { arcId: 'arc-1', arcPreferences: ['arc-2', 'arc-1'] }],
+    ['Off-build', { arcId: 'arc-1', arcPreferences: ['arc-2'] }],
+  ])('shows the %s match badge on the Arc line', (label, overrides) => {
+    const { container } = render(
+      <CharacterCard character={makeChar(overrides)} {...defaultProps} />,
+    );
+    const arcLine = container.querySelectorAll('.game-card-static-line')[0];
+    expect(arcLine.querySelector('.pref-match-badge')).toHaveTextContent(label);
+  });
+
+  it.each([
+    ['no Arc is equipped', { arcId: null, arcPreferences: ['arc-1'] }],
+    ['no Arc is preferred', { arcId: 'arc-1', arcPreferences: [] }],
+  ])('shows no match badge when %s', (_when, overrides) => {
+    const { container } = render(
+      <CharacterCard character={makeChar(overrides)} {...defaultProps} />,
+    );
+    expect(container.querySelector('.pref-match-badge')).not.toBeInTheDocument();
+  });
+
   // --- Cartridge slot ---
 
   it('shows empty cartridge slot when no cartridge equipped', () => {
@@ -618,8 +690,22 @@ describe('CharacterCard', () => {
     expect(screen.getByText('Test Arc')).toBeInTheDocument();
   });
 
-  it('shows dash when no arc and no cartridge equipped', () => {
-    const { container } = render(<CharacterCard character={makeChar()} {...defaultProps} />);
-    expect(container.querySelector('.no-equip')).toBeInTheDocument();
+  it.each([
+    ['both lines when nothing is equipped', {}, ['—', '—']],
+    ['the cartridge line when only an Arc is equipped', { arcId: 'arc-1' }, ['Test Arc', '—']],
+    [
+      'the Arc line when only a cartridge is equipped',
+      { cartridgeMainStat: 'ATK%', cartridgeRarity: 'S', cartridgeLevel: 15 },
+      ['—', 'ATK% S Lv15'],
+    ],
+  ])('shows a dash on %s', (_when, overrides, lines) => {
+    const { container } = render(
+      <CharacterCard character={makeChar(overrides)} {...defaultProps} />,
+    );
+    const rendered = [...container.querySelectorAll('.game-card-static-line')];
+    expect(rendered.map((line) => line.textContent)).toEqual(lines);
+    expect(container.querySelectorAll('.game-card-static-line .no-equip')).toHaveLength(
+      lines.filter((line) => line === '—').length,
+    );
   });
 });
