@@ -272,6 +272,14 @@ export const ALL_CZN_PARTNERS: CznPartner[] = [
     imageUrl: '/assets/chaos-zero-nightmare/partners/tina.webp',
   },
   {
+    id: 'tonya',
+    name: 'Tonya',
+    rarity: 5,
+    class: 'Controller',
+    faction: 'Tetractys',
+    imageUrl: '/assets/chaos-zero-nightmare/partners/tonya.webp',
+  },
+  {
     id: 'vivian',
     name: 'Vivian',
     rarity: 5,
