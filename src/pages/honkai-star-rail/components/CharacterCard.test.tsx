@@ -14,6 +14,7 @@ vi.mock('@/lib/imagekit', () => ({
   getLightConeUrl: (path: string) => `https://ik.imagekit.io/test${path}`,
 }));
 import { calculateRelicScore } from '@/utils/relicScoring';
+import { getProgressStyle } from '@/utils/progressGradient';
 
 const emptyRelics: HsrTrackedCharacter['relics'] = {
   head: null,
@@ -43,6 +44,7 @@ function makeChar(overrides: Partial<HsrTrackedCharacter> = {}): HsrTrackedChara
     useAltPortrait: false,
     lightConeId: null,
     lightConeLevel: 1,
+    eidolon: 0,
     lightConeSuperimposition: 1,
     lightConePreferences: [],
     relics: emptyRelics,
@@ -55,6 +57,7 @@ const defaultProps = {
   availableRelicSets: [],
   onRemove: vi.fn(),
   onUpdateLevel: vi.fn(),
+  onUpdateEidolon: vi.fn(),
   onToggleTraces: vi.fn(),
   onToggleFavorite: vi.fn(),
   onToggleRelic: vi.fn(),
@@ -204,6 +207,51 @@ describe('CharacterCard', () => {
     });
     render(<CharacterCard char={char} {...defaultProps} />);
     expect(screen.getByText('Prioritize CRIT')).toBeInTheDocument();
+  });
+
+  // --- Eidolons ---
+
+  it('shows the summary chips in order, with the Eidolon chip at E0 too', () => {
+    const chips = (eidolon: number) => {
+      const { container, unmount } = render(
+        <CharacterCard char={makeChar({ eidolon })} {...defaultProps} />,
+      );
+      const labels = [...container.querySelectorAll('.stat-chip')].map((c) => c.textContent);
+      unmount();
+      return labels;
+    };
+    expect(chips(0)).toEqual(['Lv 60', 'E0', 'Traces ✗', 'Relics 0/6']);
+    expect(chips(2)).toEqual(['Lv 60', 'E2', 'Traces ✗', 'Relics 0/6']);
+  });
+
+  it('colors the Eidolon chip by rank out of 6', () => {
+    render(<CharacterCard char={makeChar({ eidolon: 2 })} {...defaultProps} />);
+    const chip = screen.getByText('E2', { selector: '.stat-chip' });
+    const { color, borderColor } = getProgressStyle(2, 0, 6);
+    expect(chip).toHaveStyle({ color, borderColor });
+    expect(chip).not.toHaveStyle({ color: getProgressStyle(0, 0, 6).color });
+  });
+
+  it('offers E0 to E6 and reports the chosen rank', () => {
+    const onUpdateEidolon = vi.fn();
+    render(<CharacterCard char={makeChar()} {...defaultProps} onUpdateEidolon={onUpdateEidolon} />);
+    fireEvent.click(screen.getByTitle('Edit'));
+    const rungs = screen.getAllByRole('button', { name: /^E\d$/ });
+    expect(rungs.map((b) => b.textContent)).toEqual(['E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6']);
+    fireEvent.click(rungs[6]);
+    expect(onUpdateEidolon).toHaveBeenCalledWith('char-1', 6);
+  });
+
+  it('puts Eidolons between Level and Traces, outside the equipment groups', () => {
+    const { container } = render(<CharacterCard char={makeChar()} {...defaultProps} />);
+    const sections = [...container.querySelectorAll('.progress-section')].filter(
+      (s) => !s.closest('.card-section-group'),
+    );
+    expect(sections.map((s) => s.textContent!.match(/^(Level|Eidolons|Traces)/)?.[0])).toEqual([
+      'Level',
+      'Eidolons',
+      'Traces',
+    ]);
   });
 
   // --- Traces checkbox ---

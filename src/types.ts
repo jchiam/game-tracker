@@ -66,6 +66,7 @@ export interface HsrTrackedCharacter extends Character {
   dbId?: string;
   isFavorited: boolean;
   level: number;
+  eidolon: number; // 0–6 (duplicate rank, shown as E0–E6)
   tracesAttained: boolean;
   /** Cosmetic: render the alternate-gender portrait (Trailblazer forms only). */
   useAltPortrait: boolean;
@@ -100,6 +101,7 @@ export interface HsrTrackedCharacter extends Character {
 /** Typed partial update for an HSR tracked character row (camelCase keys). */
 export interface HsrCharacterPatch {
   level?: number;
+  eidolon?: number;
   tracesAttained?: boolean;
   isFavorited?: boolean;
   lightConeId?: string | null;

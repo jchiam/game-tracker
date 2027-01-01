@@ -39,6 +39,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
     addCharacter,
     removeCharacter,
     updateCharacterLevel,
+    updateEidolon,
     toggleCharacterTraces,
     toggleFavoriteCharacter,
     updateUseAltPortrait,
@@ -182,6 +183,7 @@ export function HsrPage({ session, isAuthLoading, onSignIn }: HsrPageProps) {
           availableRelicSets={availableRelicSets}
           onRemove={removeCharacter}
           onUpdateLevel={updateCharacterLevel}
+          onUpdateEidolon={updateEidolon}
           onToggleTraces={toggleCharacterTraces}
           onToggleFavorite={(id, value) => {
             // Favorite is a completed intent — release in the same handler

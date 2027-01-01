@@ -89,7 +89,7 @@ Roster card header images and party slot avatars SHALL render the alternate port
 
 ### Requirement: Independent per-form tracking
 
-Each Trailblazer form SHALL be trackable as an independent roster entry with its own level, traces, relics, light cone, build preferences, and score, following the same behavior as any other catalog character.
+Each Trailblazer form SHALL be trackable as an independent roster entry with its own level, Eidolon rank, traces, relics, light cone, build preferences, and score, following the same behavior as any other catalog character.
 
 #### Scenario: Two forms tracked side by side
 

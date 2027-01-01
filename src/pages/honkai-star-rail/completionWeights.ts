@@ -4,7 +4,7 @@ import { gearProgress, ladderProgress, type CompletionPart } from '@/utils/compl
 import { coneTerm } from '@/utils/buildScore';
 import { calculateRelicScore, hasRelicPreferences } from '@/utils/relicScoring';
 
-/** Honkai: Star Rail completion parts. Superimposition is a duplicate rank and never counts. */
+/** Honkai: Star Rail completion parts. Eidolons and Superimposition are duplicate ranks and never count. */
 export const HSR_COMPLETION_PARTS: CompletionPart<HsrTrackedCharacter>[] = [
   {
     id: 'level',

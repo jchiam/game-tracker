@@ -86,6 +86,15 @@ describe('characterService', () => {
       expect(result[0].lightConeSuperimposition).toBe(1);
     });
 
+    it('loadCharactersFromDB maps eidolon, defaulting to 0 in rows without it', async () => {
+      const row = { id: 'db-uuid-1', character_id: 'acheron', level: 60 };
+      mockFrom.mockReturnValue(createBuilder({ data: [{ ...row, eidolon: 2 }], error: null }));
+      expect((await service.loadCharactersFromDB('user-1')).live[0].eidolon).toBe(2);
+
+      mockFrom.mockReturnValue(createBuilder({ data: [row], error: null }));
+      expect((await service.loadCharactersFromDB('user-1')).live[0].eidolon).toBe(0);
+    });
+
     it('loadCharactersFromDB maps light cone columns', async () => {
       const dbRow = {
         id: 'db-uuid-1',
@@ -172,6 +181,7 @@ describe('characterService', () => {
         id: 'db-uuid-1',
         character_id: 'acheron',
         level: 60,
+        eidolon: 2,
         traces_attained: true,
         is_favorited: true,
         build_comments: 'Rush CRIT stats',
@@ -362,6 +372,7 @@ describe('characterService', () => {
         profile_id: 'user-1',
         character_id: 'acheron',
         level: 1,
+        eidolon: 0,
         traces_attained: false,
         use_alt_portrait: false,
         light_cone_id: null,
@@ -377,6 +388,7 @@ describe('characterService', () => {
 
       await service.updateCharacter('db-uuid-1', {
         level: 80,
+        eidolon: 2,
         tracesAttained: true,
         isFavorited: true,
         lightConeId: '23024',
@@ -389,6 +401,7 @@ describe('characterService', () => {
       expect(mockFrom).toHaveBeenCalledWith('hsr_tracked_characters');
       expect(builder.update).toHaveBeenCalledWith({
         level: 80,
+        eidolon: 2,
         traces_attained: true,
         is_favorited: true,
         light_cone_id: '23024',
