@@ -101,6 +101,7 @@ function trackedFixture(index: number, overrides: Record<string, unknown>) {
     isFavorited: false,
     level: 1,
     psyche: 0,
+    methodProgress: 0,
     avatarVariant: null,
     motiveId: null,
     motiveLevel: 1,
@@ -169,6 +170,7 @@ describe('useCharacters (sp)', () => {
     expect(tracked.id).toBe(first.id);
     expect(tracked.level).toBe(1);
     expect(tracked.psyche).toBe(0);
+    expect(tracked.methodProgress).toBe(0);
     expect(tracked.isFavorited).toBe(false);
     expect(tracked.avatarVariant).toBeNull();
     expect(tracked.motiveId).toBeNull();
@@ -225,6 +227,41 @@ describe('useCharacters (sp)', () => {
 
     act(() => result.current.updatePsyche(first.id, 3));
     expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', { psyche: 3 });
+  });
+
+  it('updateMethodProgress clamps to 0–2 and queues the patch', async () => {
+    const { result } = await setupWithCharacter();
+    for (const [value, stored] of [
+      [1, 1],
+      [2, 2],
+      [0, 0],
+      [5, 2],
+      [-1, 0],
+    ]) {
+      act(() => result.current.updateMethodProgress(first.id, value));
+      expect(result.current.trackedCharacters[0].methodProgress).toBe(stored);
+      expect(mockUpdate).toHaveBeenLastCalledWith('new-db-id', { methodProgress: stored });
+    }
+  });
+
+  it('getFilteredRoster applies a predicate together with search and sort', async () => {
+    mockLoad.mockResolvedValue({
+      live: [
+        trackedFixture(0, { dbId: 'db-1', level: 10, methodProgress: 1 }),
+        trackedFixture(1, { dbId: 'db-2', level: 40, methodProgress: 1 }),
+        trackedFixture(1, { dbId: 'db-3', id: 'other', name: 'Brannoc', methodProgress: 2 }),
+      ],
+      removed: [],
+    });
+    const { result } = await setup();
+    const names = (term: string, sort: 'ALPHA' | 'LEVEL', gated = true) =>
+      result.current
+        .getFilteredRoster(term, sort, gated ? (c) => c.methodProgress === 1 : undefined)
+        .map((c) => c.name);
+    expect(names('', 'ALPHA')).toEqual(['Aster', 'Brann']);
+    expect(names('', 'LEVEL')).toEqual(['Brann', 'Aster']);
+    expect(names('Brann', 'LEVEL')).toEqual(['Brann']);
+    expect(names('', 'ALPHA', false)).toEqual(['Aster', 'Brann', 'Brannoc']);
   });
 
   it('updateAvatarVariant stores the variant id and clears it with null', async () => {
@@ -500,9 +537,9 @@ describe('useCharacters (sp)', () => {
     mockLoad.mockResolvedValue({ live: [trackedFixture(0, { dbId: 'db-1' })], removed: [] });
     const { result } = await setup();
     const basis = [trackedFixture(1, { dbId: 'db-2' })];
-    expect(result.current.getFilteredRoster('', 'ALPHA', basis).map((c) => c.id)).toEqual([
-      second.id,
-    ]);
+    expect(
+      result.current.getFilteredRoster('', 'ALPHA', undefined, basis).map((c) => c.id),
+    ).toEqual([second.id]);
   });
 
   it('shows error toast when add fails', async () => {

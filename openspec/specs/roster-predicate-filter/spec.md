@@ -3,7 +3,7 @@
 Shared design pattern for boolean-predicate roster filtering. Describes how a
 game hook exposes a filter predicate, how the page manages filter state, and how
 the toolbar renders filter chips. Games with item-gate bottlenecks (P5X rose
-gate, or hypothetical future equivalents) implement this pattern to let users
+gate, ZZZ pass gate, Silver Palace Method gate) implement this pattern to let users
 narrow their roster to entities matching a derived boolean condition.
 
 ## Requirements

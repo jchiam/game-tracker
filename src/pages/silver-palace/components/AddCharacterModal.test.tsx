@@ -109,6 +109,7 @@ describe('AddCharacterModal', () => {
         isFavorited: false,
         level: 1,
         psyche: 0,
+        methodProgress: 0,
         avatarVariant: null,
         motiveId: null,
         motiveLevel: 1,

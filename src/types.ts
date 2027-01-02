@@ -309,6 +309,11 @@ export interface SpTrackedCharacter extends SpCharacter {
   isFavorited: boolean;
   level: number; // 1–80
   psyche: number; // 0–6 Psyche rank (dupe unlocks), shown as P0–P6
+  /**
+   * Aggregate Method (skill) progress, base levels only: 0 not all four at
+   * Lv 9, 1 all four at Lv 9 waiting on rare items, 2 all four at Lv 10. Per-Method levels are not tracked.
+   */
+  methodProgress: number;
   /** Chosen SpCharacterVariant id for a character with `variants`; null (or a stale id) means the first variant. */
   avatarVariant: string | null;
   /** Equipped Motive — ALL_SP_MOTIVES id (source slug), or null when none. */
@@ -331,6 +336,7 @@ export interface SpTrackedCharacter extends SpCharacter {
 export interface SpCharacterPatch {
   level?: number;
   psyche?: number;
+  methodProgress?: number;
   avatarVariant?: string | null;
   motiveId?: string | null;
   motiveLevel?: number;

@@ -136,7 +136,7 @@ The glance orders SHALL be:
 - AE: skills
 - N2E: abilities, modules, cartridge score
 - CZN: potential, fragment slots, fragments
-- SP: implements, implement set
+- SP: Methods, implements, implement set
 
 #### Scenario: R1999 shows resonance before euphoria
 
@@ -145,13 +145,18 @@ The glance orders SHALL be:
 
 #### Scenario: SP shows slots before set
 
-- **WHEN** an SP character has three of four Implement slots filled
+- **WHEN** an SP character has Methods at Lv 10 and three of four Implement slots filled
 - **THEN** its tile shows the implements ladder
 
 #### Scenario: N2E shows abilities before modules
 
 - **WHEN** an N2E character has abilities not maxed and modules not configured
 - **THEN** its tile shows the abilities ladder
+
+#### Scenario: SP shows Methods before Implements
+
+- **WHEN** an SP character has Methods below Lv 10 and three of four Implement slots filled
+- **THEN** its tile shows the Methods ladder, labelled "Methods gated" and without an icon when they are gated
 
 ### Requirement: Tile opens the card sheet
 

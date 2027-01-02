@@ -6,6 +6,7 @@ import { ALL_SP_CHARACTERS, type SpCharacter } from '@/data/silver-palace/charac
 const CHARACTER_COLUMNS: Record<keyof SpCharacterPatch, string> = {
   level: 'level',
   psyche: 'psyche',
+  methodProgress: 'method_progress',
   isFavorited: 'is_favorited',
   avatarVariant: 'avatar_variant',
   motiveId: 'motive_id',
@@ -28,17 +29,19 @@ const svc = createRosterPersistence<SpCharacter, SpTrackedCharacter, SpCharacter
   insertDefaults: {
     level: 1,
     psyche: 0,
+    method_progress: 0,
     motive_level: 1,
     motive_rank: 1,
   },
   select:
-    'id, character_id, level, psyche, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences, implement_head, implement_neck, implement_secondary, implement_accessory, implement_set_preferences, implement_comments',
+    'id, character_id, level, psyche, method_progress, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences, implement_head, implement_neck, implement_secondary, implement_accessory, implement_set_preferences, implement_comments',
   fromRow: (row, base) => ({
     ...base,
     dbId: row.id,
     isFavorited: !!row.is_favorited,
     level: row.level,
     psyche: row.psyche ?? 0,
+    methodProgress: row.method_progress ?? 0,
     avatarVariant: row.avatar_variant ?? null,
     motiveId: row.motive_id ?? null,
     motiveLevel: row.motive_level ?? 1,

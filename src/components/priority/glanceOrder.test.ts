@@ -35,7 +35,7 @@ const EXPECTED_ORDERS: Record<string, string[]> = {
   ae: ['skills'],
   n2e: ['abilities', 'modules', 'cartridgeScore'],
   czn: ['potential', 'fragmentSlots', 'fragments'],
-  sp: ['implements', 'implementSet'],
+  sp: ['methods', 'implements', 'implementSet'],
 };
 
 describe.each(Object.entries(CONFIGS))('%s glance order', (game, config) => {
