@@ -2,6 +2,7 @@ import {
   R1999_MAX_EUPHORIA,
   R1999_MAX_LEVEL,
   R1999_MAX_RESONANCE,
+  R1999_PSYCHUBE_MAX_AMPLIFICATION,
 } from '@/hooks/reverse1999/arcanistLimits';
 import { useCallback } from 'react';
 import { type Session } from '@supabase/supabase-js';
@@ -29,6 +30,7 @@ function createTrackedArcanist(arcanist: Arcanist): R1999TrackedArcanist {
     psychubeName: null,
     psychubeLevel: 1,
     psychubeAmplification: 1,
+    psychubePreferences: [],
   };
 }
 
@@ -68,7 +70,12 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
     clamp: [0, R1999_MAX_RESONANCE],
   });
   const updateEuphoriaStage = makeFieldUpdater('euphoriaStage', { clamp: [0, R1999_MAX_EUPHORIA] });
-  const updatePsychubeAmplification = makeFieldUpdater('psychubeAmplification', { clamp: [1, 5] });
+  const updatePsychubeAmplification = makeFieldUpdater('psychubeAmplification', {
+    clamp: [1, R1999_PSYCHUBE_MAX_AMPLIFICATION],
+  });
+  const updatePsychubePreferences = makeFieldUpdater('psychubePreferences', {
+    transform: (preferences) => preferences.filter((p, i) => preferences.indexOf(p) === i),
+  });
   const toggleFavoriteArcanist = makeFieldUpdater('isFavorited');
 
   const updatePsychube = (id: string, psychubeName: string | null, psychubeLevel: number) =>
@@ -108,6 +115,7 @@ export function useArcanists(session: Session | null, isAuthLoading: boolean) {
     updateEuphoriaStage,
     updatePsychube,
     updatePsychubeAmplification,
+    updatePsychubePreferences,
     toggleFavoriteArcanist,
     getFilteredRoster,
   };

@@ -21,12 +21,13 @@ const make = (over: Partial<T> = {}): T => ({
   euphoriaStage: 0,
   psychubeName: 'Brave New World',
   psychubeLevel: 60,
-  psychubeAmplification: 1,
+  psychubeAmplification: 5,
+  psychubePreferences: [],
   ...over,
 });
 
 describe('R1999 gap rules', () => {
-  it('has no gap at portrait 0 and amplification 1 when all else is maxed', () => {
+  it('has no gap at portrait 0 when all else is maxed', () => {
     expect(open(make())).toEqual([]);
   });
 
@@ -44,7 +45,18 @@ describe('R1999 gap rules', () => {
   });
 
   it('counts a missing psychube as one gap', () => {
-    expect(open(make({ psychubeName: null, psychubeLevel: 1 }))).toEqual(['psychube']);
+    expect(open(make({ psychubeName: null, psychubeLevel: 1, psychubeAmplification: 1 }))).toEqual([
+      'psychube',
+    ]);
+  });
+
+  it('opens an amplification gap below A5', () => {
+    expect(labels(make({ psychubeAmplification: 1 }))).toEqual(['Amplify 1/5']);
+    expect(labels(make({ psychubeAmplification: 4 }))).toEqual(['Amplify 4/5']);
+  });
+
+  it('opens no gap for a psychube that is not preferred', () => {
+    expect(open(make({ psychubePreferences: ['Hopscotch'] }))).toEqual([]);
   });
 
   it('opens level gaps below their caps', () => {
@@ -65,6 +77,7 @@ describe('R1999 gap rules', () => {
       euphoria: 'finite',
       psychube: 'blocked',
       psychubeLevel: 'finite',
+      psychubeAmplification: 'finite',
     });
   });
 });

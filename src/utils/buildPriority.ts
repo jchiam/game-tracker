@@ -13,7 +13,8 @@ export type GapKind = 'finite' | 'rng' | 'blocked';
 /**
  * One unit of unfinished investment a game declares for its tracked entity
  * (Gap Rule in CONTEXT.md). A rule that does not apply to an entity is simply
- * never open for it. Dupe-gated ranks never get a rule.
+ * never open for it. Dupe-gated ranks get a rule only where the game lets
+ * players max them without pulling for copies.
  */
 export interface GapRule<TEntity> {
   /** Stable key — React key of the row chip. */

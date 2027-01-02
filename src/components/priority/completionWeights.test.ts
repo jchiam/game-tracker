@@ -36,7 +36,8 @@ import type {
 /**
  * Completion contract (`shared-completion-percent`) over every roster-modality
  * game, plus each game's worked results from the spec. A fixture holds only
- * the fields completion may read; `dupes` raises every duplicate rank.
+ * the fields completion may read; `dupes` raises every duplicate rank that
+ * cannot be maxed without pulling for copies.
  */
 interface GameCase<E> {
   parts: CompletionPart<E>[];
@@ -48,7 +49,7 @@ interface GameCase<E> {
   untargeted: Partial<E>;
   /** Highest completion with no target (the proposal's table). */
   untargetedMax: number;
-  /** Every duplicate rank at its maximum. */
+  /** Those duplicate ranks at their maximum. */
   dupes: Partial<E>;
   /** Items removed with their stored levels kept, and the weight they lose. */
   unequipped?: Partial<E>;
@@ -319,6 +320,7 @@ const R1999 = game<R1999TrackedArcanist>(
     psychubeName: null,
     psychubeLevel: 1,
     psychubeAmplification: 1,
+    psychubePreferences: [],
   },
   {
     level: 60,
@@ -326,11 +328,13 @@ const R1999 = game<R1999TrackedArcanist>(
     euphoriaStage: 4,
     psychubeName: 'Brave New World',
     psychubeLevel: 60,
+    psychubeAmplification: 5,
+    psychubePreferences: ['Brave New World'],
   },
   {
-    untargeted: {},
-    untargetedMax: 100,
-    dupes: { portraitLevel: 5, psychubeAmplification: 5 },
+    untargeted: { psychubePreferences: [] },
+    untargetedMax: 90,
+    dupes: { portraitLevel: 5 },
     unequipped: { psychubeName: null },
     unequippedLoss: 25,
   },
@@ -495,6 +499,25 @@ describe('worked results', () => {
   it('N2E: 0.75 of the match part for the #2 Arc, and none of it off-build', () => {
     expect(pct(N2E, { arcPreferences: ['other', 'arc'] })).toBeCloseTo(97.5);
     expect(pct(N2E, { arcPreferences: ['other'] })).toBeCloseTo(90);
+  });
+
+  it('R1999: 0.75 of the match part for the #2 psychube, and none of it off-build', () => {
+    expect(pct(R1999, { psychubePreferences: ['Other', 'Brave New World'] })).toBeCloseTo(97.5);
+    expect(pct(R1999, { psychubePreferences: ['Other'] })).toBeCloseTo(90);
+  });
+
+  it('R1999: amplification earns 5 points from A1 to A5', () => {
+    expect(pct(R1999, { psychubeAmplification: 1 })).toBeCloseTo(95);
+    expect(pct(R1999, { psychubeAmplification: 3 })).toBeCloseTo(97.5);
+  });
+
+  it('R1999: shows 88 with neither euphoria nor ranked psychubes, naming the target', () => {
+    const result = calculateCompletion(
+      { ...R1999.built, hasEuphoria: false, euphoriaStage: 0, psychubePreferences: [] },
+      R1999.parts,
+    );
+    expect(displayCompletion(result.percent)).toBe(88);
+    expect(result.missingTargets).toEqual(['Psychube']);
   });
 
   it('P5X: 25 for perfect cards on a level 1 thief', () => {

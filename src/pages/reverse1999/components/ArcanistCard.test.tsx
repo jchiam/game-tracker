@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ArcanistCard } from '@/pages/reverse1999/components/ArcanistCard';
+import { ALL_PSYCHUBES } from '@/data/reverse1999/psychubes';
 import type { R1999TrackedArcanist } from '@/types';
 
 // ImageKit is not configured in tests — getMugshotUrl returns the path unchanged.
@@ -22,6 +23,7 @@ function makeArcanist(overrides: Partial<R1999TrackedArcanist> = {}): R1999Track
     psychubeName: null,
     psychubeLevel: 1,
     psychubeAmplification: 1,
+    psychubePreferences: [],
     ...overrides,
   };
 }
@@ -34,6 +36,7 @@ const defaultProps = {
   onUpdateEuphoriaStage: vi.fn(),
   onUpdatePsychube: vi.fn(),
   onUpdatePsychubeAmplification: vi.fn(),
+  onUpdatePsychubePreferences: vi.fn(),
   onToggleFavorite: vi.fn(),
 };
 
@@ -45,7 +48,9 @@ describe('ArcanistCard', () => {
   it('shows completion in the header', () => {
     const { container } = render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} />);
     const header = container.querySelector('.game-card-header')!;
-    expect(header.querySelector('.build-readout')).toHaveTextContent(/^Complete\d+%$/);
+    expect(header.querySelector('.build-readout')).toHaveTextContent(
+      /^Complete\d+%No Psychube target$/,
+    );
     expect(container.querySelector('.score-badge')).toBeNull();
   });
 
@@ -60,8 +65,9 @@ describe('ArcanistCard', () => {
       'Level',
       'Resonance',
       'Euphoria',
-      'Psychube equipped',
       'Psychube level',
+      'Psychube match',
+      'Psychube amplification',
     ]);
   });
 
@@ -191,6 +197,70 @@ describe('ArcanistCard', () => {
     const euphoriaRow = container.querySelector('.euphoria-row') as HTMLElement;
     fireEvent.click(within(euphoriaRow).getByText('E3'));
     expect(onUpdateEuphoriaStage).toHaveBeenCalledWith('arc-1', 3);
+  });
+
+  // --- Preferred Psychubes ---
+
+  it('renders Preferred Psychubes directly after Psychube', () => {
+    const { container } = render(<ArcanistCard arcanist={makeArcanist()} {...defaultProps} />);
+    const labels = [
+      ...container.querySelectorAll(
+        '.game-card-edit-body-inner > .progress-section > .section-header > span:first-child',
+      ),
+    ].map((s) => s.textContent);
+    expect(labels.slice(-2)).toEqual(['Psychube', 'Preferred Psychubes']);
+  });
+
+  it('offers every psychube for ranking', () => {
+    const { container } = render(
+      <ArcanistCard
+        arcanist={makeArcanist({ psychubePreferences: [ALL_PSYCHUBES[0].name] })}
+        {...defaultProps}
+      />,
+    );
+    const options = container.querySelectorAll<HTMLOptionElement>(
+      'select[name="psychube-pref-arc-1-0"] option',
+    );
+    expect([...options].map((o) => o.value)).toEqual(ALL_PSYCHUBES.map((p) => p.name));
+  });
+
+  it('adds and reorders preferred psychubes', () => {
+    const onUpdatePsychubePreferences = vi.fn();
+    const props = { ...defaultProps, onUpdatePsychubePreferences };
+    const [first, second] = ALL_PSYCHUBES.map((p) => p.name);
+    const { rerender } = render(<ArcanistCard arcanist={makeArcanist()} {...props} />);
+    fireEvent.click(screen.getByText('+ Add Psychube'));
+    expect(onUpdatePsychubePreferences).toHaveBeenLastCalledWith('arc-1', [first]);
+
+    rerender(
+      <ArcanistCard arcanist={makeArcanist({ psychubePreferences: [first, second] })} {...props} />,
+    );
+    fireEvent.click(screen.getAllByLabelText('Move down')[0]);
+    expect(onUpdatePsychubePreferences).toHaveBeenLastCalledWith('arc-1', [second, first]);
+  });
+
+  it.each([
+    ['#2', ['Gluttony', 'Hopscotch']],
+    ['Off-build', ['Gluttony']],
+  ])('shows the %s match badge on the psychube line', (label, psychubePreferences) => {
+    const { container } = render(
+      <ArcanistCard
+        arcanist={makeArcanist({ psychubeName: 'Hopscotch', psychubePreferences })}
+        {...defaultProps}
+      />,
+    );
+    const line = container.querySelector('.game-card-static-line')!;
+    expect(line.querySelector('.pref-match-badge')).toHaveTextContent(label);
+  });
+
+  it.each([
+    ['no psychube is equipped', { psychubeName: null, psychubePreferences: ['Hopscotch'] }],
+    ['no psychube is preferred', { psychubeName: 'Hopscotch', psychubePreferences: [] }],
+  ])('shows no match badge when %s', (_when, overrides) => {
+    const { container } = render(
+      <ArcanistCard arcanist={makeArcanist(overrides)} {...defaultProps} />,
+    );
+    expect(container.querySelector('.pref-match-badge')).not.toBeInTheDocument();
   });
 
   // --- Image loading states ---

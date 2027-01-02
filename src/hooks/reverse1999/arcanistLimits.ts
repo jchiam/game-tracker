@@ -16,3 +16,5 @@ export const R1999_RESONANCE_TARGET = 10;
 export const R1999_MAX_EUPHORIA = 4;
 /** Psychube level cap. */
 export const R1999_PSYCHUBE_MAX_LEVEL = 60;
+/** Highest psychube Amplification; the lowest, unamplified, is 1. */
+export const R1999_PSYCHUBE_MAX_AMPLIFICATION = 5;

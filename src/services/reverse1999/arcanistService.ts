@@ -11,6 +11,7 @@ const ARCANIST_COLUMNS: Record<keyof R1999ArcanistPatch, string> = {
   psychubeName: 'psychube_name',
   psychubeLevel: 'psychube_level',
   psychubeAmplification: 'psychube_amplification',
+  psychubePreferences: 'psychube_preferences',
   isFavorited: 'is_favorited',
 };
 
@@ -27,9 +28,10 @@ const svc = createRosterPersistence<Arcanist, R1999TrackedArcanist, R1999Arcanis
     psychube_name: null,
     psychube_level: 1,
     psychube_amplification: 1,
+    psychube_preferences: [],
   },
   select:
-    'id, arcanist_id, level, portrait_level, resonance_level, is_favorited, euphoria_stage, psychube_name, psychube_level, psychube_amplification',
+    'id, arcanist_id, level, portrait_level, resonance_level, is_favorited, euphoria_stage, psychube_name, psychube_level, psychube_amplification, psychube_preferences',
   fromRow: (row, base) => ({
     ...base,
     dbId: row.id,
@@ -40,7 +42,9 @@ const svc = createRosterPersistence<Arcanist, R1999TrackedArcanist, R1999Arcanis
     euphoriaStage: row.euphoria_stage ?? 0,
     psychubeName: row.psychube_name ?? null,
     psychubeLevel: row.psychube_level ?? 1,
-    psychubeAmplification: row.psychube_amplification ?? 1,
+    // The column default is 0, so a row from before A1 became the lowest rank can hold 0.
+    psychubeAmplification: Math.max(1, row.psychube_amplification ?? 1),
+    psychubePreferences: row.psychube_preferences ?? [],
   }),
 });
 
