@@ -121,6 +121,7 @@ export interface R1999TrackedArcanist extends Arcanist {
   psychubeName: string | null; // name of equipped Psychube — stable key (from psychubes.ts)
   psychubeLevel: number; // 1–60
   psychubeAmplification: number; // 1–5 (A1–A5)
+  psychubePreferences: string[]; // ordered ALL_PSYCHUBES names, highest priority first, no duplicates
 }
 
 /** Typed partial update for an R1999 tracked arcanist row (camelCase keys). */
@@ -132,6 +133,7 @@ export interface R1999ArcanistPatch {
   psychubeName?: string | null;
   psychubeLevel?: number;
   psychubeAmplification?: number;
+  psychubePreferences?: string[];
   isFavorited?: boolean;
 }
 

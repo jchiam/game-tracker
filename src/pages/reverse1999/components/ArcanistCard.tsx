@@ -2,6 +2,7 @@ import {
   R1999_MAX_EUPHORIA,
   R1999_MAX_LEVEL,
   R1999_MAX_RESONANCE,
+  R1999_PSYCHUBE_MAX_AMPLIFICATION,
   R1999_PSYCHUBE_MAX_LEVEL,
 } from '@/hooks/reverse1999/arcanistLimits';
 import type { R1999TrackedArcanist } from '@/types';
@@ -10,6 +11,7 @@ import { ALL_PSYCHUBES } from '@/data/reverse1999/psychubes';
 import { GameBadge } from '@/components/GameBadge';
 import { GameCardShell } from '@/components/GameCardShell';
 import { LevelSlider } from '@/components/LevelSlider';
+import { PreferenceChain } from '@/components/PreferenceChain';
 import { ProgressSection } from '@/components/ProgressSection';
 import { SegmentedButtons } from '@/components/SegmentedButtons';
 import { Select } from '@/components/Select';
@@ -18,6 +20,7 @@ import { BuildReadout } from '@/components/BuildReadout';
 import { calculateCompletion } from '@/utils/completion';
 import { R1999_COMPLETION_PARTS } from '@/pages/reverse1999/completionWeights';
 import { getProgressStyle } from '@/utils/progressGradient';
+import { resolvePsychubeRank } from './psychubeMatch';
 import './ArcanistCard.css';
 
 const PORTRAIT_OPTIONS = [0, 1, 2, 3, 4, 5].map((level) => ({
@@ -29,9 +32,14 @@ const EUPHORIA_OPTIONS = [0, 1, 2, 3, 4].map((stage) => ({
   value: String(stage),
   label: `E${stage}`,
 }));
-const AMPLIFICATION_OPTIONS = [1, 2, 3, 4, 5].map((lvl) => ({
-  value: String(lvl),
-  label: `A${lvl}`,
+const AMPLIFICATION_OPTIONS = Array.from({ length: R1999_PSYCHUBE_MAX_AMPLIFICATION }, (_, i) => ({
+  value: String(i + 1),
+  label: `A${i + 1}`,
+}));
+// Any arcanist can equip any psychube, so the picker and the ranking share one list.
+const PSYCHUBE_OPTIONS = ALL_PSYCHUBES.map((p) => ({
+  value: p.name,
+  label: `${p.name} (${p.rarity}★)`,
 }));
 
 interface ArcanistCardProps {
@@ -43,6 +51,7 @@ interface ArcanistCardProps {
   onUpdateEuphoriaStage: (id: string, stage: number) => void;
   onUpdatePsychube: (id: string, psychubeName: string | null, psychubeLevel: number) => void;
   onUpdatePsychubeAmplification: (id: string, level: number) => void;
+  onUpdatePsychubePreferences: (id: string, preferences: string[]) => void;
   onToggleFavorite: (id: string, value: boolean) => void;
   /** Projection-stability release point — fired on the ✓ edit collapse. */
   onEditCommit?: () => void;
@@ -67,6 +76,7 @@ export function ArcanistCard({
   onUpdateEuphoriaStage,
   onUpdatePsychube,
   onUpdatePsychubeAmplification,
+  onUpdatePsychubePreferences,
   onToggleFavorite,
   onEditCommit,
   autoEdit,
@@ -95,8 +105,18 @@ export function ArcanistCard({
     ? getProgressStyle(arcanist.psychubeLevel, 1, 60)
     : getProgressStyle(arcanist.psychubeLevel, 1, 60); // always based on actual level
   const psychubeAmpPs = arcanist.psychubeName
-    ? getProgressStyle(arcanist.psychubeAmplification, 1, 5)
+    ? getProgressStyle(arcanist.psychubeAmplification, 1, R1999_PSYCHUBE_MAX_AMPLIFICATION)
     : getProgressStyle(0, 0, 1); // rust when unequipped
+
+  // Match badge: where the equipped psychube ranks in the preference list.
+  const prefCount = arcanist.psychubePreferences.length;
+  const psychubeRank = resolvePsychubeRank(arcanist.psychubeName, arcanist.psychubePreferences);
+  // First choice reads full/teal; lower ranks step toward rust; not-listed = off-build rust.
+  const psychubeMatchPs =
+    psychubeRank === null
+      ? getProgressStyle(0, 0, 1)
+      : getProgressStyle(prefCount - psychubeRank, 0, prefCount);
+  const psychubeMatchLabel = psychubeRank === null ? 'Off-build' : `#${psychubeRank + 1}`;
 
   const completion = calculateCompletion(arcanist, R1999_COMPLETION_PARTS);
 
@@ -154,15 +174,26 @@ export function ArcanistCard({
       }
       summaryLine={
         selectedPsychube ? (
-          <>
-            <span style={{ color: psychubeNamePs.color }}>{selectedPsychube.name}</span>
+          <span className="psychube-line">
+            <span className="psychube-line-name" style={{ color: psychubeNamePs.color }}>
+              {selectedPsychube.name}
+            </span>
             <span style={{ color: psychubeLevelPs.color }}>
               &nbsp;·&nbsp;Lv&nbsp;{arcanist.psychubeLevel}
             </span>
             <span style={{ color: psychubeAmpPs.color }}>
               &nbsp;·&nbsp;A{arcanist.psychubeAmplification}
             </span>
-          </>
+            {prefCount > 0 && (
+              <span
+                className="pref-match-badge"
+                style={{ color: psychubeMatchPs.color, borderColor: psychubeMatchPs.borderColor }}
+                title="Equipped Psychube vs preferred"
+              >
+                {psychubeMatchLabel}
+              </span>
+            )}
+          </span>
         ) : (
           <span className="no-psychube" style={{ color: psychubeNamePs.color }}>
             —
@@ -222,10 +253,7 @@ export function ArcanistCard({
               size="sm"
               value={arcanist.psychubeName ?? ''}
               placeholder="No Psychube"
-              options={ALL_PSYCHUBES.map((p) => ({
-                value: p.name,
-                label: `${p.name} (${p.rarity}★)`,
-              }))}
+              options={PSYCHUBE_OPTIONS}
               onChange={(v) => onUpdatePsychube(arcanist.id!, v || null, arcanist.psychubeLevel)}
             />
             <LevelSlider
@@ -242,6 +270,17 @@ export function ArcanistCard({
               coloring="investment"
               size="compact"
               onChange={(v) => onUpdatePsychubeAmplification(arcanist.id!, Number(v))}
+            />
+          </ProgressSection>
+
+          <ProgressSection label="Preferred Psychubes">
+            <PreferenceChain
+              variant="ranked-list"
+              values={arcanist.psychubePreferences}
+              options={PSYCHUBE_OPTIONS}
+              onChange={(prefs) => onUpdatePsychubePreferences(arcanist.id!, prefs)}
+              namePrefix={`psychube-pref-${arcanist.id}`}
+              addLabel="+ Add Psychube"
             />
           </ProgressSection>
         </>

@@ -12,6 +12,7 @@ import { GrindBrief } from '@/components/priority/GrindBrief';
 import { PriorityView } from '@/components/priority/PriorityView';
 import { R1999_COMPLETION_PARTS } from '@/pages/reverse1999/completionWeights';
 import { sortByCompletion } from '@/utils/completion';
+import { R1999_PSYCHUBE_MAX_AMPLIFICATION } from '@/hooks/reverse1999/arcanistLimits';
 import { R1999_PRIORITY_CONFIG } from '@/pages/reverse1999/priorityGaps';
 import type { Session } from '@supabase/supabase-js';
 import type { R1999TrackedArcanist } from '@/types';
@@ -91,7 +92,8 @@ const FILTER_FACETS: RosterFilterEntry<R1999TrackedArcanist>[] = [
       {
         key: 'psychubeAmp',
         label: 'Under A5',
-        predicate: (a) => a.psychubeName !== null && a.psychubeAmplification < 5,
+        predicate: (a) =>
+          a.psychubeName !== null && a.psychubeAmplification < R1999_PSYCHUBE_MAX_AMPLIFICATION,
         onTitle: 'Show only arcanists with an equipped psychube below A5',
         noMatch: 'No arcanists with un-maxed psychube amplification.',
       },
@@ -123,6 +125,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
     updateEuphoriaStage,
     updatePsychube,
     updatePsychubeAmplification,
+    updatePsychubePreferences,
     toggleFavoriteArcanist,
     getFilteredRoster,
   } = useArcanists(session, isAuthLoading);
@@ -236,6 +239,7 @@ export function Reverse1999Page({ session, isAuthLoading, onSignIn }: Reverse199
           onUpdateEuphoriaStage={updateEuphoriaStage}
           onUpdatePsychube={updatePsychube}
           onUpdatePsychubeAmplification={updatePsychubeAmplification}
+          onUpdatePsychubePreferences={updatePsychubePreferences}
           onToggleFavorite={(id, value) => {
             // Favorite is a completed intent — release in the same handler
             toggleFavoriteArcanist(id, value);

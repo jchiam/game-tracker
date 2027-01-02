@@ -110,6 +110,7 @@ function trackedArcanist(
     psychubeName: null,
     psychubeLevel: 1,
     psychubeAmplification: 1,
+    psychubePreferences: [],
     ...overrides,
   };
 }
@@ -224,6 +225,7 @@ describe('useArcanists', () => {
       expect(result.current.trackedArcanists[0].resonanceLevel).toBe(0);
       expect(result.current.trackedArcanists[0].psychubeName).toBeNull();
       expect(result.current.trackedArcanists[0].psychubeLevel).toBe(1);
+      expect(result.current.trackedArcanists[0].psychubePreferences).toEqual([]);
       expect(result.current.trackedArcanists[0].euphoriaStage).toBe(0);
       expect(result.current.trackedArcanists[0].psychubeAmplification).toBe(1);
       expect(mockInsertArcanist).toHaveBeenCalledWith('test-user-123', '37');
@@ -636,6 +638,30 @@ describe('useArcanists', () => {
       });
 
       expect(result.current.trackedArcanists[0].euphoriaStage).toBe(4);
+    });
+  });
+
+  describe('updatePsychubePreferences', () => {
+    it('drops duplicates, keeps order, and queues the DB update', async () => {
+      mockLoadArcanistsFromDB.mockResolvedValue({
+        live: [trackedArcanist('37', '37', { dbId: 'existing-db-id' })],
+        removed: [],
+      });
+      mockUpdateArcanist.mockResolvedValue(undefined);
+      const { result } = renderHook(() => useArcanists(mockSession, false));
+      await waitFor(() => expect(result.current.trackedArcanists).toHaveLength(1));
+
+      act(() => {
+        result.current.updatePsychubePreferences('37', ['Hopscotch', 'Gluttony', 'Hopscotch']);
+      });
+
+      expect(result.current.trackedArcanists[0].psychubePreferences).toEqual([
+        'Hopscotch',
+        'Gluttony',
+      ]);
+      expect(mockUpdateArcanist).toHaveBeenLastCalledWith('existing-db-id', {
+        psychubePreferences: ['Hopscotch', 'Gluttony'],
+      });
     });
   });
 

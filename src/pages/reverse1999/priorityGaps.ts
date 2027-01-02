@@ -5,14 +5,16 @@ import { equipGap, levelGap, type GapRule } from '@/utils/buildPriority';
 import {
   R1999_MAX_EUPHORIA,
   R1999_MAX_LEVEL,
+  R1999_PSYCHUBE_MAX_AMPLIFICATION,
   R1999_PSYCHUBE_MAX_LEVEL,
   R1999_RESONANCE_TARGET,
 } from '@/hooks/reverse1999/arcanistLimits';
 import { getMugshotUrl } from '@/lib/imagekit';
 
 /**
- * Reverse: 1999 Gap Rules. Portrait and psychube amplification are raised by
- * duplicate copies, so neither gets a rule. Resonance closes at the
+ * Reverse: 1999 Gap Rules. Portrait is raised by duplicate copies, so it gets
+ * no rule. Psychube amplification gets one, because it can be raised to its
+ * maximum without pulling for copies. Resonance closes at the
  * recommended stop (`R1999_RESONANCE_TARGET`), not the game's maximum, and
  * euphoria applies only to arcanists that have it.
  */
@@ -32,6 +34,13 @@ export const R1999_GAP_RULES: GapRule<R1999TrackedArcanist>[] = [
     'Psychube Lv',
     (a) => a.psychubeLevel,
     R1999_PSYCHUBE_MAX_LEVEL,
+    (a) => a.psychubeName !== null,
+  ),
+  levelGap(
+    'psychubeAmplification',
+    'Amplify',
+    (a) => a.psychubeAmplification,
+    R1999_PSYCHUBE_MAX_AMPLIFICATION,
     (a) => a.psychubeName !== null,
   ),
 ];

@@ -43,6 +43,7 @@ function makeArcanist(id: string, name: string): R1999TrackedArcanist {
     psychubeName: null,
     psychubeLevel: 1,
     psychubeAmplification: 1,
+    psychubePreferences: [],
   };
 }
 
@@ -63,6 +64,7 @@ const defaultArcanistsHook = {
   updateEuphoriaStage: vi.fn(),
   updatePsychube: vi.fn(),
   updatePsychubeAmplification: vi.fn(),
+  updatePsychubePreferences: vi.fn(),
   toggleFavoriteArcanist: vi.fn(),
   getFilteredRoster: vi.fn().mockReturnValue([]),
 };

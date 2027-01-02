@@ -9,6 +9,24 @@
   opacity: 0.4;
 }
 
+/* The psychube line is the longest static line in the app, so its name alone
+   shrinks: the level, amplification and match badge stay fully visible. */
+.psychube-line {
+  display: flex;
+  align-items: center;
+}
+
+.psychube-line > * {
+  flex: none;
+}
+
+.psychube-line > .psychube-line-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Controls use the canonical `.toggle-btn`, `.level-slider`, and `.game-select`
    from controls.css. Only game-unique layout wrappers and the portrait-reset
    modifier remain here. */

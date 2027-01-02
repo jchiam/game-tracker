@@ -36,6 +36,7 @@ describe('arcanistService', () => {
       psychube_name: 'Hopscotch',
       psychube_level: 50,
       psychube_amplification: 3,
+      psychube_preferences: ['Gluttony', 'Hopscotch'],
       is_favorited: true,
     };
 
@@ -54,6 +55,7 @@ describe('arcanistService', () => {
     expect(result[0].psychubeName).toBe('Hopscotch');
     expect(result[0].psychubeLevel).toBe(50);
     expect(result[0].psychubeAmplification).toBe(3);
+    expect(result[0].psychubePreferences).toEqual(['Gluttony', 'Hopscotch']);
     expect(result[0].isFavorited).toBe(true);
     expect(result[0].name).toBe('37');
   });
@@ -81,6 +83,17 @@ describe('arcanistService', () => {
     expect(result[0].psychubeName).toBeNull();
     expect(result[0].psychubeLevel).toBe(1);
     expect(result[0].psychubeAmplification).toBe(1);
+    // A row cached before the column existed has no psychube_preferences.
+    expect(result[0].psychubePreferences).toEqual([]);
+  });
+
+  it('loadArcanistsFromDB reads a stored amplification of 0 as A1', async () => {
+    const dbRow = { id: 'db-uuid-1', arcanist_id: '37', level: 1, psychube_amplification: 0 };
+    mockFrom.mockReturnValue(createBuilder({ data: [dbRow], error: null }));
+
+    const result = (await service.loadArcanistsFromDB('user-1')).live;
+
+    expect(result[0].psychubeAmplification).toBe(1);
   });
 
   it('insertArcanist inserts the entity FK column and configured defaults', async () => {
@@ -103,6 +116,7 @@ describe('arcanistService', () => {
       psychube_name: null,
       psychube_level: 1,
       psychube_amplification: 1,
+      psychube_preferences: [],
     });
     expect(result).toBe('new-arcanist-db-id');
   });
@@ -116,6 +130,7 @@ describe('arcanistService', () => {
       euphoriaStage: 2,
       portraitLevel: 3,
       psychubeName: 'Hopscotch',
+      psychubePreferences: ['Gluttony', 'Hopscotch'],
       isFavorited: true,
     });
 
@@ -125,6 +140,7 @@ describe('arcanistService', () => {
       euphoria_stage: 2,
       portrait_level: 3,
       psychube_name: 'Hopscotch',
+      psychube_preferences: ['Gluttony', 'Hopscotch'],
       is_favorited: true,
     });
     expect(builder.eq).toHaveBeenCalledWith('id', 'db-uuid-1');
