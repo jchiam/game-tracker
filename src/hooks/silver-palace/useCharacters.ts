@@ -19,13 +19,21 @@ import {
 } from '@/data/silver-palace/implements';
 import {
   SP_MAX_LEVEL,
+  SP_MAX_METHOD_PROGRESS,
   SP_MAX_PSYCHE,
   SP_MOTIVE_MAX_LEVEL,
   SP_MOTIVE_MAX_RANK,
   SP_MOTIVE_MIN_RANK,
 } from '@/hooks/silver-palace/characterLimits';
 
-export { SP_MAX_LEVEL, SP_MAX_PSYCHE, SP_MOTIVE_MAX_LEVEL, SP_MOTIVE_MAX_RANK, SP_MOTIVE_MIN_RANK };
+export {
+  SP_MAX_LEVEL,
+  SP_MAX_METHOD_PROGRESS,
+  SP_MAX_PSYCHE,
+  SP_MOTIVE_MAX_LEVEL,
+  SP_MOTIVE_MAX_RANK,
+  SP_MOTIVE_MIN_RANK,
+};
 
 export type SpSortKey = 'ALPHA' | 'LEVEL';
 
@@ -37,6 +45,7 @@ function createTrackedCharacter(character: SpCharacter): SpTrackedCharacter {
     isFavorited: false,
     level: 1,
     psyche: 0,
+    methodProgress: 0,
     avatarVariant: null,
     motiveId: null,
     motiveLevel: 1,
@@ -83,6 +92,9 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
 
   const updateLevel = makeFieldUpdater('level', { clamp: [1, SP_MAX_LEVEL] });
   const updatePsyche = makeFieldUpdater('psyche', { clamp: [0, SP_MAX_PSYCHE] });
+  const updateMethodProgress = makeFieldUpdater('methodProgress', {
+    clamp: [0, SP_MAX_METHOD_PROGRESS],
+  });
   // The id is stored as given: the variant vocabulary is catalog data, and a
   // stale id resolves to the first variant at render time.
   const updateAvatarVariant = makeFieldUpdater('avatarVariant');
@@ -129,12 +141,19 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
   };
 
   const getFilteredRoster = useCallback(
-    (searchTerm: string, sortBy: SpSortKey, entities?: SpTrackedCharacter[]) =>
-      filterRoster(
+    (
+      searchTerm: string,
+      sortBy: SpSortKey,
+      predicate?: (c: SpTrackedCharacter) => boolean,
+      entities?: SpTrackedCharacter[],
+    ) => {
+      const sorted = filterRoster(
         searchTerm,
         sortBy === 'LEVEL' ? (a, b) => b.level - a.level : undefined,
         entities,
-      ),
+      );
+      return predicate ? sorted.filter(predicate) : sorted;
+    },
     [filterRoster],
   );
 
@@ -151,6 +170,7 @@ export function useCharacters(session: Session | null, isAuthLoading: boolean) {
     removeCharacter,
     updateLevel,
     updatePsyche,
+    updateMethodProgress,
     updateAvatarVariant,
     toggleFavorite,
     updateMotive,

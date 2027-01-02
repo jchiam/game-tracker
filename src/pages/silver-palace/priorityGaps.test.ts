@@ -26,6 +26,7 @@ const make = (over: Partial<T> = {}): T => ({
   isFavorited: false,
   level: 80,
   psyche: 0,
+  methodProgress: 2,
   avatarVariant: null,
   motiveId: 'motive',
   motiveLevel: 80,
@@ -47,6 +48,23 @@ describe('SP gap rules', () => {
 
   it('has no gap when the complete set is the first preferred set', () => {
     expect(open(make({ implementSetPreferences: [EMBERS, SPOON] }))).toEqual([]);
+  });
+
+  describe('Methods', () => {
+    const rule = RULES.find((r) => r.id === 'methods')!;
+
+    it('opens a finite gap below the gate', () => {
+      const c = make({ methodProgress: 0 });
+      expect(labels(c)).toEqual(['Methods']);
+      expect(gapKind(rule, c)).toBe('finite');
+    });
+
+    it('opens a blocked gap with no item icon at the gate', () => {
+      const c = make({ methodProgress: 1 });
+      expect(labels(c)).toEqual(['Methods gated']);
+      expect(rule.icon?.(c)).toBeUndefined();
+      expect(gapKind(rule, c)).toBe('blocked');
+    });
   });
 
   describe('Implements', () => {
@@ -107,6 +125,7 @@ describe('SP gap rules', () => {
   it('gives every rule its gap kind', () => {
     expect(Object.fromEntries(RULES.map((r) => [r.id, gapKind(r, make())]))).toEqual({
       level: 'finite',
+      methods: 'finite',
       motive: 'blocked',
       motiveLevel: 'finite',
       implements: 'finite',

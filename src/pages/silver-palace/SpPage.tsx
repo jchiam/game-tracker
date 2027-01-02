@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { combineFreshness } from '@/lib/freshness';
 import { useCharacters } from '@/hooks/silver-palace/useCharacters';
 import { useParties } from '@/hooks/silver-palace/useParties';
-import { useRosterView } from '@/hooks/useRosterView';
+import { useRosterView, type RosterFilterChip } from '@/hooks/useRosterView';
 import { useDeepLink } from '@/hooks/useDeepLink';
 import { CharacterCard } from '@/pages/silver-palace/components/CharacterCard';
 import { AddCharacterModal } from '@/pages/silver-palace/components/AddCharacterModal';
@@ -18,6 +18,17 @@ import type { Session } from '@supabase/supabase-js';
 import type { SpTrackedCharacter } from '@/types';
 import type { SpImplementSlot } from '@/data/silver-palace/implements';
 import '@/pages/silver-palace/SpPage.css';
+
+/** Roster filter chips — the Method-gate bottleneck (roster-predicate-filter). */
+const FILTER_CHIPS: RosterFilterChip<SpTrackedCharacter>[] = [
+  {
+    key: 'method',
+    label: 'Method-gated',
+    predicate: (c) => c.methodProgress === 1,
+    onTitle: 'Show only characters whose Methods wait at Lv 9 on rare items',
+    noMatch: 'No Method-gated characters found.',
+  },
+];
 
 interface SpPageProps {
   session: Session | null;
@@ -39,6 +50,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     removeCharacter,
     updateLevel,
     updatePsyche,
+    updateMethodProgress,
     updateAvatarVariant,
     toggleFavorite,
     updateMotive,
@@ -77,18 +89,21 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     retryParties();
   };
 
-  // No chips — the predicate slot is unused; the adapter keeps the arity the
-  // view hook expects while staying referentially stable.
+  // Closes over nothing chip-related: the hook injects the composed predicate,
+  // so this identity stays stable across chip toggles and entity edits.
   const filterRoster = useCallback(
     (
       searchTerm: string,
       sortBy: 'ALPHA' | 'LEVEL' | 'COMPLETION',
-      _predicate: ((c: SpTrackedCharacter) => boolean) | undefined,
+      predicate: ((c: SpTrackedCharacter) => boolean) | undefined,
       entities?: SpTrackedCharacter[],
     ) =>
       sortBy === 'COMPLETION'
-        ? sortByCompletion(getFilteredRoster(searchTerm, 'ALPHA', entities), SP_COMPLETION_PARTS)
-        : getFilteredRoster(searchTerm, sortBy, entities),
+        ? sortByCompletion(
+            getFilteredRoster(searchTerm, 'ALPHA', predicate, entities),
+            SP_COMPLETION_PARTS,
+          )
+        : getFilteredRoster(searchTerm, sortBy, predicate, entities),
     [getFilteredRoster],
   );
 
@@ -101,6 +116,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     search,
     sort,
     add,
+    filters,
     noMatchMessage,
     projection,
     openEntity,
@@ -115,6 +131,8 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
     addTitle: 'Add Character',
     addDisabled: isLoadError,
     nounPlural: 'characters',
+    filterChips: FILTER_CHIPS,
+    filterAccent: 'var(--color-sp-rarity5)',
     filterRoster,
     trackedEntities: trackedCharacters,
     compactTiles: true,
@@ -147,6 +165,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
       search={search}
       sort={sort}
       add={add}
+      filters={filters}
       cardView={cardView}
       tileConfig={SP_PRIORITY_CONFIG}
       renderCard={(character, shell) => (
@@ -157,6 +176,7 @@ export function SpPage({ session, isAuthLoading, onSignIn }: SpPageProps) {
           onRemove={removeCharacter}
           onUpdateLevel={updateLevel}
           onUpdatePsyche={updatePsyche}
+          onUpdateMethodProgress={updateMethodProgress}
           onUpdateAvatarVariant={updateAvatarVariant}
           onUpdateMotive={updateMotive}
           onUpdateMotivePreferences={updateMotivePreferences}

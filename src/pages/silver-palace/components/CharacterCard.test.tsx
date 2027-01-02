@@ -78,6 +78,7 @@ const baseCharacter: SpTrackedCharacter = {
   isFavorited: false,
   level: 45,
   psyche: 2,
+  methodProgress: 0,
   avatarVariant: null,
   motiveId: null,
   motiveLevel: 1,
@@ -130,6 +131,7 @@ describe('CharacterCard', () => {
     onRemove: vi.fn(),
     onUpdateLevel: vi.fn(),
     onUpdatePsyche: vi.fn(),
+    onUpdateMethodProgress: vi.fn(),
     onUpdateAvatarVariant: vi.fn(),
     onUpdateMotive: vi.fn(),
     onUpdateMotivePreferences: vi.fn(),
@@ -165,6 +167,7 @@ describe('CharacterCard', () => {
     const rows = [...container.querySelectorAll('.completion-breakdown-row')];
     expect(rows.map((row) => row.firstElementChild!.textContent)).toEqual([
       'Level',
+      'Methods',
       'Motive equipped',
       'Motive level',
       'Implements equipped',
@@ -244,19 +247,70 @@ describe('CharacterCard', () => {
     expect(defaultProps.onUpdatePsyche).toHaveBeenCalledWith('rex', 6);
   });
 
+  describe('Methods', () => {
+    const at = (methodProgress: number) => (
+      <CharacterCard {...defaultProps} character={{ ...baseCharacter, methodProgress }} />
+    );
+    const chips = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.stat-chip')).map((c) => c.textContent);
+    const readout = () =>
+      screen.getByText('Methods', { selector: '.section-header *' }).closest('.section-header');
+
+    it('shows no Method chip at 0', () => {
+      const { container } = render(at(0));
+      expect(chips(container)).toEqual(['Lv 45', 'P2']);
+    });
+
+    it('shows a Gated chip without an icon at 1', () => {
+      const { container } = render(at(1));
+      expect(chips(container)).toEqual(['Lv 45', 'P2', 'Gated']);
+      expect(container.querySelector('.stat-chip img')).toBeNull();
+    });
+
+    it('shows a maxed chip at 2', () => {
+      const { container } = render(at(2));
+      expect(chips(container)).toEqual(['Lv 45', 'P2', 'Methods ✓']);
+    });
+
+    it('reports the picked milestone, and 0 when it is deselected', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(at(0));
+      await enterEditMode(user);
+      await user.click(screen.getByRole('button', { name: 'Lv9' }));
+      expect(defaultProps.onUpdateMethodProgress).toHaveBeenLastCalledWith('rex', 1);
+      await user.click(screen.getByRole('button', { name: 'Lv10' }));
+      expect(defaultProps.onUpdateMethodProgress).toHaveBeenLastCalledWith('rex', 2);
+      rerender(at(2));
+      await user.click(screen.getByRole('button', { name: 'Lv10' }));
+      expect(defaultProps.onUpdateMethodProgress).toHaveBeenLastCalledWith('rex', 0);
+    });
+
+    it.each([
+      [0, '—'],
+      [1, 'Gated'],
+      [2, 'Maxed'],
+    ])('reads out progress %i as %s', async (progress, text) => {
+      const user = userEvent.setup();
+      render(at(progress));
+      await enterEditMode(user);
+      expect(readout()).toHaveTextContent(text);
+    });
+  });
+
   describe('section order', () => {
     const labels = (container: HTMLElement) =>
       Array.from(container.querySelectorAll('.section-header')).map((el) =>
-        el.textContent?.replace(/\d+ \/ \d+|P\d/g, '').trim(),
+        el.textContent?.replace(/\d+ \/ \d+|P\d|—/g, '').trim(),
       );
 
-    it('is Level → Psyche → Motive → Preferred Motives → Implements without variants', async () => {
+    it('is Level → Psyche → Methods → Motive → Preferred Motives → Implements without variants', async () => {
       const user = userEvent.setup();
       const { container } = render(<CharacterCard {...defaultProps} />);
       await enterEditMode(user);
       expect(labels(container)).toEqual([
         'Level',
         'Psyche',
+        'Methods',
         'Motive',
         'Preferred Motives',
         'Slots',
@@ -272,13 +326,14 @@ describe('CharacterCard', () => {
       ).toBe(true);
     });
 
-    it('puts Avatar between Psyche and Motive with variants', async () => {
+    it('puts Avatar between Methods and Motive with variants', async () => {
       const user = userEvent.setup();
       const { container } = render(<CharacterCard {...defaultProps} character={withVariants} />);
       await enterEditMode(user);
       expect(labels(container)).toEqual([
         'Level',
         'Psyche',
+        'Methods',
         'Avatar',
         'Motive',
         'Preferred Motives',

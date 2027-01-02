@@ -190,9 +190,10 @@ describe('glance ladder scenarios on the real game configs', () => {
     });
   });
 
-  it('SP: three of four Implement slots filled shows the implements ladder', () => {
+  it('SP: shows the Methods ladder, then the implements ladder for three of four slots', () => {
     const character: Partial<SpTrackedCharacter> = {
       level: 60,
+      methodProgress: 2,
       motiveId: null,
       implementHead: 'a',
       implementNeck: 'a',
@@ -205,5 +206,11 @@ describe('glance ladder scenarios on the real game configs', () => {
       id: 'implements',
       label: 'Implements 3/4',
     });
+    expect(ladderId(glance(SP_PRIORITY_CONFIG, { ...character, methodProgress: 0 }))).toBe(
+      'methods',
+    );
+    const gated = glance(SP_PRIORITY_CONFIG, { ...character, methodProgress: 1 });
+    expect(gated).toMatchObject({ id: 'methods', label: 'Methods gated' });
+    expect(gated).not.toHaveProperty('icon');
   });
 });

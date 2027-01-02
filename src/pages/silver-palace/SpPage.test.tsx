@@ -9,6 +9,7 @@ import { screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SpPage } from '@/pages/silver-palace/SpPage';
 import { renderWithProviders, createMockSession } from '@/test/utils';
+import { applyFilters } from '@/test/filters';
 import type { Party, SpTrackedCharacter } from '@/types';
 
 vi.mock('@/hooks/silver-palace/useCharacters', () => ({
@@ -63,6 +64,7 @@ function makeCharacter(id: string, name: string): SpTrackedCharacter {
     isFavorited: false,
     level: 45,
     psyche: 2,
+    methodProgress: 0,
     avatarVariant: null,
     motiveId: null,
     motiveLevel: 1,
@@ -120,6 +122,7 @@ const defaultCharactersHook = {
   removeCharacter: vi.fn(),
   updateLevel: vi.fn(),
   updatePsyche: vi.fn(),
+  updateMethodProgress: vi.fn(),
   updateAvatarVariant: vi.fn(),
   toggleFavorite: vi.fn(),
   updateMotive: vi.fn(),
@@ -265,10 +268,51 @@ describe('SpPage', () => {
     expect(screen.getByText(/no characters match your search/i)).toBeInTheDocument();
   });
 
-  it('renders no filter block: the page declares no facets', () => {
-    mockRoster([makeCharacter('rex', 'Rex')]);
-    renderPage();
-    expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
+  describe('Method-gated filter', () => {
+    const gated = { ...makeCharacter('rex', 'Rex'), methodProgress: 1, level: 10 };
+    const gatedToo = { ...makeCharacter('ada', 'Ada'), methodProgress: 1, level: 5 };
+    const maxed = { ...makeCharacter('mira', 'Mira'), methodProgress: 2, level: 80 };
+    const filtering = () =>
+      vi.fn(
+        (
+          term: string,
+          _sort: string,
+          predicate?: (c: SpTrackedCharacter) => boolean,
+          entities: SpTrackedCharacter[] = [],
+        ) => entities.filter((c) => c.name.includes(term) && (!predicate || predicate(c))),
+      );
+    const names = () => [...document.querySelectorAll('.game-card-name')].map((n) => n.textContent);
+
+    it('narrows the roster to gated characters and restores it', () => {
+      mockRoster([gated, maxed], { getFilteredRoster: filtering() });
+      renderPage();
+      expect(names()).toEqual(['Rex', 'Mira']);
+      applyFilters('Method-gated');
+      expect(names()).toEqual(['Rex']);
+      const pill = screen.getByRole('button', { name: 'Remove filter Method-gated' });
+      expect(pill.querySelector('img')).toBeNull();
+      fireEvent.click(pill);
+      expect(names()).toEqual(['Rex', 'Mira']);
+    });
+
+    it('composes with search and the completion sort', () => {
+      mockRoster([gatedToo, gated, maxed], { getFilteredRoster: filtering() });
+      renderPage();
+      applyFilters('Method-gated');
+      fireEvent.click(screen.getByTitle(/sorted alphabetically/i));
+      fireEvent.click(screen.getByTitle(/sorted by level/i));
+      expect(screen.getByTitle(/sorted by completion/i)).toBeInTheDocument();
+      expect(names()).toEqual(['Rex', 'Ada']);
+      fireEvent.change(document.querySelector('.search-input')!, { target: { value: 'Ada' } });
+      expect(names()).toEqual(['Ada']);
+    });
+
+    it('shows its own empty message when no character is gated', () => {
+      mockRoster([maxed], { getFilteredRoster: filtering() });
+      renderPage();
+      applyFilters('Method-gated');
+      expect(screen.getByText('No Method-gated characters found.')).toBeInTheDocument();
+    });
   });
 
   it('sort button cycles AZ → Lv → % and back', () => {
@@ -284,13 +328,13 @@ describe('SpPage', () => {
     expect(screen.getByTitle(/sorted alphabetically/i)).toHaveTextContent('AZ');
   });
 
-  it('calls getFilteredRoster with the three-argument shape', () => {
+  it('calls getFilteredRoster with the four-argument shape', () => {
     const getFilteredRoster = vi.fn().mockReturnValue([]);
     mockRoster([makeCharacter('rex', 'Rex')], { getFilteredRoster });
     renderPage();
-    expect(getFilteredRoster).toHaveBeenCalledWith('', 'ALPHA', expect.any(Array));
+    expect(getFilteredRoster).toHaveBeenCalledWith('', 'ALPHA', undefined, expect.any(Array));
     fireEvent.click(screen.getByTitle(/sorted alphabetically/i));
-    expect(getFilteredRoster).toHaveBeenLastCalledWith('', 'LEVEL', expect.any(Array));
+    expect(getFilteredRoster).toHaveBeenLastCalledWith('', 'LEVEL', undefined, expect.any(Array));
   });
 
   it('wires card callbacks to the hook updaters', async () => {
@@ -306,6 +350,8 @@ describe('SpPage', () => {
     expect(defaultCharactersHook.updateLevel).toHaveBeenCalledWith('rex', 80);
     await user.click(screen.getByRole('button', { name: 'P6' }));
     expect(defaultCharactersHook.updatePsyche).toHaveBeenCalledWith('rex', 6);
+    await user.click(screen.getByRole('button', { name: 'Lv9' }));
+    expect(defaultCharactersHook.updateMethodProgress).toHaveBeenCalledWith('rex', 1);
     await user.selectOptions(
       document.querySelector('select[name="motive-rex"]') as HTMLSelectElement,
       'aurora',
@@ -363,13 +409,15 @@ describe('SpPage', () => {
       ],
     };
     // Identity must stay stable across rerenders (new identity = refresh-all)
-    const filter = vi.fn((term: string, sortBy: string, entities?: SpTrackedCharacter[]) => {
-      let list = entities ?? live.current;
-      if (term.trim()) list = list.filter((c) => c.name.includes(term));
-      return [...list].sort(
-        sortBy === 'LEVEL' ? (a, b) => b.level - a.level : (a, b) => a.name.localeCompare(b.name),
-      );
-    });
+    const filter = vi.fn(
+      (term: string, sortBy: string, _predicate: unknown, entities?: SpTrackedCharacter[]) => {
+        let list = entities ?? live.current;
+        if (term.trim()) list = list.filter((c) => c.name.includes(term));
+        return [...list].sort(
+          sortBy === 'LEVEL' ? (a, b) => b.level - a.level : (a, b) => a.name.localeCompare(b.name),
+        );
+      },
+    );
     const mock = () =>
       vi.mocked(useCharacters).mockReturnValue({
         ...defaultCharactersHook,

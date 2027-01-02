@@ -21,6 +21,7 @@ import { getProgressStyle } from '@/utils/progressGradient';
 import { getSpImplementSetIconUrl } from '@/lib/imagekit';
 import {
   SP_MAX_LEVEL,
+  SP_MAX_METHOD_PROGRESS,
   SP_MAX_PSYCHE,
   SP_MOTIVE_MAX_LEVEL,
   SP_MOTIVE_MAX_RANK,
@@ -53,6 +54,15 @@ const PSYCHE_OPTIONS = Array.from({ length: SP_MAX_PSYCHE + 1 }, (_, p) => ({
   label: formatPsyche(p),
 }));
 
+// Methods are a monotone two-milestone progression, mirroring the ZZZ skills
+// shape: all four reach Lv. 9 first, then rare items unlock Lv. 10. Those items
+// vary by Character, so no item is named or pictured.
+// Deselecting the active milestone returns to 0.
+const METHOD_OPTIONS = [
+  { value: '1', label: 'Lv9' },
+  { value: '2', label: 'Lv10' },
+];
+
 // Motive rank is 1-based: one copy owned is R1.
 const MOTIVE_RANK_OPTIONS = Array.from(
   { length: SP_MOTIVE_MAX_RANK - SP_MOTIVE_MIN_RANK + 1 },
@@ -67,6 +77,7 @@ interface CharacterCardProps {
   onRemove: (id: string, e: React.MouseEvent) => void;
   onUpdateLevel: (id: string, level: number) => void;
   onUpdatePsyche: (id: string, psyche: number) => void;
+  onUpdateMethodProgress: (id: string, value: number) => void;
   onUpdateAvatarVariant: (id: string, variantId: string | null) => void;
   onUpdateMotive: (id: string, patch: SpMotivePatch) => void;
   onUpdateMotivePreferences: (id: string, preferences: string[]) => void;
@@ -86,6 +97,7 @@ export function CharacterCard({
   onRemove,
   onUpdateLevel,
   onUpdatePsyche,
+  onUpdateMethodProgress,
   onUpdateAvatarVariant,
   onUpdateMotive,
   onUpdateMotivePreferences,
@@ -150,6 +162,8 @@ export function CharacterCard({
   // Investment chips share the cross-game rust→teal gradient.
   const levelPs = getProgressStyle(character.level, 1, SP_MAX_LEVEL);
   const psychePs = getProgressStyle(character.psyche, 0, SP_MAX_PSYCHE);
+  const methodGated = character.methodProgress === 1;
+  const methodsPs = getProgressStyle(character.methodProgress, 0, SP_MAX_METHOD_PROGRESS);
   // Motive line: name teal when equipped / rust when empty; level and rank by their own rungs.
   const motiveNamePs = getProgressStyle(character.motiveId ? 1 : 0, 0, 1);
   const motiveLevelPs = getProgressStyle(character.motiveLevel, 1, SP_MOTIVE_MAX_LEVEL);
@@ -191,6 +205,12 @@ export function CharacterCard({
             label={formatPsyche(character.psyche)}
             style={{ color: psychePs.color, borderColor: psychePs.borderColor }}
           />
+          {character.methodProgress > 0 && (
+            <StatChip
+              label={methodGated ? 'Gated' : 'Methods ✓'}
+              style={{ color: methodsPs.color, borderColor: methodsPs.borderColor }}
+            />
+          )}
         </>
       }
       summaryLine={[
@@ -267,6 +287,26 @@ export function CharacterCard({
               value={String(character.psyche)}
               coloring="investment"
               onChange={(v) => onUpdatePsyche(character.id, Number(v))}
+            />
+          </ProgressSection>
+
+          <ProgressSection
+            label="Methods"
+            value={
+              character.methodProgress === SP_MAX_METHOD_PROGRESS
+                ? 'Maxed'
+                : methodGated
+                  ? 'Gated'
+                  : '—'
+            }
+          >
+            <SegmentedButtons
+              className="methods-row"
+              options={METHOD_OPTIONS}
+              value={character.methodProgress > 0 ? String(character.methodProgress) : null}
+              coloring="investment"
+              allowDeselect
+              onChange={(v) => onUpdateMethodProgress(character.id, v === null ? 0 : Number(v))}
             />
           </ProgressSection>
 

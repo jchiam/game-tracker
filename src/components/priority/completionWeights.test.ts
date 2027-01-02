@@ -374,6 +374,7 @@ const SP = game<SpTrackedCharacter>(
   {
     level: 1,
     psyche: 0,
+    methodProgress: 0,
     motiveId: null,
     motiveLevel: 1,
     motiveRank: 1,
@@ -383,6 +384,7 @@ const SP = game<SpTrackedCharacter>(
   },
   {
     level: 80,
+    methodProgress: 2,
     motiveId: 'motive',
     motiveLevel: 80,
     implementSetPreferences: ['a', 'b', 'c', 'd'],
@@ -393,7 +395,7 @@ const SP = game<SpTrackedCharacter>(
     untargetedMax: 80,
     dupes: { psyche: 6, motiveRank: 5 },
     unequipped: { motiveId: null },
-    unequippedLoss: 25,
+    unequippedLoss: 20,
   },
 );
 
@@ -532,6 +534,10 @@ describe('worked results', () => {
   it('AE: 65 with no weapon, and 0.75 of the match part for the #2 weapon', () => {
     expect(pct(AE, { weaponName: null, weaponLevel: 1 })).toBeCloseTo(65);
     expect(pct(AE, { weaponPreferences: [otherWeapon.id, weapon.id] })).toBeCloseTo(97.5);
+  });
+
+  it('SP: 97 while Methods are gated at Lv 9', () => {
+    expect(pct(SP, { methodProgress: 1 })).toBeCloseTo(97);
   });
 
   it('SP: 65 with no Implements, and the set match steps', () => {

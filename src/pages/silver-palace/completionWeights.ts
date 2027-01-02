@@ -7,6 +7,9 @@ import {
 } from '@/pages/silver-palace/components/implementMatch';
 import { ladderProgress, type CompletionPart } from '@/utils/completion';
 
+/** Share earned at each Method-progress rung; the last waits on rare items. */
+const METHOD_SHARES = [0, 0.8, 1];
+
 /** Share for a complete #1 and #2 set; any lower preferred set earns `LOWER_SET_SHARE`. */
 const SET_SHARES = [1, 0.75];
 /**
@@ -32,14 +35,15 @@ export const SP_COMPLETION_PARTS: CompletionPart<SpTrackedCharacter>[] = [
   {
     id: 'level',
     label: 'Level',
-    weight: 40,
+    weight: 30,
     value: (c) => ladderProgress(c.level, 1, SP_MAX_LEVEL),
   },
+  { id: 'methods', label: 'Methods', weight: 15, value: (c) => METHOD_SHARES[c.methodProgress] },
   { id: 'motive', label: 'Motive equipped', weight: 5, value: (c) => Number(c.motiveId !== null) },
   {
     id: 'motiveLevel',
     label: 'Motive level',
-    weight: 20,
+    weight: 15,
     value: (c) => (c.motiveId ? ladderProgress(c.motiveLevel, 1, SP_MOTIVE_MAX_LEVEL) : 0),
   },
   {

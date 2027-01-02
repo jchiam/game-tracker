@@ -5,7 +5,8 @@ import { EQUIPMENT_SCORE_PASS_GRADE } from '@/config/thresholds';
 /**
  * How an open gap can be worked on (Gap Kind in CONTEXT.md): `finite` closes
  * after a bounded amount of farming, `rng` is farmable but open-ended, and
- * `blocked` cannot be farmed (nothing equipped, or a rung behind a Gate Item).
+ * `blocked` cannot be farmed (nothing equipped, or a rung behind a Gate Item or
+ * other rare items).
  */
 export type GapKind = 'finite' | 'rng' | 'blocked';
 

@@ -62,6 +62,7 @@ describe('sp characterService', () => {
       character_id: first.id,
       level: 80,
       psyche: 6,
+      method_progress: 1,
       is_favorited: true,
       avatar_variant: 'female',
       motive_id: 'motive-a',
@@ -80,6 +81,7 @@ describe('sp characterService', () => {
     expect(result[0].dbId).toBe('db-uuid-1');
     expect(result[0].level).toBe(80);
     expect(result[0].psyche).toBe(6);
+    expect(result[0].methodProgress).toBe(1);
     expect(result[0].isFavorited).toBe(true);
     expect(result[0].avatarVariant).toBe('female');
     expect(result[0].motiveId).toBe('motive-a');
@@ -100,7 +102,7 @@ describe('sp characterService', () => {
     await service.loadCharactersFromDB('user-1');
 
     expect(String(builder.select.mock.calls[0][0])).toContain(
-      'id, character_id, level, psyche, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences',
+      'id, character_id, level, psyche, method_progress, is_favorited, avatar_variant, motive_id, motive_level, motive_rank, motive_preferences',
     );
   });
 
@@ -132,6 +134,7 @@ describe('sp characterService', () => {
 
     const result = (await service.loadCharactersFromDB('user-1')).live;
 
+    expect(result[0].methodProgress).toBe(0);
     expect(result[0].avatarVariant).toBeNull();
     expect(result[0].motiveId).toBeNull();
     expect(result[0].motiveLevel).toBe(1);
@@ -154,6 +157,7 @@ describe('sp characterService', () => {
       character_id: first.id,
       level: 1,
       psyche: 0,
+      method_progress: 0,
       motive_level: 1,
       motive_rank: 1,
     });
@@ -167,6 +171,7 @@ describe('sp characterService', () => {
     await service.updateCharacter('db-uuid-1', {
       level: 50,
       psyche: 2,
+      methodProgress: 2,
       isFavorited: true,
       avatarVariant: 'male',
       motiveId: 'motive-a',
@@ -179,6 +184,7 @@ describe('sp characterService', () => {
     expect(builder.update).toHaveBeenCalledWith({
       level: 50,
       psyche: 2,
+      method_progress: 2,
       is_favorited: true,
       avatar_variant: 'male',
       motive_id: 'motive-a',

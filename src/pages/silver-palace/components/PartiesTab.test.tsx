@@ -63,6 +63,7 @@ const track = (character: SpCharacter, avatarVariant: string | null): SpTrackedC
   isFavorited: false,
   level: 1,
   psyche: 0,
+  methodProgress: 0,
   avatarVariant,
   motiveId: null,
   motiveLevel: 1,

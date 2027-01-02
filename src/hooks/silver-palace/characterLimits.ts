@@ -6,6 +6,8 @@
 export const SP_MAX_LEVEL = 80;
 /** Psyche ranks: 0 base, 1–6 duplicate unlocks (shown as P0–P6). */
 export const SP_MAX_PSYCHE = 6;
+/** Method-progress rungs: 0 below, 1 all at Lv 9 (gated), 2 all at Lv 10. Paired with the method_progress DB CHECK. */
+export const SP_MAX_METHOD_PROGRESS = 2;
 /** Motive level cap. Paired with the motive_level DB CHECK. */
 export const SP_MOTIVE_MAX_LEVEL = 80;
 /** Lowest Motive rank: one copy owned is rank 1 (shown as R1). */
