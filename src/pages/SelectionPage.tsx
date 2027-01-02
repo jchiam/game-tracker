@@ -41,14 +41,14 @@ export function SelectionPage({ session, isAuthLoading, signInWithGoogle }: Sele
   }
 
   return (
-    <main
-      className="main-content selection-content"
-      style={{ minHeight: '100vh', padding: 'var(--spacing-xl)' }}
-    >
+    <main className="main-content selection-content">
       <header className="selection-hero">
         <h1 className="selection-title">Your Trackers</h1>
         <p className="selection-subtitle">Pick something to track.</p>
       </header>
+
+      {/* Phone width only: stands in for the per-card badges, which do not fit a tile. */}
+      {!session && <p className="selection-signin-hint">Pick a tracker to sign in with Google.</p>}
 
       {gamesByModality().map(({ modality, games }) => (
         <section key={modality.id} className="selection-section">

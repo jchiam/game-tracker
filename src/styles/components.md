@@ -583,54 +583,66 @@ and the number's colour from the game-agnostic `--color-score-grade-*` ramp.
 
 ### SelectionPage
 
-`src/pages/SelectionPage.tsx` | `src/pages/SelectionPage.css`
+`src/pages/SelectionPage.tsx` | `src/pages/SelectionPage.css` (card styles in `src/index.css`)
 
-Game selection grid. Each game card has a full-bleed header image, overlay gradient, character art, badge, tags, and description.
+Game selection page: one section per Tracker Modality, each with its own grid. Above 640px a game is a full card with a cover, overlay gradient, badge, developer tag, and description.
 
-| Class                   | Description                                                 |
-| ----------------------- | ----------------------------------------------------------- |
-| `.game-card`            | Full card — backdrop blur surface, gold hover border + glow |
-| `.game-card-header`     | 320px image section with `background-size: cover`           |
-| `.game-card-overlay`    | Gradient overlay (dark top + bottom) over header            |
-| `.game-character-image` | Character art, scales on hover                              |
-| `.game-card-badges`     | Badge cluster, bottom-right of header                       |
-| `.requires-login-badge` | "REQUIRES LOGIN" pill badge, gold border                    |
-| `.game-card-body`       | Title, tags, description section                            |
-| `.game-name`            | Large title, turns gold on hover                            |
-| `.game-tag-badge`       | Small muted pill (e.g. "GACHA", "RPG")                      |
-| `.game-description`     | Body text                                                   |
+At 640px and below (the compact roster breakpoint) the same markup becomes cover tiles in three equal columns: a 4:3 cover and the game name. The tag, description, badges, subtitles, and entrance animation are off, and one sign-in hint stands in for the badges.
+
+| Class                     | Description                                                        |
+| ------------------------- | ------------------------------------------------------------------ |
+| `.selection-content`      | Page modifier on `.main-content`, widens the shell to 1400px       |
+| `.selection-hero`         | Centred page title and subtitle                                    |
+| `.selection-signin-hint`  | Signed-out hint, visible at phone width only                       |
+| `.selection-section`      | One modality: header plus grid                                     |
+| `.selection-grid`         | Auto-fill 360px columns; three equal columns at phone width        |
+| `.selection-card`         | Full card button — gold hover border + glow; a tile at phone width |
+| `.selection-card-header`  | 320px cover area; 4:3 at phone width                               |
+| `.selection-card-overlay` | Gradient overlay (dark top + bottom) over the cover                |
+| `.game-character-image`   | Cover art, scales on hover                                         |
+| `.selection-card-badges`  | Badge cluster, bottom-right of the cover                           |
+| `.requires-login-badge`   | "REQUIRES LOGIN" pill badge, gold border                           |
+| `.selection-card-body`    | Name, tag, description                                             |
+| `.game-name`              | Game name, turns gold on hover                                     |
+| `.game-tag-badge`         | Small muted developer pill (e.g. "HoYoverse")                      |
+| `.game-description`       | Body text                                                          |
 
 ```html
-<section class="selection-page">
+<main class="main-content selection-content">
   <header class="selection-hero">
-    <h1>Your Games</h1>
-    <p>Select a game to continue tracking</p>
+    <h1 class="selection-title">Your Trackers</h1>
+    <p class="selection-subtitle">Pick something to track.</p>
   </header>
-  <div class="game-grid">
-    <button class="game-card">
-      <div class="game-card-header bg-honkai-star-rail-sel">
-        <div class="game-card-overlay"></div>
-        <img class="game-character-image" src="..." alt="" />
-        <div class="game-card-badges">
-          <span class="requires-login-badge">REQUIRES LOGIN</span>
-        </div>
-      </div>
-      <div class="game-card-body">
-        <div class="game-title-row">
-          <h2 class="game-name">Honkai: Star Rail</h2>
-          <div class="game-tags">
-            <span class="game-tag-badge">GACHA</span>
+  <p class="selection-signin-hint">Pick a tracker to sign in with Google.</p>
+  <section class="selection-section">
+    <header class="selection-section-header">
+      <h2 class="selection-section-title">Live-Service Rosters</h2>
+      <p class="selection-section-subtitle">Gacha rosters, builds, and lineups.</p>
+    </header>
+    <div class="selection-grid">
+      <button class="selection-card">
+        <div class="selection-card-header bg-honkai-star-rail-sel">
+          <img class="game-character-image" src="..." alt="Honkai Star Rail" />
+          <div class="selection-card-overlay"></div>
+          <div class="selection-card-badges">
+            <span class="requires-login-badge">Requires Login</span>
           </div>
         </div>
-        <p class="game-description">Track characters, relics, and team builds.</p>
-      </div>
-    </button>
-  </div>
-</section>
+        <div class="selection-card-body">
+          <div class="game-title-row">
+            <h3 class="game-name">Honkai Star Rail</h3>
+            <span class="game-tag-badge">HoYoverse</span>
+          </div>
+          <p class="game-description">Track trailblazers, relics, and warp progress.</p>
+        </div>
+      </button>
+    </div>
+  </section>
+</main>
 ```
 
-**Tokens used:** `--color-bg-surface`, `--color-ui-border`, `--color-brand-primary`, `--color-brand-primary-glow`, `--shadow-card-hover`, `--border-radius-lg`, `--typography-font-size-display`, `--spacing-3xl`
-**Animation:** `fade-in-up` with staggered `animation-delay` per card; `fade-in-down` for hero
+**Tokens used:** `--color-bg-surface`, `--color-ui-border`, `--color-brand-primary`, `--shadow-card-hover`, `--border-radius-lg`, `--border-radius-md`, `--typography-font-size-5xl`, `--spacing-xl`, `--spacing-sm`
+**Animation:** `fade-in-up` with staggered `animation-delay` per card; `fade-in-down` for hero; none at phone width
 
 ---
 

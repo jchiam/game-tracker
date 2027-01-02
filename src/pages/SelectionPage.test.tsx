@@ -50,6 +50,27 @@ describe('SelectionPage', () => {
     expect(screen.queryByText('Requires Login')).not.toBeInTheDocument();
   });
 
+  it('renders one sign-in hint before the first section when there is no session', () => {
+    const { container } = renderWithProviders(
+      <SelectionPage session={null} isAuthLoading={false} signInWithGoogle={vi.fn()} />,
+    );
+    const hints = container.querySelectorAll('.selection-signin-hint');
+    expect(hints.length).toBe(1);
+    expect(hints[0]).toHaveTextContent('Pick a tracker to sign in with Google.');
+    expect(hints[0].nextElementSibling).toBe(container.querySelector('.selection-section'));
+  });
+
+  it('renders no sign-in hint when session exists', () => {
+    const { container } = renderWithProviders(
+      <SelectionPage
+        session={createMockSession()}
+        isAuthLoading={false}
+        signInWithGoogle={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.selection-signin-hint')).toBeNull();
+  });
+
   it('calls signInWithGoogle with the game path when card clicked without session', async () => {
     const signInWithGoogle = vi.fn();
     const { user } = renderWithProviders(

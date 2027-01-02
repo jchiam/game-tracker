@@ -28,6 +28,17 @@
   max-width: 1400px;
 }
 
+/* Two classes outrank the narrow-viewport `.main-content` padding in App.css. */
+.main-content.selection-content {
+  min-height: 100vh;
+  padding: var(--spacing-xl);
+}
+
+/* Shown only by the phone-width block below. */
+.selection-signin-hint {
+  display: none;
+}
+
 /* One section per populated Tracker Modality (src/lib/modalities.ts); each
    carries its own grid so the column rules apply per section. */
 .selection-section {
@@ -60,12 +71,107 @@
   gap: var(--spacing-xl);
   max-width: 1400px;
   margin: 0 auto;
-  /* 360px min track caps auto-fit at 3 columns: a 4th needs 4×360 + 3 gaps ≈ 1536px > 1400px. */
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  /* 360px min track caps the grid at 3 columns: a 4th needs 4×360 + 3 gaps ≈ 1536px > 1400px.
+     auto-fill, not auto-fit: a section with one game keeps the card width instead of stretching. */
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
 }
 
 @media (max-width: 768px) {
   .selection-title {
     font-size: var(--typography-font-size-4xl);
+  }
+}
+
+/* ─── Compact selection grid (`selection-page-layout`) ───────────── */
+/* Phone width: three cover tiles per row, like the compact roster. Keep 640px
+   in step with COMPACT_ROSTER_MAX_WIDTH in src/config/layout.ts. Selectors are
+   scoped under .selection-content to outrank the card rules in index.css, but
+   not its per-game cover framing (.selection-card-header.bg-{game}-sel). */
+@media (max-width: 640px) {
+  .main-content.selection-content {
+    min-height: 0;
+    padding: var(--spacing-md);
+  }
+
+  .selection-hero {
+    margin-bottom: var(--spacing-md);
+    animation: none;
+  }
+
+  .selection-title {
+    font-size: var(--typography-font-size-2xl);
+    margin: 0;
+  }
+
+  .selection-subtitle,
+  .selection-section-subtitle {
+    display: none;
+  }
+
+  .selection-signin-hint {
+    display: block;
+    margin: 0 0 var(--spacing-md);
+    text-align: center;
+    font-size: var(--typography-font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  .selection-section {
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .selection-section-header {
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .selection-section-title {
+    font-size: var(--typography-font-size-lg);
+    margin: 0;
+  }
+
+  .selection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+  }
+
+  .selection-content .selection-card {
+    min-width: 0;
+    padding: 0;
+    border-radius: var(--border-radius-md);
+    animation: none;
+  }
+
+  .selection-content .selection-card:hover {
+    transform: none;
+  }
+
+  .selection-content .selection-card-header {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+  }
+
+  .selection-content .game-character-image {
+    object-fit: cover;
+  }
+
+  /* Fill the stretched tile so a one-line name leaves no band below it. */
+  .selection-content .selection-card-body {
+    flex: 1;
+    padding: var(--spacing-sm);
+  }
+
+  .selection-content .game-name {
+    margin: 0;
+    font-size: var(--typography-font-size-sm);
+    line-height: var(--typography-line-height-tight);
+    overflow-wrap: anywhere;
+  }
+
+  .selection-content .game-tag-badge,
+  .selection-content .game-description,
+  .selection-content .selection-card-badges {
+    display: none;
   }
 }

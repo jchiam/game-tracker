@@ -229,7 +229,7 @@ After creating the per-game module, connect it in these places:
 3. **`src/lib/games.test.tsx`** and **`tests/selection-page.spec.ts`** — Both hardcode the registry: the ordered id list in the unit test, and the card counts and `nth()` image positions in the e2e spec.
 4. **`src/styles/design-tokens.json`** — Add `color.{id}` (`selStart` / `selMid` plus the game's badge hues), run `npm run build:tokens` and commit the regenerated `tokens.css`, then list the new variables in `DesignTokens.stories.tsx` (a `Game: {Name}` group and the selection-gradient group).
 5. **`src/index.css`** — Add the `.selection-card-header.bg-{game}-sel` gradient over those tokens.
-6. **`public/assets/`** — Commit only the two app-shell images; all catalog art (portraits, icons) lives on ImageKit and is never written into the repo: the switcher icon (`icons/{id}-icon.webp`) and the selection cover (`{game}/selection-cover.webp`).
+6. **`public/assets/`** — Commit only the two app-shell images; all catalog art (portraits, icons) lives on ImageKit and is never written into the repo: the switcher icon (`icons/{id}-icon.webp`) and the selection cover (`{game}/selection-cover.webp`). Check the cover at 390px wide too, where the SelectionPage shows it as a small 4:3 tile; adjust its `object-position` if the subject is cropped out.
 7. **`jonzone-supabase`** — Add the tables in one migration there (Database Conventions below). The same migration must replace `assert_game_table` with the new prefix added to its allowlist regex, or `save_party` and the other RPCs reject the game's tables. Apply it before the app change merges.
 8. **`vercel.json`** — If a new external image domain is needed, add it to CSP `img-src`.
 9. **`.env.template`** — Add any new env vars.
